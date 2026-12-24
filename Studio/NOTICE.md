@@ -5,3 +5,8 @@
 - IK uses an independent analytical two-segment solution; fullik (MIT) was audited but not copied. Webcam puppet and Kalidokit audited for later capture/retargeting, not bundled.
 
 The included Google LICENSE also preserves Salvador Medina’s 2022 MIT tongue-mesh attribution.
+
+## P2 photo detection
+- Google MediaPipe Tasks Vision 0.10.21 (Apache-2.0), npm distribution, unmodified ES module and SIMD/non-SIMD WebAssembly runtimes. https://github.com/google-ai-edge/mediapipe/tree/v0.10.21 and https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21; license in vendor/mediapipe/LICENSE.txt.
+- Google's unmodified Pose Landmarker Full float16 v1 task bundle: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task. BlazePose GHUM 3D model card (Apache 2.0, estimated depth and single-person limitations): https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf . The model and runtime are self-hosted and lazy-loaded; SHA-256 manifest at scripts/photo-assets.sha256.
+- The public Google MediaPipe sample photo https://storage.googleapis.com/mediapipe-assets/pose.jpg is fetched only for automated regression; it is not included in the published repository. Photo retargeting and landmark editor are original PoseLab code, using the existing GNM FK/IK owners. No KalidoKit code copied.

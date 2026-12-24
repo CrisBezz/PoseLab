@@ -16,10 +16,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: sha256sum -c scripts/photo-assets.sha256
       - run: node scripts/test-studio.mjs
+      - run: node scripts/test-photo-pose.mjs
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - name: Browser smoke
         run: |
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke.py
+          python scripts/smoke-photo.py

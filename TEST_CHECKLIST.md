@@ -1,4 +1,5 @@
 # P1 device acceptance — iPad Safari / Nomad
+Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not separately confirmed. Retain these gates.
 - [ ] Open Studio, authentic character appears with 37,105 vertices / 37,000 quads; no load errors.
 - [ ] Landscape and portrait: one-finger orbit, two-finger pan, pinch zoom, front/side/frame; no viewport jumps.
 - [ ] Toggle grid, quad wire and skeleton; verify studio lights and clear silhouette.
@@ -10,3 +11,12 @@
 - [ ] Save .poselab to Files, modify character, reopen; exact character state restored. Reject invalid file without changing pose.
 - [ ] Export OBJ and import into Nomad; full editable canonical quad count, UVs, posed shape. Export NOM, open in Nomad; no invalid affine transform or exploded vertices. Open in Nomad via share sheet or Files fallback.
 - [ ] Repeated edits and exports, touch responsiveness, no Safari reload or WebGL context loss. 
+
+
+# P2 device acceptance — iPad Safari / Nomad
+- [ ] Open Photo; choose a clear full-body reference (one person). Actual image landmarks appear with confidence count; initial download may take a moment. Blank image refuses; previous character remains.
+- [ ] Choose a physique first; Match pose reproduces pose directions without changing physique or expressions. Orbit and inspect depth/occluded joints; manually refine in Pose as needed.
+- [ ] Drag one elbow or knee landmark in the photo preview; green dot and adjusted count appear, Match pose again. Toggle reference overlay/opacity. Undo and Redo each match in one step.
+- [ ] Reset to A Pose, pin Left and Right feet; move Root Y down slightly, observe knees bend while ankle positions hold. An unreachable move stays at last valid pose. Undo, unpin and try manual IK/FK.
+- [ ] Save .poselab to Files and Open: posed character persists, photo/pins do not persist; export baked NOM and OBJ into Nomad. Confirm same canonical quads and no exploded mesh.
+- [ ] Try portrait and landscape, repeat a second photo and no-person photo; no Safari restart/context loss. P1 controls remain working.

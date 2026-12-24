@@ -1,6 +1,11 @@
-# PoseLab P1 — Character & Posing Studio
-Static iPad-first web studio. Existing Swift app remains untouched.
-Build: assets are checked in; run node scripts/test-studio.mjs; python -m http.server 8765; open /Studio/. For reproducible asset regeneration use bash scripts/hydrate-assets.sh (requires NumPy). The official browser model is 14.3 MiB; full NPZ used only for canonical topology. Runtime needs WebGL2; no cloud inference.
-P1 uses the reduced interactive GNM body basis (42 identity, 16 expression), not all 352/383 modes. No anatomical joint limits, collision or foot locking yet. Analytical IK preserves limb lengths, clamps unreachable targets and uses current bend plane. Export includes the full quad mesh and UVs, including interior components. Studio rendering uses the official visible triangles. NOM is editable baked mesh without rig/layers. Device acceptance is separate from automated tests. 
+# PoseLab P2.0 — Photo-to-Pose Studio
 
-Browser smoke: desktop Chromium with software WebGL at simulated iPad landscape and portrait sizes; verify real Safari gestures and Nomad import on device.
+Static iPad-first web studio; the original Swift app remains untouched. P1 was accepted on iPad 25 Dec 2026. PoseLab uses authentic Google GNM Body v4 with 37,105 canonical vertices, 37,000 quads, 64 control joints and 88 deformation joints. Interactive reduced basis is 42 identity/16 expression, not all 352/383 modes. OBJ/NOM export preserves the evaluated quad geometry and UVs, not a live rig or sculpt layer.
+
+P2: Photo → Choose photo → detect 33 landmarks locally → inspect confidence, drag landmarks to correct → Match pose. Only rotations/root translation change; identity, expression and unobserved finger/eye articulation are retained. Optional bounded elbow/knee bend on photo fitting and grounding when both feet are reliable. Foot locks pin ankles during root/other edits; unreachable edits hold last valid pose. Pins and photos are session-only; native project files contain character arrays only. The overlay is a visual guide, not a calibrated camera. A single photo cannot determine exact depth, twist, collisions, anatomy or physique; poor/occluded joints retain prior rotations when their evidence is insufficient. Advanced anatomical joint limits/pose correctives, multi-view, facial, hands capture and user mesh rigging remain future work.
+
+Regenerate the pinned photo assets with scripts/hydrate-photo-assets.sh. The actual full pose model and both SIMD/non-SIMD CPU WASM binaries are bundled on the same origin and lazy-loaded. No image upload, external inference API, webcam or analytics. Photo detection needs the local browser's WebAssembly support and first-time asset download; it is not yet an offline cache guarantee.
+
+Develop: run `sha256sum -c scripts/photo-assets.sha256`, `node scripts/test-studio.mjs`, `node scripts/test-photo-pose.mjs`, then `python -m http.server 8765` and `python scripts/smoke.py` + `python scripts/smoke-photo.py`. The real public pose.jpg fixture is downloaded separately by the test, not runtime. Pages publishes this directory. See NOTICE.md for model and code attribution. Original GNM asset regeneration: scripts/hydrate-assets.sh (requires NumPy).
+
+Browser gates are simulated iPad-sized Chromium with software WebGL; actual Safari, Apple Pencil, Nomad and timing must be confirmed separately.
