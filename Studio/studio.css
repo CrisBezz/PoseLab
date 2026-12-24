@@ -13,3 +13,16 @@
 .foot-pins button{font-size:13px;padding:6px}
 .tabs button{min-width:0;padding:8px 6px;font-size:13px}
 @media(max-width:900px){.photo-preview,#photoCanvas{max-height:290px}}
+
+/* P2.1: the same editable canvas occupies a modal, with the original
+   aspect ratio and no duplicate landmark state. Keep Done always in reach. */
+#expandPhoto[hidden]{display:none}
+#photoEditor{width:calc(100% - 24px);height:calc(100% - 24px);max-width:none;max-height:none;padding:12px;overflow:hidden}
+#photoEditor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.photo-editor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.photo-editor-toolbar p{margin:4px 0 0;overflow-wrap:anywhere}
+#photoEditor button{width:auto;margin:0;flex:none}
+#photoEditorStage{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0;background:#11151c;border:1px solid var(--line);border-radius:9px}
+#photoEditorStage #photoCanvas{max-width:100%;max-height:100%}
+.photo-editor-tip{margin:0}
+@media(max-width:600px){#photoEditor{width:calc(100% - 12px);height:calc(100% - 12px);padding:8px}.photo-editor-toolbar strong{font-size:15px}.photo-editor-tip{font-size:12px}}

@@ -20,3 +20,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Reset to A Pose, pin Left and Right feet; move Root Y down slightly, observe knees bend while ankle positions hold. An unreachable move stays at last valid pose. Undo, unpin and try manual IK/FK.
 - [ ] Save .poselab to Files and Open: posed character persists, photo/pins do not persist; export baked NOM and OBJ into Nomad. Confirm same canonical quads and no exploded mesh.
 - [ ] Try portrait and landscape, repeat a second photo and no-person photo; no Safari restart/context loss. P1 controls remain working.
+
+# P2.1 enlarged editor
+- P2.0 user PASS 25 Dec 09:51 AEST; individual subchecks not separately confirmed.
+- [ ] Photo → Edit photo larger. The full image and markers occupy most of the screen, correct aspect ratio. Test portrait and landscape. Drag with Pencil/finger; adjusted count updates. Tap Done; same marker corrections in small preview, no change to model until Match pose. Reopen; edits persist. Match pose, Undo and export still work.

@@ -34,14 +34,48 @@ with tempfile.TemporaryDirectory() as dest:
   page.screenshot(path='/tmp/poselab-photo-fit.png')
   page.locator('#undo').click();assert save()==initial
   page.locator('#redo').click();assert save()==fitted
-  # Real landmark drag; sample left or right elbow close to visually observed
-  # x=.36/.65, y=.48 in the official photo. Search neighboring pixels if needed.
-  canvas=page.locator('#photoCanvas');canvas.scroll_into_view_if_needed();box=canvas.bounding_box()
+  # Open actual full-screen editor; one canvas and shared point data.
+  canvas=page.locator('#photoCanvas');canvas.scroll_into_view_if_needed();small=canvas.bounding_box()
+  before=canvas.evaluate('c=>c.toDataURL()')
+  page.locator('#expandPhoto').click()
+  assert page.locator('#photoEditor').is_visible()
+  assert page.locator('#photoEditorStage #photoCanvas').count()==1
+  box=canvas.bounding_box()
+  def check_layout(box):
+   actual=canvas.evaluate('c=>c.width/c.height')
+   assert abs(box['width']/box['height']-actual)<.02,(box,actual)
+   assert box['width']*box['height']>small['width']*small['height']*2
+   done=page.locator('#donePhoto').bounding_box()
+   vp=page.viewport_size
+   assert box['x']>=0 and box['y']>=0 and box['x']+box['width']<=vp['width']+1 and box['y']+box['height']<=vp['height']+1
+   assert done['y']>=0 and done['y']+done['height']<=vp['height']
+  check_layout(box)
+  page.screenshot(path='/tmp/poselab-photo-editor.png')
+  # Actual touch drag at an elbow in the public sample. Use CDP rather
+  # than synthetic DOM events so real pointer capture is exercised.
+  cdp=page.context.new_cdp_session(page)
   for x,y in [(.36,.48),(.65,.48),(.45,.48),(.55,.48),(.33,.47),(.66,.47)]:
-   cx=box['x']+box['width']*x;cy=box['y']+box['height']*y
-   page.mouse.move(cx,cy);page.mouse.down();page.mouse.move(cx,cy-18,steps=5);page.mouse.up()
-   if '0 adjusted' not in page.locator('#landmarkSummary').inner_text():break
-  assert '0 adjusted' not in page.locator('#landmarkSummary').inner_text()
+   cx=round(box['x']+box['width']*x);cy=round(box['y']+box['height']*y)
+   cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':cx,'y':cy}]})
+   cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':cx,'y':cy-36}]})
+   cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+   if '0 adjusted' not in page.locator('#photoEditorSummary').inner_text():break
+  assert '0 adjusted' not in page.locator('#photoEditorSummary').inner_text()
+  edited=canvas.evaluate('c=>c.toDataURL()');assert edited!=before
+  page.locator('#donePhoto').click()
+  assert not page.locator('#photoEditor').is_visible()
+  assert page.locator('.photo-preview #photoCanvas').count()==1
+  assert canvas.evaluate('c=>c.toDataURL()')==edited
+  assert save()==fitted # Done does not apply pose or modify character history.
+  # The same edited points survive orientation change and reopening.
+  page.set_viewport_size({'width':834,'height':1194})
+  page.locator('#expandPhoto').click();check_layout(canvas.bounding_box())
+  assert canvas.evaluate('c=>c.toDataURL()')==edited
+  page.screenshot(path='/tmp/poselab-photo-editor-portrait.png')
+  page.keyboard.press('Escape');page.wait_for_selector('#photoEditor',state='hidden')
+  page.wait_for_selector('.photo-preview #photoCanvas')
+  assert canvas.evaluate('c=>c.toDataURL()')==edited
+  page.set_viewport_size({'width':1194,'height':834})
   page.locator('#matchPhoto').click();corrected=save();assert corrected['identity']==initial['identity'];assert corrected['rotations']!=fitted['rotations']
   # Reference ghost is local and optional.
   page.locator('#ghostPhoto').check();assert page.locator('#photoGhost').is_visible();page.locator('#ghostPhoto').uncheck();assert not page.locator('#photoGhost').is_visible()
@@ -66,7 +100,7 @@ with tempfile.TemporaryDirectory() as dest:
   blank=tmp/'blank.png';blank.write_bytes(base64.b64decode(page.evaluate("(()=>{let c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').fillRect(0,0,256,256);return c.toDataURL().split(',')[1]})()")))
   page.locator('#photoFile').set_input_files(str(blank))
   page.wait_for_function("document.querySelector('#photoStatus').textContent.startsWith('Detection unavailable')",timeout=30000)
-  assert page.locator('#matchPhoto').is_disabled();assert save()==final
+  assert page.locator('#matchPhoto').is_disabled();assert not page.locator('#expandPhoto').is_visible();assert save()==final
   # Actual native File Open of a matched project restores the character
   # exactly and clears the session-only source/locks.
   project=tmp/'matched.poselab';project.write_text(json.dumps(final))
@@ -77,5 +111,5 @@ with tempfile.TemporaryDirectory() as dest:
   page.set_viewport_size({'width':834,'height':1194});page.get_by_role('button',name='Photo',exact=True).click()
   assert not page.locator('#photoCanvas').is_visible();assert page.locator('#choosePhoto').is_visible()
   assert not posts,posts;assert not external,external;assert not errors,errors
-  print('P2 browser PASS: real photo inference, genuine GNM match, private photo, shape preservation, correction, pin limits, Undo/Redo, NOM')
+  print('P2.1 browser PASS: real photo inference, full-size portrait/landscape editor, touch landmark correction, shared canvas and unchanged pose on Done, GNM match, private photo, shape preservation, pin limits, Undo/Redo, NOM')
   b.close()
