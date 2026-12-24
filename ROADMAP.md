@@ -1,46 +1,6 @@
-# PoseLab Roadmap
-
-## Body V0.1 — Live Skeleton
-- [x] iPad Swift Playgrounds app package
-- [x] ARKit body tracking
-- [x] live joints + bones
-- [x] freeze / resume
-
-## Body V0.2 — Remote Camera / Monitor
-- [x] Local / Camera / Monitor modes
-- [x] iPhone pose broadcaster
-- [x] iPad nearby-device discovery
-- [x] live pose packets
-- [x] remote skeleton preview
-- [x] low-bandwidth remote camera preview
-- [ ] iPad → iPhone Freeze / Resume command
-- [ ] connection quality indicator
-
-## Body V0.3 — Known Character
-- [ ] bundled rigged humanoid
-- [ ] explicit joint mapping
-- [ ] rest-pose correction
-- [ ] live rotation retargeting
-- [ ] freeze character pose
-
-## Body V0.4 — Import
-- [ ] document picker
-- [ ] USDZ first
-- [ ] skeleton inspection
-- [ ] editable mapping
-- [ ] mapping presets
-
-## Body V0.5 — Pose Quality / Assisted Rig
-- [ ] smoothing
-- [ ] joint limits
-- [ ] floor lock
-- [ ] foot stabilization
-- [ ] assisted skeleton fitting
-- [ ] auto skin weighting
-
-## Face V0.1
-- [ ] TrueDepth / ARKit face tracking
-- [ ] live tracked face preview
-- [ ] clean head basemesh fitting
-- [ ] stylized target meshes
-- [ ] photo texture projection
+# PoseLab roadmap — wide packages
+- P1 Character & Posing Studio: GNM body, touch viewport, posing, physique, projects, OBJ/NOM. Await device PASS before P2.
+- P2 Photo-to-pose Studio: MediaPipe image landmarks, retargeting, confidence/occlusion, joint constraint and foot lock, reference overlay, editable results.
+- P3 Performance Studio: webcam/video/head expression capture, face/hand mapping, smoothing, freeze and snapshot; assess native ARKit bridge without replacing established studio.
+- P4 Physique Studio: expand basis and semantic controls, advanced character proportions, reusable physique presets, corrective evaluation.
+- P5 Own Character Studio: user mesh import, auto/assisted rig, bone mapping, custom retargeting and sculpt-layer/export options.

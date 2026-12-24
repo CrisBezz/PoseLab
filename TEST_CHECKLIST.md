@@ -1,24 +1,12 @@
-# PoseLab Manual Test Checklist
-
-## Body V0.1 — Local regression
-- [ ] Local mode opens rear camera.
-- [ ] Joint count becomes non-zero.
-- [ ] Stick skeleton follows performer.
-- [ ] Freeze / Resume works.
-
-## Body V0.2b — Remote Camera / Monitor
-- [ ] Build compiles on iPad.
-- [ ] Build compiles on iPhone.
-- [ ] iPhone Camera and iPad Monitor discover one another.
-- [ ] Both show Connected status.
-- [ ] iPad receives non-zero joint count.
-- [ ] iPad displays remote camera preview.
-- [ ] Preview orientation is correct in portrait.
-- [ ] Preview orientation is correct in landscape.
-- [ ] Skeleton inset updates independently of camera preview.
-- [ ] Raise left/right arms and verify correct sides.
-- [ ] Squat and torso twist transmit sensibly.
-- [ ] Fast motion remains responsive if preview stutters.
-- [ ] Freeze Pose on iPad freezes the received pose preview.
-- [ ] Resume restarts pose preview.
-- [ ] Stop/restart Monitor reconnects cleanly.
+# P1 device acceptance — iPad Safari / Nomad
+- [ ] Open Studio, authentic character appears with 37,105 vertices / 37,000 quads; no load errors.
+- [ ] Landscape and portrait: one-finger orbit, two-finger pan, pinch zoom, front/side/frame; no viewport jumps.
+- [ ] Toggle grid, quad wire and skeleton; verify studio lights and clear silhouette.
+- [ ] Tap joint/select from list; Rotate shows local FK rings; rotate shoulder, elbow, head and finger, confirm deformation and correct sides.
+- [ ] Select each wrist and ankle, tap IK, drag target along each axis; limb lengths stay stable, unreachable target clamps. Check bend direction.
+- [ ] A/T/Wave/Stride presets; root translation; reset joint and reset pose.
+- [ ] Shape: shoulder width, spine/limb length, body PCA; skeleton follows proportions; reset shape. Detail: face/hand and expression sliders.
+- [ ] Undo/Redo for slider drag, FK/IK drag, preset, reset and project load; no extra or missing step.
+- [ ] Save .poselab to Files, modify character, reopen; exact character state restored. Reject invalid file without changing pose.
+- [ ] Export OBJ and import into Nomad; full editable canonical quad count, UVs, posed shape. Export NOM, open in Nomad; no invalid affine transform or exploded vertices. Open in Nomad via share sheet or Files fallback.
+- [ ] Repeated edits and exports, touch responsiveness, no Safari reload or WebGL context loss. 

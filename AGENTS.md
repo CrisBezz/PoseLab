@@ -1,0 +1,2 @@
+# PoseLab development
+Read AI_WORKFLOW.md, AI_HANDOFF.md, ROADMAP.md, TEST_CHECKLIST.md and recent DEV_HISTORY.md. Repo is source of truth. Preserve accepted behavior, native Swift project and independent repos. Use one coherent milestone per /nextbuild. Do not substitute placeholder geometry, claim device tests or change unrelated repos. Run real-model regression tests and browser smoke before declaring PASS; record actual device status.

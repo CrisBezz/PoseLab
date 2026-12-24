@@ -4,3 +4,6 @@ DerivedData/
 *.xcuserdata/
 xcuserdata/
 *.xcuserstate
+Studio/assets/gnm_body_data.js
+Studio/assets/gnm_body_data.js.gz
+__pycache__/
