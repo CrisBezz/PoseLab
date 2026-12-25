@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory() as directory:
   # portrait within the video, then seek to the changed orientation.
   choose('face');page.locator('#headView').click();page.locator('#captureFile').set_input_files(str(face));wait_counts(r'face ready to calibrate')
   page.locator('#pauseCapture').click();page.locator('#captureTime').fill('0.24');page.wait_for_function('!document.querySelector("#calibrateFace").disabled',timeout=15000)
-  page.locator('#calibrateFace').click();wait_counts(r'face calibrated|head tracked')
+  page.locator('#calibrateFace').click();wait_counts(r'(face calibrated|head tracked).* [1-2] eyes')
   page.locator('#captureTime').fill('4.5');page.wait_for_function('!document.querySelector("#calibrateFace").disabled',timeout=15000);wait_counts(r'face calibrated|head tracked')
   page.screenshot(path='/tmp/poselab-performance-face.png')
   page.locator('#freezeCapture').click();faced=save();assert faced['identity']==initial['identity'];assert any(abs(x-y)>.01 for x,y in zip(faced['rotations'][15:18],captured['rotations'][15:18]))

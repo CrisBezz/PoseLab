@@ -17,9 +17,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: sha256sum -c scripts/photo-assets.sha256
+      - run: sha256sum -c scripts/physique-assets.sha256
       - run: node scripts/test-studio.mjs
       - run: node scripts/test-photo-pose.mjs
       - run: node scripts/test-performance.mjs
+      - run: node scripts/test-physique.mjs
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
@@ -29,3 +31,4 @@ jobs:
           python scripts/smoke.py
           python scripts/smoke-photo.py
           python scripts/smoke-performance.py
+          python scripts/smoke-physique.py

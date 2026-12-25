@@ -1,5 +1,5 @@
 import {createVideoDetector,checkedBytes} from './performance-detector.js?v=P3.0';
-import {observeFace,selectedHands,canFreezeTimed} from './performance-pose.js?v=P3.2';
+import {observeFace,selectedHands,canFreezeTimed} from './performance-pose.js?v=P4.0';
 const BINDING_SHA='5017504c8aa4d6fdcae8ed7dc6004d6fe49401b8f639541b8e03479ee073402b';
 const bodyLinks=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,31],[24,26],[26,28],[28,32]];
 const handLinks=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[17,0]];
@@ -24,7 +24,7 @@ export function createPerformanceUI({begin,sample,finish,prepareFace,neutralFace
  <input id="captureSmooth" type="range" min="0" max="90" value="65" step="5" aria-label="Capture smoothing">
  <label class="row"><span>Target scan rate</span><select id="captureRate" aria-label="Target scan rate"><option value="4">4 / sec</option><option value="8" selected>8 / sec</option><option value="12">12 / sec</option></select></label>
  <label class="row"><span>Ground body</span><input id="captureGround" type="checkbox" checked></label>
- <div id="faceCaptureOptions" hidden><p>Face: look forward with a relaxed expression, then tap Calibrate neutral. Facial motion is approximate and uses the actual 13 GNM eye / lower-face basis channels.</p><button class="wide" id="calibrateFace" disabled>Calibrate neutral</button><label class="row"><span>Expression strength</span><output id="captureStrengthValue">100%</output></label><input type="range" id="captureStrength" min="25" max="180" step="5" value="100" aria-label="Expression strength"></div>
+ <div id="faceCaptureOptions" hidden><p>Face: look forward with a relaxed expression, then tap Calibrate neutral. Facial motion is approximate and uses the actual 13 GNM eye / lower-face basis channels.</p><button class="wide" id="calibrateFace" disabled>Calibrate neutral</button><label class="row"><span>Track gaze / eyes</span><input id="captureEyes" type="checkbox" checked></label><label class="row"><span>Expression strength</span><output id="captureStrengthValue">100%</output></label><input type="range" id="captureStrength" min="25" max="180" step="5" value="100" aria-label="Expression strength"></div>
  <div id="videoTimeRow" hidden><label class="row"><span>Video position</span><output id="captureTimeValue"></output></label><input id="captureTime" type="range" aria-label="Video position" min="0" max="1" step=".02" value="0"></div>
  <p>Freeze keeps the captured sculpt as one Undo step and stops the camera. Afterwards use Pose, Detail, Save or Export to Nomad.</p>
  </div>`;
@@ -143,10 +143,10 @@ export function createPerformanceUI({begin,sample,finish,prepareFace,neutralFace
    const result={};for(const [n,engine] of Object.entries(engines))result[n]=engine.detectForVideo(input,now);
    const aspect=w/h;lastFace=faceFit?observeFace(result.face,aspect,faceFit.ids):null;
    $('calibrateFace').disabled=!lastFace||!active;
-   const alpha=paused?1:1-(+$('captureSmooth').value/100),info=sample(result,{aspect,threshold:.55,ground:$('captureGround').checked,alpha,faceFit,neutral,handSide,expressionStrength:+$('captureStrength').value/100,snapWhen:stats=>timerDue&&canFreezeTimed(stats,sourceChoices,handSide)});
+   const alpha=paused?1:1-(+$('captureSmooth').value/100),info=sample(result,{aspect,threshold:.55,ground:$('captureGround').checked,alpha,faceFit,neutral,handSide,expressionStrength:+$('captureStrength').value/100,trackEyes:$('captureEyes').checked,snapWhen:stats=>timerDue&&canFreezeTimed(stats,sourceChoices,handSide)});
    const tracked=info.body>0||info.hands>0||info.face;applied||=tracked;updateFreeze();
    const elapsed=Math.max(1,performance.now()-now),fps=lastFrame?Math.round(1000/(now-lastFrame)):0;lastFrame=now;
-   $('captureCounts').textContent='Body '+info.body+' joints · '+info.hands+' hand(s)'+(info.handSides?.length?' ('+info.handSides.join(', ')+')':'')+' · '+(lastFace?(neutral?(info.expression?'face calibrated':'head tracked'):'face ready to calibrate'):'no face')+' · '+(fps||'—')+' scans/s';
+   $('captureCounts').textContent='Body '+info.body+' joints · '+info.hands+' hand(s)'+(info.handSides?.length?' ('+info.handSides.join(', ')+')':'')+' · '+(lastFace?(neutral?(info.expression?'face calibrated':'head tracked'):'face ready to calibrate'):'no face')+(info.eyes?' · '+info.eyes+' eyes':'')+' · '+(fps||'—')+' scans/s';
    if(timerDue&&canFreezeTimed(info,sourceChoices,handSide)){clearCountdown();stop(true,'Timed pose captured. Camera stopped. Save, refine or export your snapshot.');showTimerResult('Captured!','Pose frozen • camera stopped');return}
    if(deadline!==null){status(timerDue?'Hold the pose. Waiting for confident selected landmarks…':'Countdown running. Strike your pose.')}
    else if(!tracked&&!lastFace)status('No confident landmarks. Holding the last valid pose.');

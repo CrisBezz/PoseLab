@@ -127,6 +127,18 @@
       this.idSparse = unpackSparseBasis(raw.identityBasis);
       this.idJointBasis = decodeB64(raw.jointIdentityBasis, Float32Array);
       this.exSparse = unpackSparseBasis(raw.expressionBasis);
+      // P4: append verified official GNM basis modes; the original 42/16
+      // sparse modes, skinning and joint ordering remain byte-identical.
+      if (raw.physique) {
+        this.idSparse.push(...unpackSparseBasis(raw.physique.identityBasis));
+        this.exSparse.push(...unpackSparseBasis(raw.physique.expressionBasis));
+        const jointTail = decodeB64(raw.physique.jointIdentityBasis, Float32Array);
+        const extended = new Float32Array(this.idJointBasis.length + jointTail.length);
+        extended.set(this.idJointBasis); extended.set(jointTail, this.idJointBasis.length);
+        this.idJointBasis = extended;
+      }
+      if (this.idSparse.length !== this.numIdentity || this.exSparse.length !== this.numExpression ||
+          this.idJointBasis.length !== this.numIdentity * this.numControlJoints * 3) throw Error('GNM basis length mismatch.');
 
       // Scratch buffers
       this.vBind = new Float32Array(this.numVertices * 3);

@@ -1,0 +1,79 @@
+import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P4.0';
+import {download} from './export.js?v=P3.1';
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const detailsState=new Map();
+function group(parent,title,open=false){
+ const d=el('details',null,'physique-group');d.open=detailsState.get(title)??open;d.append(el('summary',title));d.ontoggle=()=>detailsState.set(title,d.open);parent.append(d);return d;
+}
+function section(parent,title){const h=el('h3',title);parent.append(h);return h}
+export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,refresh,say}){
+ const data=solver.raw.physique;if(!data)throw Error('Physique data is missing');
+ section(panel,'Starting physique');
+ panel.append(el('p','Choose an editable starting silhouette on the same GNM mesh. Pose and expression stay as they are.'));
+ const grid=el('div',null,'physique-gallery');
+ for(const p of data.presets){
+  const b=el('button',null,'physique-card');b.dataset.physique=p.key;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS(svg.namespaceURI,'use');svg.setAttribute('viewBox','0 0 96 108');svg.setAttribute('aria-hidden','true');use.setAttribute('href','./assets/physique-silhouettes.svg#'+p.key);use.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','./assets/physique-silhouettes.svg#'+p.key);svg.append(use);
+  b.append(svg,el('span',p.label));b.setAttribute('aria-pressed',String(p.identity.every((v,i)=>Math.abs(v-state.identity[i])<1e-6)));
+  b.onclick=()=>transaction(()=>state.identity.set(p.identity));grid.append(b);
+ }
+ panel.append(grid);
+ const library=group(panel,'My physiques',false),name=el('input');name.type='text';name.maxLength=48;name.placeholder='Name current physique';name.setAttribute('aria-label','Physique name');
+ const list=el('select');list.setAttribute('aria-label','Saved physiques');let records=readPresetLibrary();
+ const sync=()=>{list.replaceChildren(new Option('Choose saved physique',''));records.forEach((p,i)=>list.append(new Option(p.name,String(i))));apply.disabled=remove.disabled=true};
+ const buttons=el('div',null,'preset');const save=el('button','Save current'),apply=el('button','Apply saved'),remove=el('button','Delete saved'),exportButton=el('button','Export physique'),importButton=el('button','Import physique'),file=el('input');file.type='file';file.accept='.posephysique,application/json';file.hidden=true;
+ buttons.append(save,apply,remove,exportButton,importButton);library.append(name,list,buttons,file);
+ const selected=()=>list.value===''?null:records[+list.value];
+ list.onchange=()=>{apply.disabled=remove.disabled=!selected()};sync();
+ save.onclick=()=>{try{
+  const p=makePreset(name.value,state.identity);if(records.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))throw Error('Name already saved; choose a different name.');
+  if(records.length>=MAX_PRESETS)throw Error('Library is full; export or remove a preset.');
+  const next=[...records,p];savePresetLibrary(next);records=next;sync();list.value=String(records.length-1);list.onchange();say('Physique saved on this device.');
+ }catch(e){say(e.message)}};
+ apply.onclick=()=>{const p=selected();if(p)transaction(()=>state.identity.set(p.identity))};
+ remove.onclick=()=>{const p=selected();if(!p||!confirm('Delete saved physique "'+p.name+'"?'))return;try{const next=records.filter(r=>r!==p);savePresetLibrary(next);records=next;sync();say('Saved physique removed.')}catch(e){say(e.message)}};
+ exportButton.onclick=()=>{try{const label=name.value.trim()||'My physique',text=physiqueJSON(label,state.identity),safe=label.replace(/[^a-zA-Z0-9 _-]/g,'_');download(text,safe+'.posephysique','application/json');say('Physique exported.')}catch(e){say(e.message)}};
+ importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){const p=parsePhysique(await file.files[0].text());if(transaction(()=>state.identity.set(p.identity)))say('Physique loaded: '+p.name)}}catch(e){say(e.message)}finally{file.value=''}};
+ library.append(el('p','Saved starts are stored on this device only. Export a physique to carry it between devices.'));
+ const measureRows=[];
+ function dimSlider(parent,m,factor=100,unit='cm'){
+  const row=el('div',null,'slider'),label=el('label',m.label),output=el('output'),input=el('input');input.type='range';input.step='.1';input.setAttribute('aria-label',m.label);row.append(label,output,input);parent.append(row);
+  const update=()=>{const val=measureValue(m,state.identity)*factor;input.min=(Math.floor(Math.min(m.min*factor,val)*10)/10).toFixed(1);input.max=(Math.ceil(Math.max(m.max*factor,val)*10)/10).toFixed(1);input.value=String(val);output.textContent=val.toFixed(1)+' '+unit};
+  measureRows.push(update);
+  adjust(input,{apply:()=>setMeasurement(m,state.identity,+input.value/factor),update:()=>{measureRows.forEach(f=>f());for(const b of grid.children)b.setAttribute('aria-pressed','false')},identity:true});
+  // Bind actual values after all helpers exist.
+  update();
+ }
+ const bodyMeasures=group(panel,'Body measurements',true);bodyMeasures.append(el('p','Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
+ for(const m of data.measurements.filter(m=>m.region==='body'))dimSlider(bodyMeasures,m);
+ const proportions=group(panel,'Skeletal proportions',true);
+ solver.raw.boneScaleLabels.forEach((n,i)=>slider(proportions,n,state.identity,8+i,-3,3,.05));
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion')slider(proportions,n,state.identity,42+i,-2,2,.05)});
+ const facial=group(panel,'Face measurements');for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facial,m);
+ const advanced=group(panel,'Advanced body morphs');for(let i=0;i<8;i++)slider(advanced,'Body '+(i+1),state.identity,16+i,-3,3,.05);
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='body')slider(advanced,n,state.identity,42+i,-3,3,.05)});
+ const skeleton=group(panel,'Advanced skeletal PCA');for(let i=0;i<8;i++)slider(skeleton,'Skeleton '+(i+1),state.identity,i,-3,3,.05);
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='skeletal')slider(skeleton,n,state.identity,42+i,-3,3,.05)});
+ const reset=el('button','Reset shape','wide');reset.onclick=()=>transaction(()=>state.identity.fill(0));panel.append(reset);
+ refresh(()=>{measureRows.forEach(f=>f());for(const b of grid.children){const p=data.presets.find(x=>x.key===b.dataset.physique);b.setAttribute('aria-pressed',String(p.identity.every((v,i)=>Math.abs(v-state.identity[i])<1e-6)))}});
+}
+export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,frame,refresh,detailColors,isDetailColored}){
+ const data=solver.raw.physique;
+ section(panel,'Face and tongue');
+ const focus=el('button','Frame head','wide');focus.onclick=frame;panel.append(focus);const colors=el('button','Eye & mouth colours','wide');const sync=()=>colors.setAttribute('aria-pressed',String(isDetailColored()));colors.onclick=()=>{detailColors(!isDetailColored());sync()};sync();refresh(sync);panel.append(colors);
+ panel.append(el('p','Tongue adjustment is manual. Open the mouth using the opening control before moving it forward; extreme settings can intersect. No automatic tongue tracking.'));
+ function expressionMeasure(label,m){
+  const row=el('div',null,'slider'),lab=el('label',label),out=el('output'),input=el('input');input.type='range';input.step='.5';input.setAttribute('aria-label',label);row.append(lab,out,input);panel.append(row);
+  function update(){let value=tongueOffset(m,state.expression)*1000;input.min=(Math.floor(Math.min(-m.range*1000,value)*2)/2).toFixed(1);input.max=(Math.ceil(Math.max(m.range*1000,value)*2)/2).toFixed(1);input.value=value;out.textContent=value.toFixed(1)+' mm'}
+  adjust(input,{apply:()=>setTongue(m,state.expression,+input.value/1000),update,identity:false});update();refresh(update);
+ }
+ if(data.mouth)expressionMeasure('Mouth opening change',data.mouth);
+ expressionMeasure('Tongue forward / back',data.tongue);
+ const eyes=group(panel,'Manual eyes');for(const side of ['left','right']){const j=solver.jointMap[side+'_eye'];for(let a=0;a<2;a++)slider(eyes,side+' eye '+['pitch','yaw'][a],state.rotations,j*3+a,-25,25,1,true)}
+ const face=group(panel,'Face identity',true);for(let i=0;i<10;i++)slider(face,'Face '+(i+1),state.identity,24+i,-3,3,.05);
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='face')slider(face,n,state.identity,42+i,-3,3,.05)});
+ const hands=group(panel,'Hand identity');for(let i=0;i<8;i++)slider(hands,'Hand '+(i+1),state.identity,34+i,-3,3,.05);
+ const expression=group(panel,'Expression modes',true);solver.raw.expressionLabels.forEach((n,i)=>slider(expression,n,state.expression,i,-3,3,.05));
+ const resetExp=el('button','Reset expression / gaze','wide');resetExp.onclick=()=>transaction(()=>{state.expression.fill(0);for(let side of ['left','right'])state.rotations.fill(0,solver.jointMap[side+'_eye']*3,solver.jointMap[side+'_eye']*3+3)});panel.append(resetExp);
+ const reset=el('button','Reset character','wide');reset.onclick=()=>transaction(()=>{for(let a of Object.values(state))a.fill(0)},{resetPins:true});panel.append(reset);
+}

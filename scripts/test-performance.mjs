@@ -49,7 +49,7 @@ assert(after<before*.65,[before,after,coeff]);console.log('Neutral-relative expr
 const q=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.25),rotated={...observed,q:q.clone().multiply(neutralObs.q)};
 const head=copyState(s,base);fitFace(s,head,fit,calibrated,rotated);assert(head.rotations.slice(s.jointMap.head*3,s.jointMap.head*3+3).some(v=>Math.abs(v)>.1));assert.deepEqual(head.identity,base.identity);
 const half=blendCapture(s,base,target,.5);assert.deepEqual(half.identity,base.identity);assert(half.rotations.some(v=>Math.abs(v)>.01));
-const no=captureFrame(s,base,{}, {aspect:1,threshold:.55,ground:false,alpha:.5});assert.deepEqual(no.stats,{body:0,hands:0,handSides:[],face:false,expression:false});assert.equal(serialize(no.state),serialize(base));
+const no=captureFrame(s,base,{}, {aspect:1,threshold:.55,ground:false,alpha:.5});assert.deepEqual(no.stats,{body:0,hands:0,handSides:[],face:false,expression:false,eyes:0});assert.equal(serialize(no.state),serialize(base));
 // Side-specific capture using actual GNM hand segment positions. Give the
 // untracked wrist + fingers deliberately nontrivial rotations; they must
 // remain byte-for-byte unchanged even under quaternion smoothing.

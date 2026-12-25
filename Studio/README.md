@@ -1,4 +1,4 @@
-# PoseLab P3.2 — Performance Studio
+# PoseLab P4.0 — Physique Studio
 
 Static iPad-first web studio; the original Swift app remains untouched. P1 was accepted on iPad 25 Dec 2026. PoseLab uses authentic Google GNM Body v4 with 37,105 canonical vertices, 37,000 quads, 64 control joints and 88 deformation joints. Interactive reduced basis is 42 identity/16 expression, not all 352/383 modes. OBJ/NOM export preserves the evaluated quad geometry and UVs, not a live rig or sculpt layer.
 
@@ -17,3 +17,8 @@ P3 tests: node scripts/test-performance.mjs; with server running, python scripts
 NOM handoff: Export prepares native bytes once. Open in Nomad sends the file to the system chooser as generic binary; if Nomad is missing, dismiss and try Alternate share (extension-based). NOM editable mesh downloads the same bytes with the native MIME. iPadOS controls which apps appear, not PoseLab.
 
 P3.2: Enable Hands and choose Both, Left only or Right only before capturing. Only the selected hand articulation is transferred; the other local wrist/finger rotations are retained. For hands-free camera capture, choose a 3/5/10/15/30-second countdown in the sticky capture controls and start it. At zero a fresh confident target frame is frozen with no smoothing lag, or the timer waits briefly for the chosen channels and refuses stale capture. Camera shuts off on success, one Undo. Cancel countdown leaves the camera running; Cancel capture restores original.
+
+P4: Shape → actual visual starting physiques, body/face measurements in neutral-state cm, advanced skeletal proportions and extra PCA controls. 96 GNM identity / 43 expression controls; current neutral mesh, canonical quad topology and pose remain unchanged. Save current physique locally with a name or portable .posephysique file. Apply starts without replacing pose or expression. Old .poselab v1 opens by padding appended channels with zero; v2 retains expanded modes. Use downloaded .nom in Files if the iPad share sheet does not list Nomad.
+
+Detail: Head view enables preview-only region colours; manual lip opening and tongue-forward/back movement (mm changes), eye pitch/yaw. In Capture Face, calibrate neutral with eyes open; Track gaze/eyes transfers independent eye motions from actual MediaPipe look/blink signals. Approximate, not metric gaze or automatic tongue capture. No trained pose correctives, individual toe bones, or automatic reconstruction.
+Develop: sha256sum -c scripts/physique-assets.sha256; node scripts/test-physique.mjs; with local server python scripts/smoke-physique.py. Exact supplemental asset and anatomy data are pinned; hydrate base and canonical as previously. Deliberate regeneration uses scripts/prepare-physique.py on verified official NPZ and scripts/generate-physique-silhouettes.py, then re-audits hashes and source parity.

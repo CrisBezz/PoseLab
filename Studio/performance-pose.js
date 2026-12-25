@@ -82,9 +82,23 @@ export function faceFeatures(points,ids){
  for(const i of ids){let p=points[i];if(!p)return null;let d=p.clone().sub(f.origin).applyQuaternion(inv).multiplyScalar(1/f.span);features.push(d.x,d.y)}
  return {...f,features};
 }
+// MediaPipe Face Landmarker v0.10.21 exposes actual independent look
+// and blink coefficients. These are relative gaze signals, not metric angles.
+export function gazeSignals(result){
+ const categories=result?.faceBlendshapes?.[0]?.categories;
+ if(!Array.isArray(categories))return null;
+ const values=Object.fromEntries(categories.map(c=>[c.categoryName,c.score])),out={};
+ for(const side of ['left','right']){
+  const suffix=side==='left'?'Left':'Right',get=name=>values[name+suffix],keys=['eyeLookOut','eyeLookIn','eyeLookUp','eyeLookDown','eyeBlink'];
+  if(!keys.every(k=>Number.isFinite(get(k))))continue;
+  const sign=side==='left'?1:-1;
+  out[side]={x:sign*(clamp(get('eyeLookOut'),0,1)-clamp(get('eyeLookIn'),0,1)),y:clamp(get('eyeLookUp'),0,1)-clamp(get('eyeLookDown'),0,1),blink:clamp(get('eyeBlink'),0,1)};
+ }
+ return Object.keys(out).length?out:null;
+}
 export function observeFace(result,aspect,ids){
  const data=result?.faceLandmarks?.[0];if(!data||data.length<468||!Number.isFinite(aspect)||aspect<=0||!ids.every(i=>valid(data[i])))return null;
- return faceFeatures(Object.fromEntries(ids.map(i=>[i,fromMP(data[i],aspect)])),ids);
+ const features=faceFeatures(Object.fromEntries(ids.map(i=>[i,fromMP(data[i],aspect)])),ids);return features?{...features,gaze:gazeSignals(result)}:null;
 }
 export function bindingPoints(vertices,binding){
  const result={};
@@ -125,12 +139,30 @@ export function solveExpression(fit,baseline,observed,strength=1){
 }
 export function calibrateFace(s,state,observation){
  if(!observation)return null;evaluate(s,state,true);
- return {features:observation.features.slice(),frame:observation.q.clone(),head:jointQuat(s,s.jointMap.head),expression:state.expression.slice()};
+ return {features:observation.features.slice(),frame:observation.q.clone(),head:jointQuat(s,s.jointMap.head),expression:state.expression.slice(),gaze:observation.gaze??null,eyeRotations:Object.fromEntries(['left','right'].map(side=>{const i=s.jointMap[side+'_eye']*3;return [side,state.rotations.slice(i,i+3)]}))};
 }
-export function fitFace(s,a,fit,neutral,observation,strength=1){
- if(!neutral||!observation)return {head:false,expression:false};
+export function fitGaze(s,a,neutral,observation){
+ let count=0;
+ for(const side of ['left','right']){
+  const origin=neutral?.gaze?.[side],current=observation?.gaze?.[side],base=neutral?.eyeRotations?.[side];
+  // Closed / occluded eyes hold their last valid orientation.
+  if(!origin||!current||!base||origin.blink>.55||current.blink>.65)continue;
+  const k=s.jointMap[side+'_eye'],yaw=clamp(current.x-origin.x,-1,1)*Math.PI/6,pitch=-clamp(current.y-origin.y,-1,1)*25*Math.PI/180;
+  if(Math.abs(yaw)+Math.abs(pitch)<1e-7){a.rotations.set(base,k*3);count++;continue}
+  // The gaze delta is in head-template coordinates; transform it into
+  // the solver's actual bone-aligned local eye rotation frame.
+  const e=matrixAt(s.boneOrientations,k).elements;
+  const basisQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(e[0],e[3],e[6],0,e[1],e[4],e[7],0,e[2],e[5],e[8],0,0,0,0,1));
+  const delta=new T.Quaternion().setFromAxisAngle(V(0,1,0),yaw).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),pitch));
+  const neutralLocal=quatAt(base,0);
+  axisAngle(basisQ.clone().invert().multiply(delta).multiply(basisQ).multiply(neutralLocal)).toArray(a.rotations,k*3);count++;
+ }
+ return count;
+}
+export function fitFace(s,a,fit,neutral,observation,strength=1,trackEyes=true){
+ if(!neutral||!observation)return {head:false,expression:false,eyes:0};
  const delta=observation.q.clone().multiply(neutral.frame.clone().invert()),angle=delta.angleTo(new T.Quaternion());
- if(!Number.isFinite(angle)||angle>Math.PI*.7)return {head:false,expression:false};
+ if(!Number.isFinite(angle)||angle>Math.PI*.7)return {head:false,expression:false,eyes:0};
  evaluate(s,a,true);const j=s.jointMap.head,desired=delta.clone().multiply(neutral.head);
  addWorldRotation(s,a.rotations,j,desired.multiply(jointQuat(s,j).invert()));
  // Large out-of-plane head turns make monocular expression fit unreliable.
@@ -139,7 +171,7 @@ export function fitFace(s,a,fit,neutral,observation,strength=1){
   const coeff=solveExpression(fit,neutral.features,observation.features,strength);
   if(coeff){for(let i=0;i<FACE_DIMS;i++)a.expression[i]=clamp(neutral.expression[i]+coeff[i],-3,3);expression=true}
  }
- return {head:true,expression};
+ return {head:true,expression,eyes:trackEyes&&angle<Math.PI/3?fitGaze(s,a,neutral,observation):0};
 }
 export function blendCapture(s,previous,target,alpha){
  const a=copyState(s,previous);alpha=clamp(alpha,0,1);
@@ -153,12 +185,12 @@ export function blendCapture(s,previous,target,alpha){
  return a;
 }
 export function captureFrame(s,source,{body,hands,face},options){
- let a=copyState(s,source),stats={body:0,hands:0,handSides:[],face:false,expression:false};
+ let a=copyState(s,source),stats={body:0,hands:0,handSides:[],face:false,expression:false,eyes:0};
  if(body)try{const fitted=fitPhotoPose(s,a,photoLandmarks(body,options.aspect),{threshold:options.threshold,ground:options.ground,limitBends:true,fastFK:true});a=fitted.state;stats.body=fitted.changed.length}catch{}
  for(const hand of selectedHands(hands,body,options.handSide)){if(fitHand(s,a,hand)>0){stats.hands++;stats.handSides.push(hand.side)}}
  if(face&&options.faceFit&&options.neutral){
-  const f=fitFace(s,a,options.faceFit,options.neutral,observeFace(face,options.aspect,options.faceFit.ids),options.expressionStrength);
-  stats.face=f.head;stats.expression=f.expression;
+  const f=fitFace(s,a,options.faceFit,options.neutral,observeFace(face,options.aspect,options.faceFit.ids),options.expressionStrength,options.trackEyes!==false);
+  stats.face=f.head;stats.expression=f.expression;stats.eyes=f.eyes;
  }
  if(!Object.values(a).every(v=>v.every(Number.isFinite)))throw Error('Invalid capture frame.');
  evaluate(s,source);
