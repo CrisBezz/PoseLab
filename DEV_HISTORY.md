@@ -96,3 +96,7 @@
 
 ## 2026-12-25 — P9.2 custom project file picker
 - Cris clarified saved .poselab file cannot be selected as a filetype in iPad Files at 19:36 AEST. Removed custom accept filter on Open and related physique import; pose preset and Own mesh pickers already unrestricted. Validate actual project format and existing complete codec/size guards, clearer invalid/read messages, 64 KiB physique cap. No project schema/solver changes. Native chooser tests exact generic-MIME canonical and painted bound Own saved project, same name repeat, unrelated file rejection, physique import.
+
+## 2026-12-25 — P9.3 bilateral weight painting
+- P9.2 full hosted verification 51764438037 green; Cris PASS 21:34 AEST. Preserve Photo, Files picker, project recovery and touch behavior.
+- Optional actual mirror brush using reciprocal strict bind-space X partners, guarded coverage, selected and paired real GNM influences, separate existing per-side weights, one Undo/Redo patch, dual visual marker, independent off. Actual CC0 MakeHuman 13,192 lateral vertices matched of 13,192; 188 midline self; actual symmetry limits for unusual/asymmetric bind geometry, do not guess ambiguous partners. No new solver/project schema.

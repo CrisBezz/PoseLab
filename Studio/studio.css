@@ -113,3 +113,6 @@
 .photo-picker{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;border:1px solid var(--line);background:#282f39;color:var(--text);border-radius:9px;font-weight:600;cursor:pointer;touch-action:manipulation}
 .photo-picker input{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:manipulation}
 .photo-picker:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+
+#mirrorWeightBrush{position:absolute;pointer-events:none;border:2px dashed #e6a5ed;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #141820;background:#e6a5ed15;z-index:1}
+#mirrorWeightBrush[hidden]{display:none}

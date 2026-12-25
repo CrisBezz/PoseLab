@@ -1,7 +1,8 @@
-import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.0';
+import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9.3';
+import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P9.2';
+import {setupOffline} from './offline-ui.js?v=P9.3';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -21,7 +22,7 @@ import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P5.1';
 import {createPhotoUI} from './photo-ui.js?v=P9.1';
 import {createPerformanceUI} from './performance-ui.js?v=P5.1';
 import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P5.1';
-import {createOwnUI} from './own-ui.js?v=P9.0';
+import {createOwnUI} from './own-ui.js?v=P9.3';
 import {importOwnFile,parseOwnOBJ,wireIndices} from './own-mesh.js?v=P6.1';
 import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P5.0';
@@ -38,7 +39,9 @@ const snapshot=()=>ownCharacter?.fitOffsets?JSON.stringify({...JSON.parse(serial
 let fitSymmetry=true,fitWholeHand=true;
 const canFit=()=>!!ownCharacter&&!ownCharacter.binding&&!ownBusy;
 function installFit(value){const fitted=configureFit(solver,value);if(ownCharacter){ownCharacter.fitOffsets=fitted;ownCharacter.pending=null;ownCharacter.lastReport=null}}
-function fitModeUI(){ $('fit').hidden=!ownCharacter||!!ownCharacter.binding;press('fit',mode==='fit');press('symmetry',!weightPaint&&(mode==='fit'?fitSymmetry:poseSymmetry));if(weightPaint)$('symmetry').disabled=true; }
+const weightMirrorActive=()=>weightPaint&&!!ownCharacter?.weightMirrorEnabled;
+function weightPartner(){const p=pairedJoint(solver,selected);return p>=0?p:selected}
+function fitModeUI(){ $('fit').hidden=!ownCharacter||!!ownCharacter.binding;press('fit',mode==='fit');press('symmetry',weightPaint?weightMirrorActive():mode==='fit'?fitSymmetry:poseSymmetry);if(weightPaint)$('symmetry').disabled=ownBusy; }
 function toggleFitMirror(){if(!canFit()||dragging)return;fitSymmetry=!fitSymmetry;fitModeUI();selectionText();update();renderPanel()}
 function toggleFitHand(){if(!canFit()||dragging)return;fitWholeHand=!fitWholeHand;selectionText();update();renderPanel()}
 function resetFitted(all){if(!canFit()||(!all&&selected<0))return;releaseViewport();const before=snapshot();try{installFit(all?null:resetFitNode(solver,state,selected,fitSymmetry,fitWholeHand));record(before);update();renderPanel();ownStatus(all?'All node edits reset.':fitWholeHand&&isFitHand(solver,selected)?'Hand position reset; finger spacing preserved.':'Selected node reset.')}catch(e){update();ownStatus(e.message)}}
@@ -62,7 +65,7 @@ function selectionText(){
  $('selection').textContent=activeMirror(selected)?label+' ↔ '+solver.jointNames[pairedJoint(solver,selected)].replaceAll('_',' '):label;
 }
 function toggleSymmetry(){
- if(weightPaint)return;
+ if(weightPaint){toggleWeightMirror();return}
  if(mode==='fit'){toggleFitMirror();return}
  if(ownBusy||captureSession||poseBlendSession||dragging)return;
  poseSymmetry=!poseSymmetry;press('symmetry',poseSymmetry);selectionText();update();renderPanel();
@@ -228,8 +231,8 @@ function updateOwnRender(){
  if(own.weightView&&own.binding){
   if(own.weightLast!==selected){
    if(!ownRender.geometry.attributes.color)ownRender.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(own.output.length),3).setUsage(T.DynamicDrawUsage));
-   const a=ownRender.geometry.attributes.color,c=new T.Color(),cold=new T.Color(0x275d91),hot=new T.Color(0xffb54f),b=own.binding;
-   for(let i=0;i<own.mesh.positions.length/3;i++){let w=0;for(let k=0;k<OWN_K;k++)if(solver.rigCtrlIdx[b.joints[i*OWN_K+k]]===selected)w+=b.weights[i*OWN_K+k];c.copy(cold).lerp(hot,Math.min(1,w));a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true;own.weightLast=selected;
+   const a=ownRender.geometry.attributes.color,c=new T.Color(),cold=new T.Color(0x275d91),hot=new T.Color(0xffb54f),mirrorColor=new T.Color(0xe6a5ed),b=own.binding,partner=weightMirrorActive()?weightPartner():-1;
+   for(let i=0;i<own.mesh.positions.length/3;i++){let w=0,mw=0;for(let k=0;k<OWN_K;k++){const bone=solver.rigCtrlIdx[b.joints[i*OWN_K+k]],v=b.weights[i*OWN_K+k];if(bone===selected)w+=v;else if(bone===partner)mw+=v}c.copy(cold).lerp(hot,Math.min(1,w)).lerp(mirrorColor,Math.min(1,mw));a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true;own.weightLast=selected;
   }
   if(!ownRender.material.vertexColors){ownRender.material.vertexColors=true;ownRender.material.color.set(0xffffff);ownRender.material.needsUpdate=true}
  }else if(ownRender.material.vertexColors){ownRender.material.vertexColors=false;ownRender.material.color.set(0xbac3cc);ownRender.material.needsUpdate=true}
@@ -240,7 +243,7 @@ function ownBusyControls(on){
 function cancelOwnWork(){
  if(!ownBusy)return;ownRevision++;if(ownWorker){ownWorker.terminate();ownWorker=null}ownBusyControls(false);ownStatus('Cancelled. Existing character remains unchanged.');
 }
-function resetOwnHistory(){exitWeightPaint();history=[];redo=[];clearPins();syncHistory()}
+function resetOwnHistory(){exitWeightPaint();if(ownCharacter){ownCharacter.weightMirrorEnabled=false;ownCharacter.weightMirrorMap=null;ownCharacter.weightMirrorRest=null}history=[];redo=[];clearPins();syncHistory()}
 function adoptMesh(source){
  const returnState=ownCharacter?.returnState||snapshot();
  // New own character starts from an upright neutral driver with the existing
@@ -321,7 +324,20 @@ function returnToGNM(){
  const old=ownCharacter.returnState;ownCharacter=null;configureFit(solver,null);if(mode==='fit')setMode('orbit');removeOwnRender();if(old)deserialize(state,old);resetOwnHistory();updateGuide();update();frame('angle');goTab('pose');ownStatus('Returned to GNM.');
 }
 function setWeightsView(value){if(!ownCharacter?.binding)return;if(!value)exitWeightPaint();ownCharacter.weightView=value;ownCharacter.weightLast=-2;if(value&&selected<0)selected=0;update();ownUI.refresh()}
-function exitWeightPaint(){if(!weightPaint)return;finishWeightInteraction();weightPaint=false;$('symmetry').disabled=ownBusy||!!captureSession||!!poseBlendSession;press('orbit',mode==='orbit');$('weightBrush').hidden=true;}
+function exitWeightPaint(){if(!weightPaint)return;finishWeightInteraction();weightPaint=false;$('symmetry').disabled=ownBusy||!!captureSession||!!poseBlendSession;press('symmetry',poseSymmetry);press('orbit',mode==='orbit');$('weightBrush').hidden=true;$('mirrorWeightBrush').hidden=true;if(ownCharacter?.output&&ownRender?.geometry.attributes.position.array===ownCharacter.output){ownCharacter.weightLast=-2;updateOwnRender();dirty=true}}
+function toggleWeightMirror(){
+ if(!weightPaint||!ownCharacter?.binding||ownBusy)return;
+ finishWeightInteraction();const own=ownCharacter;
+ if(own.weightMirrorEnabled){own.weightMirrorEnabled=false}
+ else{
+  try{if(own.weightMirrorRest!==own.rest){own.weightMirrorMap=buildWeightMirror(own.rest);own.weightMirrorRest=own.rest}
+   const m=own.weightMirrorMap;if(m.coverage<MIN_MIRROR_COVERAGE){ownStatus('Only '+Math.round(m.coverage*100)+'% of lateral vertices have reliable mirrored partners. Keep painting independently.');renderPanel();return}
+   own.weightMirrorEnabled=true;ownStatus('Mirror brush enabled · '+Math.round(m.coverage*100)+'% paired in bind mesh. Unmatched vertices stay independent.');
+  }catch(e){ownStatus(e.message);return}
+ }
+ own.weightLast=-2;fitModeUI();updateOwnRender();dirty=true;renderPanel();
+}
+
 function toggleWeightPaint(){
  if(weightPaint){exitWeightPaint();renderPanel();return}
  if(!ownCharacter?.binding||ownBusy)return;
@@ -410,7 +426,7 @@ function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.
 // Paint mode owns pointer streams; View switches back to normal navigation.
 // One finger/Pencil paints; a stationary 2/3-finger chord retains history.
 function installWeightInteraction(canvas){
- const touch=createTouchHistory(),contacts=new Set(),ray=new T.Raycaster(),circle=$('weightBrush');
+ const touch=createTouchHistory(),contacts=new Set(),ray=new T.Raycaster(),circle=$('weightBrush'),mirrorCircle=$('mirrorWeightBrush');
  let stroke=null,multi=false,last=null,started=null;
  const capture=e=>{e.preventDefault();e.stopImmediatePropagation()};
  const point=e=>[e.clientX,e.clientY];
@@ -418,15 +434,24 @@ function installWeightInteraction(canvas){
   if(!weightPaint||!ownCharacter?.binding||selected<0)return;
   const r=canvas.getBoundingClientRect();camera.updateMatrixWorld();
   ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);
-  const hit=ray.intersectObject(ownRender,false)[0];if(!hit){circle.hidden=true;return}
+  const hit=ray.intersectObject(ownRender,false)[0];if(!hit){circle.hidden=mirrorCircle.hidden=true;return}
   const p=hit.point,view=p.clone().applyMatrix4(camera.matrixWorldInverse),pr=Math.max(1,weightRadius*r.height/(2*Math.max(.02,-view.z)*Math.tan(T.MathUtils.degToRad(camera.fov/2)))),box=$('viewport').getBoundingClientRect();
   Object.assign(circle.style,{width:pr*2+'px',height:pr*2+'px',left:x-box.left+'px',top:y-box.top+'px'});circle.hidden=false;
   const own=ownCharacter,vs=brushVertices(own.output,own.weightAdj,[hit.face.a,hit.face.b,hit.face.c],p.toArray(),weightRadius);
   if(!stroke)stroke=makeStroke();
-  if(paintDab(own.binding,solver,own.weightAdj,vs,selected,weightOp,weightStrength,stroke)){own.lastBinding=null;own.weightLast=-2;updateOwnRender();dirty=true}
+  const mirrored=weightMirrorActive()?own.weightMirrorMap:null;
+  mirrorCircle.hidden=true;
+  if(mirrored){
+   const nearest=vs.find(([i])=>mirrored.pairs[i]>=0&&mirrored.pairs[i]!==i);
+   if(nearest){const j=mirrored.pairs[nearest[0]],q=new T.Vector3().fromArray(own.output,j*3),depth=-q.clone().applyMatrix4(camera.matrixWorldInverse).z,ndc=q.project(camera);
+    if(depth>0&&ndc.z>=-1&&ndc.z<=1){const rr=weightRadius*r.height/(2*Math.max(.02,depth)*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
+     Object.assign(mirrorCircle.style,{width:rr*2+'px',height:rr*2+'px',left:r.left-box.left+(ndc.x+1)*r.width/2+'px',top:r.top-box.top+(1-ndc.y)*r.height/2+'px'});mirrorCircle.hidden=false}
+   }
+  }
+  if(paintDab(own.binding,solver,own.weightAdj,vs,selected,weightOp,weightStrength,stroke,mirrored,weightPartner())){own.lastBinding=null;own.weightLast=-2;updateOwnRender();dirty=true}
  }
- function commit(){if(stroke&&ownCharacter?.binding)recordWeight(finishStroke(ownCharacter.binding,stroke));stroke=null;circle.hidden=true}
- finishWeightInteraction=()=>{commit();for(const id of contacts)try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{}contacts.clear();touch.reset();multi=false;weightPointer=null;started=last=null;circle.hidden=true};
+ function commit(){if(stroke&&ownCharacter?.binding)recordWeight(finishStroke(ownCharacter.binding,stroke));stroke=null;circle.hidden=mirrorCircle.hidden=true}
+ finishWeightInteraction=()=>{commit();for(const id of contacts)try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)}catch{}contacts.clear();touch.reset();multi=false;weightPointer=null;started=last=null;circle.hidden=mirrorCircle.hidden=true};
  canvas.addEventListener('pointerdown',e=>{
   if(!weightPaint)return;
   if(e.isPrimary&&contacts.size)finishWeightInteraction();
@@ -529,4 +554,4 @@ function setupWorkspace(){
  });
 }
 function bind(){button('frame',()=>frame('angle'));button('front',()=>frame('front'));button('side',()=>frame('side'));button('headView',frameHead);button('anatomyView',()=>{detailColors(!detailColored);refreshPanel()});button('grid',()=>{grid.visible=!grid.visible;press('grid',grid.visible);dirty=true});button('wire',()=>{press('wire',$('wire').getAttribute('aria-pressed')!=='true');updateGuide();dirty=true});button('bones',()=>{releaseViewport();rig.visible=!rig.visible;press('bones',rig.visible);syncGizmo();dirty=true});for(let m of ['orbit','fk','ik','fit'])button(m,()=>setMode(m));button('symmetry',toggleSymmetry);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(!ownBusy)goTab(b.dataset.tab)});button('undo',()=>historyStep('undo'));button('redo',()=>historyStep('redo'));button('save',saveProject);button('open',()=>{releaseViewport();$('projectFile').click()});$('projectFile').onchange=async e=>{try{if(e.target.files[0]){projectOpening=true;await openProjectFile(e.target.files[0])}}catch(e){update();say(e.message)}finally{projectOpening=false;e.target.value=''}};button('export',openExportDialog);button('closeExport',()=>$('exportDialog').close());$('exportDialog').addEventListener('cancel',e=>{if(nomSharing)e.preventDefault()});$('exportDialog').addEventListener('close',()=>{if(!$('exportDialog').open){preparedNOM=null;nomStatus('')}});button('obj',()=>{try{if(ownCharacter)download(ownOBJ(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver)),ownName(ownCharacter.mesh,'.obj'),'text/plain');else download(objBytes(solver.vOut,canonicalUV()),'PoseLab-GNM.obj','text/plain');say('OBJ exported')}catch(e){say(e.message)}});$('nomLayer').onchange=prepareExportNOM;$('uvMode').onchange=()=>{refreshUVExport();prepareExportNOM()};$('uvInspect').ontoggle=()=>{if($('uvInspect').open)refreshUVExport()};button('uvGuide',saveUVGuide);button('nom',savePreparedNOM);button('share',()=>sharePreparedNOM());button('alternateShare',()=>sharePreparedNOM(true));syncHistory()}
-(async()=>{try{let [raw,t,extra,mouthBytes,anatomyBytes]=await Promise.all([verifiedModel(),loadTopology(),verifiedPhysique(),checkedBytes(new URL('./assets/mouth-support.json',import.meta.url),'f847fbf81f1b21c5bbe911c63b384ce66d1954cdd501b5dd17a138487b9d3cbd'),checkedBytes(new URL('./assets/anatomy-groups.json',import.meta.url),'28e5a652f278005ff60fb5e8ab4fb765bce701c58bcb6fd7d104c927fd0f3d17')]);anatomyGroups=JSON.parse(new TextDecoder().decode(anatomyBytes));topology=t;solver=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));solver.raw.physique.mouth=buildMouthControl(solver,JSON.parse(new TextDecoder().decode(mouthBytes)));state=newState(solver);photoUI=createPhotoUI({fit:matchPhoto,say});performanceUI=createPerformanceUI({begin:beginCapture,sample:sampleCapture,finish:finishCapture,prepareFace:b=>buildFaceFit(solver,state,b),neutralFace:o=>calibrateFace(solver,state,o),say});ownUI=createOwnUI({get:()=>ownCharacter,busy:()=>ownBusy,joints:()=>solver.jointNames,selected:()=>selected,importFile:f=>loadOwn(()=>importOwnFile(f)),example:exampleOwn,guide:v=>{if(ownCharacter){ownCharacter.guide=v;updateGuide();update()}},align:alignOwn,pose:setGuidePose,wrists:estimateWrists,autoPose:autoFitPosedOwn,bind:bindOwn,accept:acceptBinding,cancel:cancelOwnWork,restoreBind,unbind:unbindOwn,returnToGNM,weightView:setWeightsView,weightPaint:()=>weightPaint,toggleWeightPaint,brushSettings,select,fitMode:()=>mode==='fit',enterFit:()=>setMode(mode==='fit'?'orbit':'fit'),fitMirror:()=>fitSymmetry,toggleFitMirror,fitWholeHand:()=>fitWholeHand,isFitHand:j=>isFitHand(solver,j),toggleFitHand,resetFit:resetFitted,nodePosition:j=>j>=0?vectorAt(solver.worldT,j).toArray():null});createScene();bind();renderPanel();setupWorkspace();$('loading').hidden=true;$('modelInfo').textContent='37,105 vertices · 37,000 quads';document.body.dataset.ready='true';}catch(e){console.error(e);$('loading').replaceChildren();let h=document.createElement('strong'),p=document.createElement('p'),b=panelButton('Retry',()=>location.reload());h.textContent='Cannot open GNM Studio';p.textContent=e.message;$('loading').append(h,p,b)}})();
+(async()=>{try{let [raw,t,extra,mouthBytes,anatomyBytes]=await Promise.all([verifiedModel(),loadTopology(),verifiedPhysique(),checkedBytes(new URL('./assets/mouth-support.json',import.meta.url),'f847fbf81f1b21c5bbe911c63b384ce66d1954cdd501b5dd17a138487b9d3cbd'),checkedBytes(new URL('./assets/anatomy-groups.json',import.meta.url),'28e5a652f278005ff60fb5e8ab4fb765bce701c58bcb6fd7d104c927fd0f3d17')]);anatomyGroups=JSON.parse(new TextDecoder().decode(anatomyBytes));topology=t;solver=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));solver.raw.physique.mouth=buildMouthControl(solver,JSON.parse(new TextDecoder().decode(mouthBytes)));state=newState(solver);photoUI=createPhotoUI({fit:matchPhoto,say});performanceUI=createPerformanceUI({begin:beginCapture,sample:sampleCapture,finish:finishCapture,prepareFace:b=>buildFaceFit(solver,state,b),neutralFace:o=>calibrateFace(solver,state,o),say});ownUI=createOwnUI({get:()=>ownCharacter,busy:()=>ownBusy,joints:()=>solver.jointNames,selected:()=>selected,importFile:f=>loadOwn(()=>importOwnFile(f)),example:exampleOwn,guide:v=>{if(ownCharacter){ownCharacter.guide=v;updateGuide();update()}},align:alignOwn,pose:setGuidePose,wrists:estimateWrists,autoPose:autoFitPosedOwn,bind:bindOwn,accept:acceptBinding,cancel:cancelOwnWork,restoreBind,unbind:unbindOwn,returnToGNM,weightView:setWeightsView,weightPaint:()=>weightPaint,toggleWeightPaint,weightMirror:()=>weightMirrorActive(),toggleWeightMirror,brushSettings,select,fitMode:()=>mode==='fit',enterFit:()=>setMode(mode==='fit'?'orbit':'fit'),fitMirror:()=>fitSymmetry,toggleFitMirror,fitWholeHand:()=>fitWholeHand,isFitHand:j=>isFitHand(solver,j),toggleFitHand,resetFit:resetFitted,nodePosition:j=>j>=0?vectorAt(solver.worldT,j).toArray():null});createScene();bind();renderPanel();setupWorkspace();$('loading').hidden=true;$('modelInfo').textContent='37,105 vertices · 37,000 quads';document.body.dataset.ready='true';}catch(e){console.error(e);$('loading').replaceChildren();let h=document.createElement('strong'),p=document.createElement('p'),b=panelButton('Retry',()=>location.reload());h.textContent='Cannot open GNM Studio';p.textContent=e.message;$('loading').append(h,p,b)}})();

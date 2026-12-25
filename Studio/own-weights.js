@@ -2,6 +2,7 @@
 // existing eight normalized slots; selected control's twist distribution
 // is retained, or use its non-twist owner when adding to an untouched vertex.
 import {OWN_K} from './own-rig.js';
+import {mirrorDabGroups} from './own-weight-mirror.js?v=P9.3';
 export const EDIT_WEIGHT_LIMIT=150000,STROKE_LIMIT=25000;
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function controlWeight(b,map,i,control){let sum=0;for(let k=0;k<OWN_K;k++)if(map[b.joints[i*OWN_K+k]]===control)sum+=b.weights[i*OWN_K+k];return clamp(sum)}
@@ -43,17 +44,22 @@ export function brushVertices(v,adj,seeds,point,radius){
  return out;
 }
 export function makeStroke(){return new Map()}
-export function paintDab(b,solver,adj,vertices,c,mode,strength,stroke){
+export function paintDab(b,solver,adj,vertices,c,mode,strength,stroke,mirror=null,other=c){
  const map=solver.rigCtrlIdx,twist=solver.rigTwistDrv,parents=solver.jointParents;
- // Read all smoothing targets before writing any row, avoiding order bias.
- const targets=vertices.map(([i,f])=>{const w=controlWeight(b,map,i,c),a=clamp(strength*f);let target=mode==='add'?1:0;
-  if(mode==='smooth'){const ns=adj[i];target=ns.length?ns.reduce((s,j)=>s+controlWeight(b,map,j,c),0)/ns.length:w}
-  return [i,w+(target-w)*a]});
+ // Read all smoothing targets before writing either side, avoiding order
+ // bias. Preserve each side's existing individual distribution.
+ const targets=mirrorDabGroups(vertices,c,other,mirror).map(group=>group.map(([i,control,f])=>{
+  const w=controlWeight(b,map,i,control),a=clamp(strength*f);let target=mode==='add'?1:0;
+  if(mode==='smooth'){const ns=adj[i];target=ns.length?ns.reduce((s,j)=>s+controlWeight(b,map,j,control),0)/ns.length:w}
+  return [i,control,w+(target-w)*a]}));
  let changed=0;
- for(const [i,target] of targets){
-  if(!stroke.has(i)&&stroke.size>=STROKE_LIMIT)continue;
-  const o=i*OWN_K,prior=stroke.has(i)?null:{j:b.joints.slice(o,o+OWN_K),w:b.weights.slice(o,o+OWN_K)};
-  if(setControlWeight(b,map,twist,parents,i,c,target)){if(prior)stroke.set(i,prior);changed++}
+ for(const group of targets){
+  // Keep pair atomic when reaching the bounded stroke row budget.
+  if(stroke.size+group.filter(([i])=>!stroke.has(i)).length>STROKE_LIMIT)continue;
+  for(const [i,control,target] of group){
+   const o=i*OWN_K,prior=stroke.has(i)?null:{j:b.joints.slice(o,o+OWN_K),w:b.weights.slice(o,o+OWN_K)};
+   if(setControlWeight(b,map,twist,parents,i,control,target)){if(prior)stroke.set(i,prior);changed++}
+  }
  }return changed;
 }
 export function finishStroke(b,stroke){

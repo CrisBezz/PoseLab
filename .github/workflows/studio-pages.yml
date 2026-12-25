@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/test-own-fit.mjs
       - run: node scripts/test-own-auto-fit.mjs
       - run: node scripts/test-own-weights.mjs
+      - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
       - run: node scripts/test-photo-pose.mjs
@@ -55,6 +56,7 @@ jobs:
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py
           python scripts/smoke-own-weights.py
+          python scripts/smoke-own-weight-mirror.py
           python scripts/smoke-own-photo.py
           python scripts/smoke-project-picker.py
           python scripts/smoke-uv.py
