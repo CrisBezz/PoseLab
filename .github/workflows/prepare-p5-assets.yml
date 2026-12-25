@@ -1,0 +1,23 @@
+name: Stage CC0 Own Character sample
+on:
+  push:
+    branches: [p5-verified-example-asset]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj -o /tmp/base.obj
+          python scripts/prepare-own-example.py /tmp/base.obj
+          gunzip -c Studio/assets/own-example.obj.gz | sha256sum
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Studio/assets/own-example.obj.gz
+          git diff --cached --quiet || git commit -m "Generate verified CC0 MakeHuman body example"
+          git push origin HEAD:refs/heads/p5-verified-example-asset
