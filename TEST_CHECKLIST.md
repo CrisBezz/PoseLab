@@ -127,3 +127,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P9.3 device acceptance — bilateral weight paint
 - P9.2 user PASS 25 Dec 21:34 AEST. Bind symmetric mesh, Own → Paint weights, choose left elbow/hand or another paired bone, Mirror brush ON (or bottom Symmetry). Amber selected/pink opposite influence and dashed pink marker show both edits; Add/Subtract/Smooth, one Undo/Redo. Toggle OFF and correct just one side.
 - Pose asymmetrically, return to Paint, mirror still uses bind-space pairs rather than reflecting the live pose. Low-confidence asymmetric bind may refuse mirror; unmatched vertices remain independent. Save/Open preserves edits and native NOM; prepare P9.3 for offline.
+
+# P10.0 Pose composition
+- P9.3 user PASS 25 Dec 22:20 AEST; protect mirror brush.
+- Save Wave in Pose → My poses; select Stride, set Pose region to Right arm + hand, Apply or Blend at 50%. Legs, opposite arm and root stay exactly as before. Undo/Redo and Cancel blend. Try fingers only.
+- Pose → Pose editing → Flip pose, then Copy left → right or reverse, then Reset region; opposite side/current root preserved by copy, physique retained. Unpin ankles first. Repeat on a bound Own character.

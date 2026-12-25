@@ -1,8 +1,9 @@
+import {composePose,resetRegion,reflectPose} from './pose-compose.js?v=P10.0';
 import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9.3';
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P9.3';
+import {setupOffline} from './offline-ui.js?v=P10.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -13,9 +14,9 @@ import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P9.2';
 import {validatePhysique,buildMouthControl} from './physique.js?v=P8.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P4.0';
-import {makePose,blendPose,applyHandPreset} from './pose-library.js?v=P6.0';
-import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P6.0';
-import {pairedJoint,mirrorJointRotation,mirroredIK,mirroredLegEditBlocked} from './pose-symmetry.js?v=P5.2';
+import {makePose,blendPose,applyHandPreset} from './pose-library.js?v=P10.0';
+import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P10.0';
+import {pairedJoint,mirrorJointRotation,mirroredIK,mirroredLegEditBlocked} from './pose-symmetry.js?v=P10.0';
 import {buildGNMAtlas,sourceUVCharts,uvBounds,drawUVLayout} from './uv-atlas.js?v=P5.1';
 import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P6.0';
 import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P5.1';
@@ -100,12 +101,12 @@ function poseAvailable(){
  return true;
 }
 function posePinsPermit(){
- if(Object.values(pins).some(Boolean)){say('Unpin the ankles before applying or blending a full pose.');return false}
+ if(Object.values(pins).some(Boolean)){say('Unpin the ankles before applying, blending or reflecting pose regions.');return false}
  return true;
 }
-function applyLibraryPose(p){
+function applyLibraryPose(p,region='all'){
  if(!poseAvailable()||!posePinsPermit())return;
- transaction(()=>{state.rotations.set(p.rotations);state.translation.set(p.translation)});
+ const target=composePose(solver,state,p,region);transaction(()=>{state.rotations.set(target.rotations);state.translation.set(target.translation)});
 }
 function applyLibraryHand(side,key){
  if(!poseAvailable())return;
@@ -116,10 +117,15 @@ function setBlendLock(on){
  document.querySelectorAll('[data-tab]').forEach(b=>b.disabled=on);
  syncHistory();
 }
-function beginPoseBlend(p){
+function editPoseRegion(action,region){
  if(!poseAvailable()||!posePinsPermit())return;
- const target=makePose(p.name,p);
- poseBlendSession={before:snapshot(),from:makePose('Starting pose',state),target,mode,strength:1};
+ const target=action==='reset'?resetRegion(solver,state,region):reflectPose(solver,state,action);
+ transaction(()=>{state.rotations.set(target.rotations);state.translation.set(target.translation)});
+}
+function beginPoseBlend(p,region='all'){
+ if(!poseAvailable()||!posePinsPermit())return;
+ const target=composePose(solver,state,p,region);
+ poseBlendSession={before:snapshot(),from:makePose('Starting pose',state),target,mode,region,strength:1};
  mode='orbit';for(const m of ['orbit','fk','ik','fit'])press(m,m===mode);
  setBlendLock(true);setPoseBlendStrength(1);selectionText();renderPanel();
 }
@@ -196,7 +202,7 @@ function footControls(p){
  }
  p.append(g);let tip=document.createElement('p');tip.textContent='Pin either ankle, then move the pelvis/root or change pose. Out-of-reach edits hold the last valid pose. Pins are session-only; presets, photo matching, Undo/Redo and Open clear them.';p.append(tip);
 }
-function renderPanel(){let p=$('panel');if(tab==='capture'&&p.firstChild===performanceUI?.element)return;if(tab==='own'&&p.firstChild===ownUI?.element){ownUI.refresh();return}if(tab==='photo'&&p.firstChild===photoUI?.element&&p.lastChild?.classList?.contains('photo-foot-dock')){p.lastChild.replaceChildren();footControls(p.lastChild);return}p.replaceChildren();panelRefresh=[];if(poseBlendSession){buildPoseBlendPanel(p,poseBlendSession,{strength:setPoseBlendStrength,finish:finishPoseBlend});return}if(tab==='own'){p.append(ownUI.element);ownUI.refresh();return}if(ownCharacter?.binding&&(tab==='shape'||tab==='detail')){heading(p,'Your character is bound');const msg=document.createElement('p');msg.textContent=tab==='shape'?'Driver proportions are fixed to the bind rig. Return to Own → Unbind / refit to adjust them.':'Your imported mesh follows head, eye and body bones. GNM soft-tissue expression morphs do not transfer to an unrelated mesh.';p.append(msg);return}if(tab==='photo'){const dock=document.createElement('section');dock.className='photo-foot-dock';p.append(photoUI.element,dock);footControls(dock);return}if(tab==='capture'){if(ownCharacter&&!ownCharacter.binding){heading(p,'Bind your mesh first');let msg=document.createElement('p');msg.textContent='Go to Own and Auto bind rig before using performance capture on your mesh.';p.append(msg);return}p.append(performanceUI.element);return}if(tab==='pose'){heading(p,'Pose presets');let g=document.createElement('div');g.className='preset';for(let [key,label] of [['apose','A Pose'],['tpose','T Pose'],['wave','Wave'],['stride','Stride']])g.append(panelButton(label,()=>transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true})));p.append(g);buildPoseLibrary(p,{state,apply:applyLibraryPose,preview:beginPoseBlend,hand:applyLibraryHand,say});heading(p,'Joint control');if(mode==='ik'){let key=document.createElement('p');key.className='ik-key';key.textContent='Purple · draggable wrists and ankles';p.append(key)}if(poseSymmetry){let hint=document.createElement('p');hint.className='symmetry-hint';hint.textContent='Symmetry ON · manual left/right FK and wrist/ankle IK. Centre joints, presets, Photo and Capture stay independent.';p.append(hint)}let sel=document.createElement('select');sel.setAttribute('aria-label','Select joint');sel.append(new Option('Select joint','-1'));solver.jointNames.forEach((n,i)=>sel.append(new Option(n.replaceAll('_',' '),i)));sel.value=selected;sel.onchange=()=>select(+sel.value);p.append(sel);if(selected>=0){for(let i=0;i<3;i++)slider(p,['Bone X','Bone Y','Bone Z (twist)'][i],state.rotations,selected*3+i,-180,180,1,true);let b=panelButton('Reset joint',()=>resetPoseJoint(selected));b.className='wide';p.append(b);if(chainFor(solver,selected)){let b=panelButton('Move IK target',()=>setMode('ik'));b.className='wide';p.append(b)}}else{let t=document.createElement('p');t.textContent='Tap a rig joint, then Rotate for the FK rings. Select a wrist or ankle and choose IK to drag its target.';p.append(t)}heading(p,'Root translation (m)');['X','Y','Z'].forEach((n,i)=>slider(p,n,state.translation,i,-1.5,1.5,.01));let reset=panelButton('Reset pose',()=>transaction(()=>{state.rotations.fill(0);state.translation.fill(0)},{resetPins:true}));reset.className='wide';p.append(reset);footControls(p)}else if(tab==='shape'){buildShapePanel(p,{solver,state,transaction,slider,adjust,refresh,say})}
+function renderPanel(){let p=$('panel');if(tab==='capture'&&p.firstChild===performanceUI?.element)return;if(tab==='own'&&p.firstChild===ownUI?.element){ownUI.refresh();return}if(tab==='photo'&&p.firstChild===photoUI?.element&&p.lastChild?.classList?.contains('photo-foot-dock')){p.lastChild.replaceChildren();footControls(p.lastChild);return}p.replaceChildren();panelRefresh=[];if(poseBlendSession){buildPoseBlendPanel(p,poseBlendSession,{strength:setPoseBlendStrength,finish:finishPoseBlend});return}if(tab==='own'){p.append(ownUI.element);ownUI.refresh();return}if(ownCharacter?.binding&&(tab==='shape'||tab==='detail')){heading(p,'Your character is bound');const msg=document.createElement('p');msg.textContent=tab==='shape'?'Driver proportions are fixed to the bind rig. Return to Own → Unbind / refit to adjust them.':'Your imported mesh follows head, eye and body bones. GNM soft-tissue expression morphs do not transfer to an unrelated mesh.';p.append(msg);return}if(tab==='photo'){const dock=document.createElement('section');dock.className='photo-foot-dock';p.append(photoUI.element,dock);footControls(dock);return}if(tab==='capture'){if(ownCharacter&&!ownCharacter.binding){heading(p,'Bind your mesh first');let msg=document.createElement('p');msg.textContent='Go to Own and Auto bind rig before using performance capture on your mesh.';p.append(msg);return}p.append(performanceUI.element);return}if(tab==='pose'){heading(p,'Pose presets');let g=document.createElement('div');g.className='preset';for(let [key,label] of [['apose','A Pose'],['tpose','T Pose'],['wave','Wave'],['stride','Stride']])g.append(panelButton(label,()=>transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true})));p.append(g);buildPoseLibrary(p,{state,apply:applyLibraryPose,preview:beginPoseBlend,hand:applyLibraryHand,reflect:a=>editPoseRegion(a),resetRegion:r=>editPoseRegion('reset',r),say});heading(p,'Joint control');if(mode==='ik'){let key=document.createElement('p');key.className='ik-key';key.textContent='Purple · draggable wrists and ankles';p.append(key)}if(poseSymmetry){let hint=document.createElement('p');hint.className='symmetry-hint';hint.textContent='Symmetry ON · manual left/right FK and wrist/ankle IK. Centre joints, presets, Photo and Capture stay independent.';p.append(hint)}let sel=document.createElement('select');sel.setAttribute('aria-label','Select joint');sel.append(new Option('Select joint','-1'));solver.jointNames.forEach((n,i)=>sel.append(new Option(n.replaceAll('_',' '),i)));sel.value=selected;sel.onchange=()=>select(+sel.value);p.append(sel);if(selected>=0){for(let i=0;i<3;i++)slider(p,['Bone X','Bone Y','Bone Z (twist)'][i],state.rotations,selected*3+i,-180,180,1,true);let b=panelButton('Reset joint',()=>resetPoseJoint(selected));b.className='wide';p.append(b);if(chainFor(solver,selected)){let b=panelButton('Move IK target',()=>setMode('ik'));b.className='wide';p.append(b)}}else{let t=document.createElement('p');t.textContent='Tap a rig joint, then Rotate for the FK rings. Select a wrist or ankle and choose IK to drag its target.';p.append(t)}heading(p,'Root translation (m)');['X','Y','Z'].forEach((n,i)=>slider(p,n,state.translation,i,-1.5,1.5,.01));let reset=panelButton('Reset pose',()=>transaction(()=>{state.rotations.fill(0);state.translation.fill(0)},{resetPins:true}));reset.className='wide';p.append(reset);footControls(p)}else if(tab==='shape'){buildShapePanel(p,{solver,state,transaction,slider,adjust,refresh,say})}
  else{buildDetailPanel(p,{solver,state,transaction,slider,adjust,refresh,frame:frameHead,detailColors,isDetailColored:()=>detailColored})}}
 
 function ownStatus(message){ownUI?.status(message);say(message)}

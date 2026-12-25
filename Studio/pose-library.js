@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {quatAt,axisAngle} from './pose.js';
-import {mirrorJointRotation} from './pose-symmetry.js';
+import {mirrorJointRotation} from './pose-symmetry.js?v=P10.0';
 export const POSE_FORMAT='PoseLab pose',POSE_RIG='GNM Body v4 · 64 control joints',POSE_VERSION=1,MAX_POSES=48,POSE_STORAGE='poselab.pose-library.v1';
 const finite=(a,n,limit)=>a&&a.length===n&&Array.from(a).every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=limit+1e-7);
 export function makePose(name,source){
@@ -31,6 +31,10 @@ export function blendPose(state,from,to,strength){
  if(!Number.isFinite(strength)||strength<0||strength>1)throw Error('Invalid pose strength.');
  if(strength===0||strength===1){const p=strength===0?from:to;state.rotations.set(p.rotations);state.translation.set(p.translation);return}
  for(let j=0;j<64;j++){
+  const k=j*3;
+  if(from.rotations[k]===to.rotations[k]&&from.rotations[k+1]===to.rotations[k+1]&&from.rotations[k+2]===to.rotations[k+2]){
+   state.rotations.set(from.rotations.slice(k,k+3),k);continue;
+  }
   const a=quatAt(from.rotations,j),b=quatAt(to.rotations,j);
   axisAngle(a.slerp(b,strength)).toArray(state.rotations,j*3);
  }

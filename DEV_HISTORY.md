@@ -100,3 +100,7 @@
 ## 2026-12-25 — P9.3 bilateral weight painting
 - P9.2 full hosted verification 51764438037 green; Cris PASS 21:34 AEST. Preserve Photo, Files picker, project recovery and touch behavior.
 - Optional actual mirror brush using reciprocal strict bind-space X partners, guarded coverage, selected and paired real GNM influences, separate existing per-side weights, one Undo/Redo patch, dual visual marker, independent off. Actual CC0 MakeHuman 13,192 lateral vertices matched of 13,192; 188 midline self; actual symmetry limits for unusual/asymmetric bind geometry, do not guess ambiguous partners. No new solver/project schema.
+
+## 2026-12-25 — P10.0 region-based pose composition
+- P9.3 hosted verification 51779283027 green; Cris PASS 22:20 AEST and requested overnight builds.
+- Add full/region pose application and preview in the existing library, exact untouched joint rows during interpolation, anatomical full flip and one-side copy using the actual GNM reflected bone basis, region reset. No rig/mesh/codec changes. Added node and touch-browser regression, protected foot locks.

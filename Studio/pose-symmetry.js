@@ -15,14 +15,17 @@ function boneBasis(s,j){
  const e=matrixAt(s.boneOrientations,j).elements;
  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(e[0],e[3],e[6],0,e[1],e[4],e[7],0,e[2],e[5],e[8],0,0,0,0,1)).normalize();
 }
-export function mirrorJointRotation(s,rot,j){
- const other=pairedJoint(s,j);if(other<0)return -1;
+export function reflectRotation(s,rot,j,other){
  const src=quatAt(rot,j);
- if(Math.abs(src.x)+Math.abs(src.y)+Math.abs(src.z)<1e-10){rot.fill(0,other*3,other*3+3);return other}
+ if(Math.abs(src.x)+Math.abs(src.y)+Math.abs(src.z)<1e-10)return new T.Vector3();
  const from=boneBasis(s,j),to=boneBasis(s,other);
  const q=from.clone().multiply(src).multiply(from.clone().invert());
  const mirror=new T.Quaternion(q.x,-q.y,-q.z,q.w);
- axisAngle(to.clone().invert().multiply(mirror).multiply(to)).toArray(rot,other*3);
+ return axisAngle(to.clone().invert().multiply(mirror).multiply(to));
+}
+export function mirrorJointRotation(s,rot,j){
+ const other=pairedJoint(s,j);if(other<0)return -1;
+ reflectRotation(s,rot,j,other).toArray(rot,other*3);
  return other;
 }
 export function mirroredIK(s,state,j,target){
