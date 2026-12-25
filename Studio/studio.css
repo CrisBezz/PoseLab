@@ -87,3 +87,10 @@
 #uvInspect summary{cursor:pointer;min-height:30px;color:var(--accent);font-size:13px;line-height:30px}
 #uvCanvas{width:100%;height:auto;display:block;background:#171e28;border:1px solid var(--line);border-radius:7px}
 #exportDialog{max-height:calc(100dvh - 28px);overflow:auto}
+
+/* P5.2 live symmetry control alongside the existing viewport tools. */
+#symmetry[aria-pressed=true]{background:#553d62;border-color:#e6a5ed;color:#f7d6fa}
+.symmetry-hint{color:#e6a5ed;font-size:12px;margin:5px 0 8px}
+.bottom .seg{justify-content:flex-end;flex-shrink:0}
+#selection{min-width:0;overflow-wrap:anywhere}
+@media(max-width:550px){.bottom{align-items:flex-end}.bottom .seg{max-width:255px;gap:3px}.bottom .seg button{min-width:38px;padding:7px 8px;font-size:12px}#selection{font-size:11px;padding:6px}}
