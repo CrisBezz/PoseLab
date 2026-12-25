@@ -66,3 +66,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Select wrist/ankle → IK and drag. Both sides mirror the solved chain. Slight natural mesh/body asymmetry remains; no second independent IK plane. Turn Symmetry OFF; next edit moves only chosen side; toggling itself never jumps pose.
 - [ ] With either ankle pinned, mirrored leg/ankle edits held until both unpinned. Arm edits still mirror. Centre joints, Wave/Stride, Photo/Capture and Detail remain independent. Bound own-character mesh follows same symmetry. Save/Open keeps actual pose (mode is session-only).
 - [ ] Export defaults to Original GNM · retain UVs for Nomad island separation. Single atlas · separated islands still available, with preview and 2048 PNG guide. Both OBJ/NOM/share honor selection; no UV or pose mutation. Existing imported mesh UVs untouched.
+
+# P5.3 device acceptance — viewport touch history
+- [ ] Pose → A Pose, Wave, Stride. Tap two fingers together on empty 3D canvas to Undo exactly one pose; repeat. Tap three fingers together to Redo exactly one. No action when history is empty.
+- [ ] Rotate and IK mode: one-finger drag moves selected joint/target, symmetry still mirrors paired edit as one history step. Two/three-finger tap on clear area undoes/redoes.
+- [ ] One-finger orbit, two-finger pan/pinch, held/moved/released late chord, incomplete/cancelled or four-finger contact never alters pose history. Photo/panel controls and capture unaffected. Repeat portrait/landscape and bound Own.

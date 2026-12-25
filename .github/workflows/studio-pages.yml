@@ -26,6 +26,7 @@ jobs:
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs
       - run: POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node scripts/test-uv-head.mjs
       - run: node scripts/test-symmetry.mjs
+      - run: node scripts/test-touch-history.mjs
       - run: pip install numpy
       - name: Independent native NOM reader
         run: |
@@ -45,3 +46,4 @@ jobs:
           python scripts/smoke-own.py
           python scripts/smoke-uv.py
           python scripts/smoke-symmetry.py
+          python scripts/smoke-touch-history.py

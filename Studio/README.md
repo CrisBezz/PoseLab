@@ -31,3 +31,5 @@ Develop: node scripts/test-uv-head.mjs; POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node
 
 P5.2: Symmetry toggle alongside View/Rotate/IK, default off. Mirrors manual FK ring and Pose rotation slider/reset on 29 paired joint controls, wrist/ankle IK actual solved chain. Paired joint is pink. Turn off to refine one side; toggle has no geometry or history effect. One Undo/Redo per paired gesture. No auto-mirroring centre, presets, Photo/Capture or Detail controls. Mirrored leg edits cannot override either ankle lock. Applies to own-character driver too. Original GNM UVs default on export; choose Single atlas · separated islands when desired.
 Develop: node scripts/test-symmetry.mjs; python scripts/smoke-symmetry.py with local server.
+
+P5.3: On the 3D viewport, a quick stationary two-finger tap undoes and a three-finger tap redoes a pose edit. Lift all fingers to commit. Pan/pinch/orbit and long or moved touches never change history; FK/IK drags and capture remain separate. The header buttons work as before.
