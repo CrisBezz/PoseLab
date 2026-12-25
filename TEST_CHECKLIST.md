@@ -141,3 +141,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Pose → Wave; Export → GLB · editable FK rig. In Blender or another skin-capable editor, inspect actual armature. Rotate a named control joint; mesh follows. For Nomad sculpt, continue using NOM/OBJ/baked GLB.
 - Toggle Export source bind pose and export; open to see original shape/rig. Toggle 4 weights only for editors that lack support for more than four influences per vertex. Compare current and bind files; viewport remains current pose.
 - Bound Own mesh: export current or source bind rig; aligned metres rather than original source units. Test your edited weights. Unbound Own cannot export rig; use regular GLB/NOM.
+
+# P10.3 Artist reference sheet
+- Pose a character, Export → Reference sheet · PNG. Inspect four same-scale orthographic views; set light/dark, mesh edges and skeleton. Save PNG; 2048×2560, no changes to model or viewport when Done. Repeat with posed Own character. In prepared offline P10.3, repeat without internet.

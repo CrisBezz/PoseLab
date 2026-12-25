@@ -21,4 +21,5 @@
 - P10.0 Pose composition: selectable body regions for saved pose apply/blend, flip current pose, copy either side to counterpart, reset region. Device acceptance pending.
 - P10.1 Interchange: baked posed GLB, indexed UV seams and actual normals; native NOM/OBJ exports unchanged. Device acceptance pending.
 - P10.2 Rig interchange: export real editable FK rig with inverse binds and full skin weights, current or source pose, optional four-weight compatibility. External Blender proof; device acceptance pending.
+- P10.3 Artist reference sheets: actual orthographic front/side/rear/three-quarter at equal scale, light/dark, original wire and skeletal overlays and high-res PNG. Device acceptance pending.
 - Later optional GNM Predictor workflow (Cris requested 25 Dec 11:31): audit official weights, licence, architecture and head-from-photo/video capabilities. Prototype on-device or optional local inference, profile actual iPad memory/latency, validate generated head topology, identity/expression compatibility and head/body seam/rig alignment before integrating; do not replace the existing GNM Body rig or claim a full-body predictor.

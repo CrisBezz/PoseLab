@@ -116,3 +116,12 @@
 
 #mirrorWeightBrush{position:absolute;pointer-events:none;border:2px dashed #e6a5ed;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #141820;background:#e6a5ed15;z-index:1}
 #mirrorWeightBrush[hidden]{display:none}
+
+/* Large, touch-friendly reference preview; graphics never obscure 3D tools. */
+#sheetDialog{width:min(96vw,910px);max-width:910px;max-height:94dvh;overflow:auto;padding:16px}
+.sheet-layout{display:grid;grid-template-columns:minmax(0,1fr) 218px;gap:14px;align-items:start}
+.sheet-preview{display:flex;justify-content:center;align-items:center;min-width:0}
+#sheetCanvas{width:auto;height:auto;max-width:100%;max-height:78dvh;touch-action:auto;border-radius:5px}
+.sheet-controls label{font-size:13px}
+@media(max-width:650px){.sheet-layout{grid-template-columns:1fr}.sheet-controls{display:grid;gap:3px}.sheet-controls p{margin:4px 0}#sheetCanvas{max-height:53dvh}}
+#sheetBonesRow[hidden]{display:none}

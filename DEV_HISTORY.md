@@ -110,3 +110,6 @@
 
 ## 2026-12-25 — P10.2 editable FK rig interchange
 - Export 64 hierarchical GNM control nodes and 88 deformation joints with genuine inverse bind transforms and actual original skin weights. Own uses aligned studio metres, source or current pose export; optional four-weight normalized approximation for external compatibility. GNM body shape and expression baked into rest mesh, FK edits possible externally, no proprietary live constraints/morphs. Independent full corner glTF skin evaluation max 1.1921e-7 m on actual GNM and painted non-neutral Own bind/current. Khronos validator zero errors/warnings. Blender 4.3.2 imported and actually deformed armature via named left arm joint.
+
+## 2026-12-25 — P10.3 artist reference sheet
+- Isolated clay renderer on existing context produces four labelled actual orthographic views at a common scale; live preview, light/dark, original wire and actual joint overlays, 2048×2560 PNG. Canonical and Own source/posed, no model or camera mutation, true offline export.

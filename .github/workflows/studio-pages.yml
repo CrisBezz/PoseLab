@@ -38,7 +38,7 @@ jobs:
       - run: POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb node scripts/test-dense-own.mjs
       - run: node scripts/test-posed-glb.mjs
       - run: node scripts/test-rigged-glb.mjs
-      - run: pip install numpy
+      - run: pip install numpy pillow
       - name: Independent native NOM reader
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
@@ -71,5 +71,6 @@ jobs:
           python scripts/smoke-pose-compose.py
           python scripts/smoke-posed-glb.py
           python scripts/smoke-rigged-glb.py
+          python scripts/smoke-reference-sheet.py
           POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb python scripts/smoke-dense-own.py
           python scripts/smoke-offline.py
