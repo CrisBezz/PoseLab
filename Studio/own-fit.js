@@ -21,15 +21,32 @@ export function validFit(s){
  }
  return true;
 }
-export function fitNode(s,state,j,target,mirror=false){
+// GNM's actual hand joint is the wrist; all descendants are finger controls.
+export function isFitHand(s,j){return j>=0&&/^(left|right)_hand$/.test(s.jointNames[j]||'')}
+export function fitGroup(s,j,wholeHand=true){
+ if(!Number.isInteger(j)||j<0||j>=J)return [];
+ const group=[j];
+ if(wholeHand&&isFitHand(s,j)){
+  for(let k=j+1;k<J;k++)if(group.includes(s.jointParents[k]))group.push(k);
+ }
+ return group;
+}
+export function fitNode(s,state,j,target,mirror=false,wholeHand=true){
  if(!Number.isInteger(j)||j<0||j>=J||!target.toArray().every(Number.isFinite))throw Error('Select a valid fitting node.');
  s.evaluate(state.identity,state.expression,state.rotations,state.translation,true);
  const prev=s.fitOffsets,base=new Float64Array(s.jBind),wanted=new Float64Array(s.worldT);
  if(prev)for(let k=0;k<base.length;k++)base[k]-=prev[k];
  const pair=pairedJoint(s,j),center=s.worldT[(s.jointMap.hips||0)*3],p=target.clone();
  if(mirror&&pair<0&&j!==s.jointMap.hips)p.x=center;
- p.toArray(wanted,j*3);
- if(mirror&&pair>=0)new T.Vector3(2*center-p.x,p.y,p.z).toArray(wanted,pair*3);
+ // Translate the complete hand by one world-space delta, preserving every
+ // finger's relative spacing and previous individual edits. Mirrored wrists
+ // reach reflected positions while each hand retains its own finger shape.
+ function moveGroup(root,to){
+  const delta=to.clone().sub(get(wanted,root));
+  for(const k of fitGroup(s,root,wholeHand))get(wanted,k).add(delta).toArray(wanted,k*3);
+ }
+ moveGroup(j,p);
+ if(mirror&&pair>=0)moveGroup(pair,new T.Vector3(2*center-p.x,p.y,p.z));
  const next=new Float64Array(J*3),q=new Float64Array(J*3);
  for(let k=0;k<J;k++){
   const par=s.jointParents[k],at=get(wanted,k);
@@ -47,11 +64,11 @@ export function fitNode(s,state,j,target,mirror=false){
   return s.fitOffsets;
  }catch(e){configureFit(s,prev);s.evaluate(state.identity,state.expression,state.rotations,state.translation,true);throw e}
 }
-export function resetFitNode(s,state,j,mirror=false){
+export function resetFitNode(s,state,j,mirror=false,wholeHand=true){
  const old=s.fitOffsets;if(!old)return null;
  if(!Number.isInteger(j)||j<0||j>=J)throw Error('Select a fitting node.');
  let target;
  try{configureFit(s,null);s.evaluate(state.identity,state.expression,state.rotations,state.translation,true);target=get(s.worldT,j)}
  finally{configureFit(s,old)}
- return fitNode(s,state,j,target,mirror);
+ return fitNode(s,state,j,target,mirror,wholeHand);
 }

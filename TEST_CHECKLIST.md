@@ -104,3 +104,10 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Import stylised A/T character, align source and choose guide pose. Own → Edit fitting nodes (or Fit nodes mode). Tap/select shoulder/elbow/wrist/knee/ankle, drag centre in Front, then Side; use zoom for closely spaced finger joints. Mirror ON moves both paired nodes, OFF allows independent depth/height corrections. Other node positions stay fixed. Reset node/all; two-/three-finger history works.
 - Inspect amber warped guide or hide it to see fitted rig only. Fit changes rig, not imported source mesh. Bind when satisfied, inspect quality; approximate fit only after explicit acceptance. Pose and export NOM layer, compare 0% exact source and 100% posed. Save/Open fitted .poselab and Unbind/refit; return to GNM unaffected.
 - Offline users prepare P8.0 separately. Disable iPadOS Scribble in Apple Pencil settings if it captures text entry.
+
+# P8.1 device acceptance — whole hands
+- Own → Edit fitting nodes: select left hand/wrist, drag with Move whole hand at wrist enabled. All fingers follow together (amber); mirror moves opposite hand (pink) without changing finger spacing. Turn off Mirror and move only one hand.
+- Select any finger for independent fine fitting. Uncheck Move whole hand at wrist for wrist-only adjustment. Reset hand position preserves finger spacing; Undo/Redo and Save/Open retain group offsets. Bind and pose as before. Prepare P8.1 again if using offline.
+
+# P8.1 device acceptance — auto fit posed mesh (Beta)
+- Import a full-body upright posed character (not A/T). Use Source up / Turn source / Fit scale to align orientation; tap Auto fit posed mesh. Inspect guide from Front and Side, use Edit fitting nodes and whole-hand control as needed. No bind until you choose Auto bind; pose, save and export as usual. A refusal leaves existing guide untouched. Cancel and Undo/Redo preserve exact previous guide. Tested on separate MakeHuman Wave/Stride meshes, not a universal automatic rig.

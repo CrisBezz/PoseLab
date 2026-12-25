@@ -46,6 +46,32 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
  assert abs(l1[0]-l0[0])>.015 and abs(l1[1]-l0[1])>.012 and abs(l1[2]-l0[2])<.003
  assert abs(l1[1]-r1[1])<.003 and abs(l1[2]-r1[2])<.003 and abs((l1[0]-l0[0])+(r1[0]-r0[0]))<.006
  assert max(abs(a-b) for a,b in zip(position('left hand'),other0))<.003
+ # Actual wrist-centre drag transports every finger, including opposite
+ # hand with mirror enabled; one Undo restores the existing elbow edit.
+ elbowFit=save();lw0=position('left hand');lt0=position('left hand index 4');rt0=position('right hand index 4');rw0=position('right hand');position('left hand')
+ assert page.locator('#ownFitWholeHand').is_checked()
+ xy=project(lw0,'front');move(xy,[xy[0]+8,xy[1]-5])
+ lw1=position('left hand');lt1=position('left hand index 4');rt1=position('right hand index 4');rw1=position('right hand')
+ d=[a-b for a,b in zip(lw1,lw0)];dr=[a-b for a,b in zip(rw1,rw0)]
+ assert max(abs(v) for v in d)>.01,(lw0,lw1)
+ assert max(abs(a-b-c) for a,b,c in zip(lt1,lt0,d))<.003
+ assert max(abs(a-b-c) for a,b,c in zip(rt1,rt0,dr))<.003
+ handFit=save();assert handFit!=elbowFit
+ click('undo');assert save()==elbowFit
+ click('redo');assert save()==handFit
+ click('undo');assert save()==elbowFit
+ # Disable mirror for independent hand positioning and preserve the other.
+ page.locator('#ownFitMirror').uncheck();position('left hand');xy=project(lw0,'front');move([xy[0]+24,xy[1]],[xy[0]+30,xy[1]])
+ assert max(abs(a-b) for a,b in zip(position('right hand index 4'),rt0))<.003
+ assert max(abs(a-b) for a,b in zip(position('left hand index 4'),lt0))>.01
+ click('undo');assert save()==elbowFit
+ # Wrist-only switch holds fingertip positions while adjusting the wrist.
+ page.locator('#ownFitWholeHand').uncheck();position('left hand');xy=project(lw0,'front');move([xy[0]+24,xy[1]],[xy[0]+27,xy[1]])
+ assert max(abs(a-b) for a,b in zip(position('left hand index 4'),lt0))<.003
+ assert max(abs(a-b) for a,b in zip(position('left hand'),lw0))>.004
+ click('undo');assert save()==elbowFit
+ page.locator('#ownFitWholeHand').check();page.locator('#ownFitMirror').check()
+ print('P8.1 browser hand move: mirrored and independent groups, exact history and wrist-only toggle.',flush=True)
  first=save();assert first['version']==2 and any(abs(x)>.001 for x in first['fitOffsets'])
  page.locator('#ownFitMirror').uncheck()
  click('side');page.wait_for_timeout(650);r1=position('right elbow');xy=project(r1,'side');move(xy,[xy[0]+14,xy[1]])

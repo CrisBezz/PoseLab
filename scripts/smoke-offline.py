@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P8.0/' in page.url,page.url
+  assert '/offline/P8.1/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -97,11 +97,18 @@ with tempfile.TemporaryDirectory() as d:
   click(page,'export');page.locator('#nomLayer').check()
   with page.expect_download() as out:click(page,'nom')
   assert Path(out.value.path()).stat().st_size>500000
+  posed_path=Path(d)/'posed-own.nom';posed_path.write_bytes(Path(out.value.path()).read_bytes())
   click(page,'closeExport');click(page,'workspace');wait_draft(page,own);status(page,'recoveryStatus','Local only;')
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
-  assert actual==own
-  page.close();page=open_page(root+'offline/P8.0/');click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==own
+  assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
+  page.close();page=open_page(root+'offline/P8.1/');click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==own
+  # The just-exported posed own NOM can also be detected and fitted entirely offline.
+  page.get_by_role('button',name='Own',exact=True).click()
+  page.locator('#ownFile').set_input_files(str(posed_path));status(page,'ownStatus','Mesh imported')
+  click(page,'ownAutoPose');status(page,'ownStatus','body joints',120000)
+  assert 'Inspect front/side' in page.locator('#ownStatus').inner_text()
+  print('Offline posed-mesh auto-fit PASS',flush=True)
   assert not errors,errors
   print('P7 offline PASS: sealed cache, corrupt update refusal, cold launch, exact canonical and Own recovery, quota preservation, actual local photo and Worker, native NOM',flush=True)
   b.close()

@@ -21,6 +21,7 @@ jobs:
       - run: sha256sum -c scripts/physique-assets.sha256
       - run: sha256sum -c scripts/own-assets.sha256
       - run: node scripts/test-own-fit.mjs
+      - run: node scripts/test-own-auto-fit.mjs
       - run: node scripts/test-studio.mjs
       - run: node scripts/test-photo-pose.mjs
       - run: node scripts/test-performance.mjs
@@ -50,6 +51,7 @@ jobs:
           python scripts/smoke-physique.py
           python scripts/smoke-own.py
           python scripts/smoke-own-fit.py
+          python scripts/smoke-own-auto-fit.py
           python scripts/smoke-uv.py
           python scripts/smoke-symmetry.py
           python scripts/smoke-touch-history.py

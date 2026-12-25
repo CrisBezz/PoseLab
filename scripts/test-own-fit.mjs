@@ -2,7 +2,7 @@ import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipS
 import * as T from '../Studio/vendor/three.module.js';
 import {extendModel} from '../Studio/model.js';
 import {newState,serialize,applyPreset,vectorAt,deserialize} from '../Studio/pose.js';
-import {configureFit,fitNode,resetFitNode,validFit} from '../Studio/own-fit.js';
+import {configureFit,fitNode,resetFitNode,validFit,fitGroup} from '../Studio/own-fit.js';
 import {pairedJoint} from '../Studio/pose-symmetry.js';
 import {parseOwnOBJ,parseOwnNOM} from '../Studio/own-mesh.js';
 import {bindTransforms,exportPoseVertices,transferWeights,bounds} from '../Studio/own-rig.js';
@@ -27,6 +27,36 @@ fitNode(s,state,r,side,false);evaluate();assert(vectorAt(s.worldT,r).distanceTo(
 console.log('Fitted bilateral elbow positions exactly; independent right depth adjustment 65 mm; unrelated joints held.');
 const prior=s.fitOffsets.slice(),before=s.worldT.slice();assert.throws(()=>fitNode(s,state,j,vectorAt(s.worldT,s.jointParents[j]),false),/collapse|stretch/);assert.deepEqual(s.fitOffsets,prior);
 evaluate();assert.deepEqual(s.worldT,before);
+// P8.1: select wrist, transport all 20 distal joints as a rigid group.
+// Use the already altered elbow fit and both non-neutral poses to verify
+// the inverse-parent coordinate update is not a translation in rest space.
+const hand=s.jointMap.left_hand,other=pairedJoint(s,hand),finger=s.jointMap.left_hand_index_2;
+const handNodes=fitGroup(s,hand),otherNodes=fitGroup(s,other);
+assert.equal(handNodes.length,21);assert.equal(otherNodes.length,21);
+assert.deepEqual(fitGroup(s,finger),[finger]);assert.deepEqual(fitGroup(s,hand,false),[hand]);
+const vAt=(a,k)=>vectorAt(a,k),same=(a,b)=>assert(a.distanceTo(b)<1e-8);
+const displaced=(old,k,d)=>same(vAt(s.worldT,k),vAt(old,k).add(d));
+let old=s.worldT.slice(),delta=new T.Vector3(.025,.018,.013);
+fitNode(s,state,hand,vAt(old,hand).add(delta),true);evaluate();
+const dOther=vAt(s.worldT,other).sub(vAt(old,other));
+for(let k=0;k<64;k++)displaced(old,k,handNodes.includes(k)?delta:otherNodes.includes(k)?dOther:new T.Vector3());
+same(vAt(s.worldT,other),new T.Vector3(2*center-vAt(s.worldT,hand).x,vAt(s.worldT,hand).y,vAt(s.worldT,hand).z));
+old=s.worldT.slice();const fDelta=new T.Vector3(0,.002,.001);
+fitNode(s,state,finger,vAt(old,finger).add(fDelta),false);evaluate();
+for(let k=0;k<64;k++)displaced(old,k,k===finger?fDelta:new T.Vector3());
+old=s.worldT.slice();delta=new T.Vector3(-.012,.009,.008);
+fitNode(s,state,hand,vAt(old,hand).add(delta),false);evaluate();
+for(let k=0;k<64;k++)displaced(old,k,handNodes.includes(k)?delta:new T.Vector3());
+old=s.worldT.slice();delta=new T.Vector3(0,.002,0);
+fitNode(s,state,hand,vAt(old,hand).add(delta),false,false);evaluate();
+for(let k=0;k<64;k++)displaced(old,k,k===hand?delta:new T.Vector3());
+old=s.worldT.slice();resetFitNode(s,state,hand,false);evaluate();
+const resetDelta=vAt(s.worldT,hand).sub(vAt(old,hand));
+same(vAt(s.worldT,hand),vAt(original,hand));
+for(let k=0;k<64;k++)displaced(old,k,handNodes.includes(k)?resetDelta:new T.Vector3());
+console.log('P8.1 hand fit PASS: both 21-node groups move rigidly, unilateral and finger-only changes, wrist-only toggle and group reset.');
+// Keep the original elbow/skin transfer specimen independent of P8.1.
+configureFit(s,prior);evaluate();assert.deepEqual(s.worldT,before);
 // Make an actual stylised specimen from the genuine GNM guide, then bind the
 // unchanged source topology to the fitted GNM. Its pivot positions are the
 // custom fitted joints, not the old canonical joints.
