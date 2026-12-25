@@ -107,3 +107,6 @@
 
 ## 2026-12-25 — P10.1 baked posed GLB export
 - Self-contained GLB with actual evaluated coordinates, preserved indexed UV corner attributes split at seams, source groups as neutral named materials, triangulated faces and smooth area-weighted normals. Partial UV refusal leaves OBJ available; source-coordinate Own export, no character state change. Canonical original/atlas, MakeHuman and 963k-triangle dense validated; Khronos validator 0 errors/warnings for three ordinary specimens. Actual browser exact triangle-position/UV comparison to NOM and GLB reimport.
+
+## 2026-12-25 — P10.2 editable FK rig interchange
+- Export 64 hierarchical GNM control nodes and 88 deformation joints with genuine inverse bind transforms and actual original skin weights. Own uses aligned studio metres, source or current pose export; optional four-weight normalized approximation for external compatibility. GNM body shape and expression baked into rest mesh, FK edits possible externally, no proprietary live constraints/morphs. Independent full corner glTF skin evaluation max 1.1921e-7 m on actual GNM and painted non-neutral Own bind/current. Khronos validator zero errors/warnings. Blender 4.3.2 imported and actually deformed armature via named left arm joint.

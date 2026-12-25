@@ -136,3 +136,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P10.1 Baked posed GLB
 - Pose a GNM character, Export → GLB · posed triangles; open in another GLB-capable app (Nomad/BoxLab/Blender). Check pose, UVs, shading. Repeat using Single atlas. The quad-preserving workflow remains NOM/OBJ.
 - Bind and pose an Own model, export GLB, inspect source-scale geometry and UVs; import it as a new static Own mesh if under the 500k cap. This is baked, no rig.
+
+# P10.2 Rigged GLB
+- Pose → Wave; Export → GLB · editable FK rig. In Blender or another skin-capable editor, inspect actual armature. Rotate a named control joint; mesh follows. For Nomad sculpt, continue using NOM/OBJ/baked GLB.
+- Toggle Export source bind pose and export; open to see original shape/rig. Toggle 4 weights only for editors that lack support for more than four influences per vertex. Compare current and bind files; viewport remains current pose.
+- Bound Own mesh: export current or source bind rig; aligned metres rather than original source units. Test your edited weights. Unbound Own cannot export rig; use regular GLB/NOM.
