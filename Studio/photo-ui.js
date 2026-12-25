@@ -1,13 +1,14 @@
 import {photoLandmarks,editLandmark,landmarkConfidence,LANDMARK_NAMES,LINKS} from './photo-pose.js?v=P2.1';
-import {decodePhoto,detectPhoto} from './photo-detector.js?v=P2.1';
+import {decodePhoto,detectPhoto} from './photo-detector.js?v=P9.1';
 // UI state is deliberately session-local: project Save/Open stores only the
 // existing character arrays, never the selected private photograph.
 export function createPhotoUI({fit,say}){
  const el=document.createElement('section');el.className='photo-controls';
  el.innerHTML=`<h3>Reference photograph</h3>
  <p>Choose a clear full-body photo. Detection runs on this device; the first scan loads the model from PoseLab. Your photo is not uploaded.</p>
- <button id="choosePhoto" class="wide">Choose photo</button>
- <input id="photoFile" type="file" accept="image/*" hidden>
+ <label id="choosePhoto" class="wide photo-picker"><span>Choose photo</span>
+  <input id="photoFile" aria-label="Choose photo" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.avif">
+ </label>
  <div class="photo-status" id="photoStatus" role="status">No reference selected.</div>
  <button id="expandPhoto" class="wide" hidden>⤢ Edit photo larger</button>
  <div class="photo-preview" hidden><canvas id="photoCanvas" aria-label="Editable photo landmarks"></canvas></div>
@@ -33,10 +34,10 @@ export function createPhotoUI({fit,say}){
  let image=null,data=null,revision=0,active=null,pointer=null,busy=false,ghostURL=null;
  const threshold=()=>(+$('confidence').value)/100;
  function setStatus(t){status.textContent=t}
- function enabled(){$('expandPhoto').hidden=!data;$('expandPhoto').disabled=busy||!data;options.hidden=!data;$('matchPhoto').disabled=busy||!data;$('detectAgain').disabled=busy;$('choosePhoto').disabled=false}
+ function enabled(){$('expandPhoto').hidden=!data;$('expandPhoto').disabled=busy||!data;options.hidden=!data;$('matchPhoto').disabled=busy||!data;$('detectAgain').disabled=busy}
  function clearGhost(){ghost.hidden=true;ghost.removeAttribute('src');if(ghostURL)URL.revokeObjectURL(ghostURL);ghostURL=null;$('ghostPhoto').checked=false}
  function updateGhost(){ghost.hidden=!(image&&data&&$('ghostPhoto').checked&&ghostURL);ghost.style.opacity=String(+$('ghostOpacity').value/100);if(ghostURL)ghost.src=ghostURL}
- function reset(){closeEditor();revision++;image=null;data=null;active=null;busy=false;preview.hidden=true;canvas.width=canvas.height=1;clearGhost();setStatus('No reference selected.');enabled()}
+ function reset(){closeEditor();revision++;fileInput.value='';image=null;data=null;active=null;busy=false;preview.hidden=true;canvas.width=canvas.height=1;clearGhost();setStatus('No reference selected.');enabled()}
  function endDrag(){if(pointer!==null&&canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);pointer=null;active=null}
  function restoreCanvas(){endDrag();if(canvas.parentElement!==preview)preview.append(canvas);draw()}
  function closeEditor(){if(editor.open)editor.close();restoreCanvas()}
@@ -65,16 +66,17 @@ export function createPhotoUI({fit,say}){
   finally{if(my===revision){busy=false;enabled();if(!data){options.hidden=false;$('matchPhoto').disabled=true;}}}
  }
  fileInput.onchange=async()=>{
-  const f=fileInput.files[0];fileInput.value='';if(!f)return;
-  const my=++revision;endDrag();clearGhost();image=data=null;preview.hidden=true;busy=true;enabled();setStatus('Reading reference…');
+  const f=fileInput.files[0];if(!f)return;
+  const my=++revision;endDrag();busy=true;enabled();setStatus('Reading reference…');
   try{
    const decoded=await decodePhoto(f);if(my!==revision)return;
-   image=decoded;preview.hidden=false;draw();
-   image.toBlob(blob=>{if(revision!==my||!blob)return;ghostURL=URL.createObjectURL(blob);updateGhost()},'image/jpeg',.9);
+   // Keep a previously loaded reference until the replacement is really
+   // decoded. Clear the temporary picker only after the bytes have been read.
+   fileInput.value='';clearGhost();image=decoded;data=null;preview.hidden=false;enabled();draw();updateGhost();
+   try{image.toBlob(blob=>{if(revision!==my||!blob)return;ghostURL=URL.createObjectURL(blob);updateGhost()},'image/jpeg',.9)}catch{}
    await runDetection(my);
-  }catch(e){if(my===revision){busy=false;enabled();setStatus(e.message)}}
+  }catch(e){if(my===revision){fileInput.value='';busy=false;enabled();setStatus(e.message+(image?' Previous reference kept.':''));if(image&&!data){options.hidden=false;$('matchPhoto').disabled=true;}}}
  };
- $('choosePhoto').onclick=()=>fileInput.click();
  $('detectAgain').onclick=()=>{if(image)runDetection(++revision)};$('clearPhoto').onclick=reset;
  $('confidence').oninput=()=>{$('confidenceValue').textContent=$('confidence').value+'%';draw()};
  $('ghostPhoto').onchange=updateGhost;$('ghostOpacity').oninput=updateGhost;

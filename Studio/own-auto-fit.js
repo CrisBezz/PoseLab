@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {fitPhotoPose} from './photo-pose.js';
 import {newState,vectorAt} from './pose.js';
 import {TriangleNearest,bounds} from './own-rig.js';
-import {detectPhoto} from './photo-detector.js?v=P2.1';
+import {detectPhoto} from './photo-detector.js?v=P9.1';
 import {photoLandmarks} from './photo-pose.js';
 const V=(...v)=>new T.Vector3(...v);
 const core=[11,12,13,14,15,16,23,24,25,26,27,28];

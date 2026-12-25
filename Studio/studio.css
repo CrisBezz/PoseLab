@@ -107,3 +107,9 @@
 #weightBrush[hidden]{display:none}
 #ownWeightControls input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
 #ownWeightControls .row select{width:auto;max-width:60%}
+
+/* Native direct file-input tap (including iPad Files / Photo Library).
+   The input remains in layout instead of a scripted click on a hidden node. */
+.photo-picker{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;border:1px solid var(--line);background:#282f39;color:var(--text);border-radius:9px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.photo-picker input{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:manipulation}
+.photo-picker:focus-within{outline:2px solid var(--accent);outline-offset:2px}

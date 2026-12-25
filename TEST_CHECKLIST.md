@@ -116,3 +116,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Bind your own mesh, choose Own → Paint weights, select a bone. Add/Subtract/Smooth with radius/strength sliders; paint with Pencil or touch. Heatmap follows actual weights. Use View to orbit and inspect posed result, return to Paint for refinement. Two-/three-finger tap Undo/Redo and header undo/redo should work, including interrupted stroke; no accidental edits from View.
 - Save/Open and Restore source pose: original source vertices/UVs unchanged; edited weights and posed output persist. Export POSE NOM and compare original/posed. Paint editing cap 150k imported vertices (dense pose/inspection unchanged). Prepare P9.0 again for offline.
 - P8.1 posed mesh refusal on extreme stylisation parked at Cris’s request 25 Dec 18:58 AEST.
+
+# P9.1 device acceptance — bound Own reference photo
+- P9.0 Cris PASS bound and poseable 25 Dec 19:27 AEST, but Photo import failure. Open a bound Own project → Photo → Choose photo → select from Photos or Files. The preview should appear immediately and local detection follow. Try same photo again, JPG/PNG, and original device photo if supported. If failure, note exact visible status; HEIC may need JPG conversion on browsers without decode support.
+- Match pose, Undo/Redo, save/reopen, export NOM POSE layer: original imported topology, UVs, fitted joints and weight edits stay intact. A bad replacement must preserve previous valid reference. Prepare P9.1 again for offline.

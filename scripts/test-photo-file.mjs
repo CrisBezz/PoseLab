@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {photoType,PHOTO_LIMIT} from '../Studio/photo-detector.js';
+assert.equal(photoType(new Uint8Array([255,216,255,224])),'image/jpeg');
+assert.equal(photoType(new Uint8Array([137,80,78,71,13,10,26,10])),'image/png');
+const text=s=>new TextEncoder().encode(s);
+assert.equal(photoType(text('RIFF0000WEBP')),'image/webp');
+assert.equal(photoType(text('GIF89a')),'image/gif');
+assert.equal(photoType(text('II*\0')),'image/tiff');
+const iso=brand=>new Uint8Array([0,0,0,24,...text('ftyp'),...text(brand),0,0,0,0,...text('mif1'),...text(brand)]);
+assert.equal(photoType(iso('heic')),'image/heic');
+assert.equal(photoType(iso('avif')),'image/avif');
+assert.equal(photoType(text('<svg xmlns="http://www.w3.org/2000/svg"></svg>')),null);
+assert.equal(photoType(iso('isom').map((v,i)=>i>=16&&i<20?0:v)),null);
+assert.equal(photoType(new Uint8Array()),null);
+assert.equal(PHOTO_LIMIT,48*1024*1024);
+console.log('P9.1 photo payload detection: raster signatures, HEIC/AVIF brands, no arbitrary video/SVG/empty payload.');
