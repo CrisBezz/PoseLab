@@ -31,3 +31,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Hands only: show your palm and curl fingers, rotate wrist. Close framing gives best landmarks. Face only: Head view, look straight and relaxed, Calibrate neutral; smile, blink, turn head, test expression strength. Face motion is approximate, with 13 eye/lower-face PCA channels. No identity reconstruction, tongue capture or exact head depth.
 - [ ] Enable Body + Face + Hands together if distance allows. Use lower target scan rate if needed. Occlusion holds prior pose; no jumps to invented landmarks. Permissions refusal leaves original pose.
 - [ ] Export frozen NOM to Nomad; sculpt geometry retains original quads, UVs and physique. Save/Open .poselab retains character only. P1/P2 controls still available.
+
+# P3.1 NOM handoff
+- [ ] Export → Open in Nomad, inspect iPad app picker. If Nomad not offered, dismiss and tap Alternate share; if still absent, NOM · editable mesh and open from Downloads/Files. Both routes use exactly the same native bytes. Report which browser and which share attempt actually shows Nomad.

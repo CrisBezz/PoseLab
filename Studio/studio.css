@@ -44,3 +44,7 @@
 #captureActions{position:sticky;top:-13px;z-index:2;background:var(--panel);padding:6px 0 8px;border-bottom:1px solid var(--line)}
 #captureActions[hidden]{display:none}
 #captureActions button{font-size:13px;margin-top:0}
+
+#alternateShare[hidden],#nomShareStatus:empty{display:none}
+#nomShareStatus{color:var(--text);margin:8px 0;line-height:1.4}
+.nom-share-hint{font-size:12px;margin:6px 0}

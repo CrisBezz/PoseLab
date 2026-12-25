@@ -1,4 +1,4 @@
-# PoseLab P3.0 — Performance Studio
+# PoseLab P3.1 — Performance Studio
 
 Static iPad-first web studio; the original Swift app remains untouched. P1 was accepted on iPad 25 Dec 2026. PoseLab uses authentic Google GNM Body v4 with 37,105 canonical vertices, 37,000 quads, 64 control joints and 88 deformation joints. Interactive reduced basis is 42 identity/16 expression, not all 352/383 modes. OBJ/NOM export preserves the evaluated quad geometry and UVs, not a live rig or sculpt layer.
 
@@ -13,3 +13,5 @@ Browser gates are simulated iPad-sized Chromium with software WebGL; actual Safa
 P3: Capture → choose Body, Face and/or Hands → Start camera (front/rear) or Choose video. Capture runs locally; full-body framing for body, closer camera for face or hands. Head button frames head. Face requires a relaxed forward Calibrate neutral, then approximate motion in the 13 existing GNM eye/lower-face channels. Select scan rate and smoothing; Pause and scrub videos; Freeze saves the current character pose as one Undo step and releases capture, Cancel restores pre-capture state. Export OBJ/NOM or save .poselab after freezing; video/source/pins/neutral calibration never persist. No native ARKit bridge or animation export. Scan targets are not iPad performance guarantees.
 
 P3 tests: node scripts/test-performance.mjs; with server running, python scripts/smoke-performance.py (ffmpeg required). All models bundled and lazy-loaded; scripts/hydrate-photo-assets.sh checks exact assets. The face correspondence reconstruction audit is scripts/generate-face-binding.html; see NOTICE.
+
+NOM handoff: Export prepares native bytes once. Open in Nomad sends the file to the system chooser as generic binary; if Nomad is missing, dismiss and try Alternate share (extension-based). NOM editable mesh downloads the same bytes with the native MIME. iPadOS controls which apps appear, not PoseLab.
