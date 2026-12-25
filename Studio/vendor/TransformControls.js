@@ -171,10 +171,16 @@ class TransformControls extends Object3D {
 		this._onPointerHover = onPointerHover.bind( this );
 		this._onPointerMove = onPointerMove.bind( this );
 		this._onPointerUp = onPointerUp.bind( this );
+		// PoseLab: a drag has exactly one owning pointer. Cancellation and
+		// capture loss must finish the transaction even when no pointerup arrives.
+		this._activePointerId = null;
+		this._onPointerCancel = onPointerCancel.bind( this );
 
 		this.domElement.addEventListener( 'pointerdown', this._onPointerDown );
 		this.domElement.addEventListener( 'pointermove', this._onPointerHover );
 		this.domElement.addEventListener( 'pointerup', this._onPointerUp );
+		this.domElement.addEventListener( 'pointercancel', this._onPointerCancel );
+		this.domElement.addEventListener( 'lostpointercapture', this._onPointerCancel );
 
 	}
 
@@ -556,12 +562,30 @@ class TransformControls extends Object3D {
 
 	}
 
+	// Keep the last displayed transform, complete exactly one history step,
+	// and never leave the navigation owner disabled on an interrupted drag.
+	cancelInteraction() {
+
+		const id = this._activePointerId;
+		this._activePointerId = null;
+		this.domElement.removeEventListener( 'pointermove', this._onPointerMove );
+		if ( this.dragging ) this.pointerUp( { button: 0 } );
+		if ( id !== null && this.domElement.hasPointerCapture( id ) ) {
+			try { this.domElement.releasePointerCapture( id ); } catch {}
+		}
+
+	}
+
 	dispose() {
+
+		this.cancelInteraction();
 
 		this.domElement.removeEventListener( 'pointerdown', this._onPointerDown );
 		this.domElement.removeEventListener( 'pointermove', this._onPointerHover );
 		this.domElement.removeEventListener( 'pointermove', this._onPointerMove );
 		this.domElement.removeEventListener( 'pointerup', this._onPointerUp );
+		this.domElement.removeEventListener( 'pointercancel', this._onPointerCancel );
+		this.domElement.removeEventListener( 'lostpointercapture', this._onPointerCancel );
 
 		this.traverse( function ( child ) {
 
@@ -707,38 +731,39 @@ function onPointerHover( event ) {
 
 function onPointerDown( event ) {
 
-	if ( ! this.enabled ) return;
-
-	if ( ! document.pointerLockElement ) {
-
-		this.domElement.setPointerCapture( event.pointerId );
-
-	}
-
-	this.domElement.addEventListener( 'pointermove', this._onPointerMove );
+	// Do not steal an orbit/pinch contact or respond to a second finger.
+	if ( ! this.enabled || this.object === undefined || this.dragging || this._activePointerId !== null || event.isPrimary === false || event.button !== 0 ) return;
 
 	this.pointerHover( this._getPointer( event ) );
 	this.pointerDown( this._getPointer( event ) );
+	if ( ! this.dragging ) return;
+
+	this._activePointerId = event.pointerId;
+	if ( ! document.pointerLockElement ) {
+		try { this.domElement.setPointerCapture( event.pointerId ); } catch {}
+	}
+	this.domElement.addEventListener( 'pointermove', this._onPointerMove );
 
 }
 
 function onPointerMove( event ) {
 
-	if ( ! this.enabled ) return;
-
+	if ( ! this.enabled || event.pointerId !== this._activePointerId ) return;
 	this.pointerMove( this._getPointer( event ) );
 
 }
 
 function onPointerUp( event ) {
 
-	if ( ! this.enabled ) return;
+	if ( event.pointerId !== this._activePointerId ) return;
+	this.cancelInteraction();
 
-	this.domElement.releasePointerCapture( event.pointerId );
+}
 
-	this.domElement.removeEventListener( 'pointermove', this._onPointerMove );
+function onPointerCancel( event ) {
 
-	this.pointerUp( this._getPointer( event ) );
+	if ( event.pointerId !== this._activePointerId ) return;
+	this.cancelInteraction();
 
 }
 

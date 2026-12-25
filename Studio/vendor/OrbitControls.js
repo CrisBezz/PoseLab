@@ -408,12 +408,30 @@ class OrbitControls extends EventDispatcher {
 
 		}();
 
+		// PoseLab: abandon stale browser contacts but preserve the camera.
+		this.cancelInteraction = function ( releaseCapture = true ) {
+			const ids = pointers.slice();
+			pointers.length = 0;
+			for ( const id of ids ) delete pointerPositions[ id ];
+			scope.domElement.removeEventListener( 'pointermove', onPointerMove );
+			scope.domElement.removeEventListener( 'pointerup', onPointerUp );
+			if ( state !== STATE.NONE ) scope.dispatchEvent( _endEvent );
+			state = STATE.NONE;
+			if ( releaseCapture ) for ( const id of ids ) {
+				if ( scope.domElement.hasPointerCapture( id ) ) {
+					try { scope.domElement.releasePointerCapture( id ); } catch {}
+				}
+			}
+		};
+
 		this.dispose = function () {
+			scope.cancelInteraction();
 
 			scope.domElement.removeEventListener( 'contextmenu', onContextMenu );
 
 			scope.domElement.removeEventListener( 'pointerdown', onPointerDown );
 			scope.domElement.removeEventListener( 'pointercancel', onPointerUp );
+			scope.domElement.removeEventListener( 'lostpointercapture', onPointerUp );
 			scope.domElement.removeEventListener( 'wheel', onMouseWheel );
 
 			scope.domElement.removeEventListener( 'pointermove', onPointerMove );
@@ -995,11 +1013,11 @@ class OrbitControls extends EventDispatcher {
 
 		function onPointerDown( event ) {
 
-			if ( scope.enabled === false ) return;
+			if ( scope.enabled === false || pointers.includes( event.pointerId ) ) return;
 
+			// Capture every contact, not just the first; a second finger can leave the canvas.
+			try { scope.domElement.setPointerCapture( event.pointerId ); } catch {}
 			if ( pointers.length === 0 ) {
-
-				scope.domElement.setPointerCapture( event.pointerId );
 
 				scope.domElement.addEventListener( 'pointermove', onPointerMove );
 				scope.domElement.addEventListener( 'pointerup', onPointerUp );
@@ -1024,7 +1042,7 @@ class OrbitControls extends EventDispatcher {
 
 		function onPointerMove( event ) {
 
-			if ( scope.enabled === false ) return;
+			if ( scope.enabled === false || ! pointers.includes( event.pointerId ) ) return;
 
 			if ( event.pointerType === 'touch' ) {
 
@@ -1040,20 +1058,26 @@ class OrbitControls extends EventDispatcher {
 
 		function onPointerUp( event ) {
 
+			// Native lostpointercapture may follow an ordinary pointerup: ignore
+			// already removed IDs, so it cannot cancel a different active touch.
+			if ( ! pointers.includes( event.pointerId ) ) return;
 			removePointer( event );
+			if ( scope.domElement.hasPointerCapture( event.pointerId ) ) {
+				try { scope.domElement.releasePointerCapture( event.pointerId ); } catch {}
+			}
 
 			if ( pointers.length === 0 ) {
-
-				scope.domElement.releasePointerCapture( event.pointerId );
-
 				scope.domElement.removeEventListener( 'pointermove', onPointerMove );
 				scope.domElement.removeEventListener( 'pointerup', onPointerUp );
-
 			}
 
 			scope.dispatchEvent( _endEvent );
-
 			state = STATE.NONE;
+			// Rebase remaining touch(es) without a camera jump when one lifts.
+			if ( scope.enabled && pointers.length && pointers.length <= 2 && pointers.every( id => pointerPositions[ id ] ) ) {
+				const id = pointers[ 0 ], pos = pointerPositions[ id ];
+				onTouchStart( { pointerId: id, pageX: pos.x, pageY: pos.y } );
+			}
 
 		}
 
@@ -1464,6 +1488,7 @@ class OrbitControls extends EventDispatcher {
 
 		scope.domElement.addEventListener( 'pointerdown', onPointerDown );
 		scope.domElement.addEventListener( 'pointercancel', onPointerUp );
+		scope.domElement.addEventListener( 'lostpointercapture', onPointerUp );
 		scope.domElement.addEventListener( 'wheel', onMouseWheel, { passive: false } );
 
 		document.addEventListener( 'keydown', interceptControlDown, { passive: true, capture: true } );

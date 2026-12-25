@@ -94,3 +94,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Pose, Shape, local Photo and Capture (body/face/hands), Own sample → bind → Wave, Save/Open .poselab, native NOM including layer with internet off. iPad camera permissions and actual Nomad share target are device-dependent.
 - [ ] Change a pose, wait a few seconds for Workspace recovery status; reload and tap Restore recovery draft. Same pose/physique or moderately sized imported rig returns. Discard removes local draft only. Large projects above 100k vertices/32 MiB require Files; local storage is never a permanent backup.
 - [ ] Reconnect; online Studio still opens normally and prepared release stays separate.
+
+# P7.1 device acceptance — touch stability
+- [ ] Select elbow/wrist, Rotate, drag repeatedly. Lift, interrupt using another finger, switch View/Rotate/IK, and pan/pinch in Rotate without switching to View. One-finger orbit and two-finger pan/zoom must remain responsive without changing pose.
+- [ ] Interrupt a rotation (e.g. app switch or outside touch release). Last visible valid pose stays, one Undo/Redo restores the edit exactly, no stuck ring. Repeat IK and symmetry; two/three-finger taps still Undo/Redo.
+- [ ] If using prepared offline P7.0, go online and Workspace → Prepare offline again for P7.1. Existing P7.0 offline release is deliberately unchanged.
