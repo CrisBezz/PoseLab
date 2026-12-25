@@ -1,0 +1,65 @@
+export function createOwnUI(api){
+ const section=document.createElement('section');section.className='own-controls';
+ section.innerHTML=`<h3>Your character</h3>
+ <p>Import a static humanoid mesh in an upright A or T pose. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
+ <div class="preset"><button id="ownImport" class="accent">Import mesh</button><button id="ownExample">Try sample</button></div>
+ <input id="ownFile" type="file" accept=".obj,.glb,.nom" hidden>
+ <div id="ownStatus" class="photo-status" role="status">Choose OBJ, GLB or Nomad v7.</div>
+ <div id="ownBody" hidden><h3 id="ownTitle"></h3><p id="ownCounts"></p><p id="ownWarnings"></p>
+ <label class="row"><span>Show GNM guide</span><input type="checkbox" id="ownGuide" checked></label>
+ <div id="ownSetup" hidden>
+  <h3>1 · Align to the rig</h3>
+  <label class="row"><span>Source up axis</span><select id="ownUp" aria-label="Source up axis"><option value="y">Y up</option><option value="z">Z up</option></select></label>
+  <label class="row"><span>Turn source</span><select id="ownYaw" aria-label="Turn source"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+  <label class="row"><span>Fit scale</span><output id="ownScaleValue">100%</output></label><input id="ownScale" aria-label="Own mesh scale" type="range" min="50" max="150" value="100" step="1">
+  <div id="ownOffsets"></div>
+  <button class="wide" id="ownAuto">Reset / auto align</button>
+  <h3>2 · Fit the skeleton</h3>
+  <div class="preset"><button id="ownA">A Pose guide</button><button id="ownT">T Pose guide</button></div>
+  <button class="wide" id="ownWrists">Estimate wrist targets</button>
+  <p>Use Pose → joint selection, FK / wrist IK and Shape → skeletal proportions to align the guide with your mesh. Inspect Front and Side. Wrist estimates are editable, not definitive.</p>
+  <h3>3 · Transfer skin weights</h3>
+  <label class="row"><span>Soften weights</span><input type="checkbox" id="ownSmooth" checked></label>
+  <button class="wide accent" id="ownBind">Auto bind rig</button><button class="wide" id="ownAccept" hidden>Accept approximate bind</button>
+  <p id="ownQuality"></p>
+ </div>
+ <div id="ownBound" hidden><h3>Rig ready</h3><p id="ownBoundQuality"></p>
+ <button class="wide" id="ownRestoreBind">Restore source pose</button>
+ <label class="row"><span>Inspect bone weights</span><input id="ownWeights" type="checkbox"></label>
+ <select id="ownBone" aria-label="Inspect bone" hidden></select>
+ <p>Blue = no selected bone influence, amber = strong influence. Pose, Photo and Capture drive the GNM skeleton. Your mesh has no GNM facial shape morphs; head/eye bones can move, but soft-tissue expression transfer is not provided.</p>
+ <button class="wide" id="ownUnbind">Unbind / refit</button></div>
+ <button class="wide" id="ownReturn">Return to GNM</button>
+ <p>Save a .poselab project to keep this rig. Export uses original source scale and topology. Layered NOM adds a POSE sculpt layer (0 = original, 100% = posed).</p></div>
+ <button class="wide" id="ownCancelWork" hidden>Cancel work</button>`;
+ const $=id=>section.querySelector('#'+id);let displayed=null;
+ for(const axis of ['X','Y','Z']){
+  const row=document.createElement('label');row.className='row';const label=document.createElement('span'),out=document.createElement('output'),input=document.createElement('input');label.textContent=axis+' offset';out.id='own'+axis+'Value';row.append(label,out);
+  input.type='range';input.min=-30;input.max=30;input.step=.5;input.value=0;input.id='own'+axis;input.setAttribute('aria-label','Own '+axis+' offset (cm)');$('ownOffsets').append(row,input);
+  input.oninput=()=>api.align(readSettings());
+ }
+ function readSettings(){return {up:$('ownUp').value,yaw:+$('ownYaw').value,relativeScale:+$('ownScale').value/100,offset:['X','Y','Z'].map(x=>+$('own'+x).value/100)}}
+ function setFields(s){$('ownUp').value=s.up;$('ownYaw').value=s.yaw;$('ownScale').value=Math.round(s.relativeScale*100);$('ownScaleValue').textContent=Math.round(s.relativeScale*100)+'%';['X','Y','Z'].forEach((x,i)=>{$('own'+x).value=s.offset[i]*100;$('own'+x+'Value').textContent=(s.offset[i]*100).toFixed(1)+' cm'})}
+ function quality(r){if(!r)return '';return Math.round(r.coverage*100)+'% within '+(r.height*.05*100).toFixed(1)+' cm of guide · mean '+(r.mean*100).toFixed(1)+' cm · 95th percentile '+(r.p95*100).toFixed(1)+' cm. This measures alignment, not guaranteed rig quality.'}
+ function status(message){$('ownStatus').textContent=message}
+ function refresh(){
+  const own=api.get(),busy=api.busy(),has=!!own,bound=!!own?.binding,pending=own?.pending;
+  $('ownBody').hidden=!has;$('ownSetup').hidden=!has||bound;$('ownBound').hidden=!bound;$('ownCancelWork').hidden=!busy;$('ownAccept').hidden=!pending;
+  for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone'])$(id).disabled=busy;
+  if(!has){displayed=null;return}
+  const m=own.mesh;$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
+  $('ownWarnings').textContent=m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
+  if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
+  $('ownBone').value=String(Math.max(0,api.selected()));
+  if(!bound){setFields(own.alignment.settings);$('ownQuality').textContent=quality(pending?.binding.report||own.lastReport)}else $('ownBoundQuality').textContent=quality(own.binding.report);
+ }
+ $('ownImport').onclick=()=>$('ownFile').click();$('ownFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)api.importFile(f)};
+ $('ownExample').onclick=api.example;$('ownGuide').onchange=()=>api.guide($('ownGuide').checked);
+ for(const id of ['ownUp','ownYaw','ownScale'])$(id).oninput=()=>api.align(readSettings());
+ $('ownAuto').onclick=()=>api.align({up:$('ownUp').value,yaw:+$('ownYaw').value,relativeScale:1,offset:[0,0,0]});
+ $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;
+ $('ownBind').onclick=()=>api.bind($('ownSmooth').checked);$('ownAccept').onclick=api.accept;
+ $('ownCancelWork').onclick=api.cancel;$('ownRestoreBind').onclick=api.restoreBind;$('ownUnbind').onclick=api.unbind;$('ownReturn').onclick=api.returnToGNM;
+ $('ownWeights').onchange=()=>api.weightView($('ownWeights').checked);$('ownBone').onchange=()=>api.select(+$('ownBone').value);
+ refresh();return {element:section,status,refresh};
+}

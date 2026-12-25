@@ -68,3 +68,12 @@
 .physique-group .preset button{font-size:12px;padding:6px}
 .physique-group .slider input{height:34px}
 .physique-group .slider{grid-template-columns:1fr 70px}
+
+.own-controls input[type=range]{width:100%;min-height:36px;accent-color:var(--accent)}
+.own-controls input[type=checkbox],#nomLayer{width:22px;height:22px;accent-color:var(--accent)}
+.own-controls .row{font-size:13px}.own-controls .row select{max-width:52%;width:auto}
+.own-controls .preset button{padding:6px;font-size:12px}
+.own-controls [hidden],#nomLayerRow[hidden]{display:none}
+#ownWarnings{color:#dfb27d;font-size:12px}
+#ownQuality,#ownBoundQuality{font-size:12px}
+.tabs button{font-size:12px;padding-inline:4px}

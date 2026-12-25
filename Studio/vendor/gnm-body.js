@@ -261,7 +261,8 @@
       // PoseLab: capture can evaluate only the identical FK prefix, leaving
       // vertex/skin buffers untouched until a candidate is rendered.
       if (jointsOnly) return this.worldT;
-      if (!hasPose) { this.vOut.set(this.vBind); return this.vOut; }
+      // P5: the bind transform arrays also need to be current in neutral.
+      // Keep the exact previous neutral vertex output below.
       // Build 88 deformation joint transforms (with swing-twist!)
       for (let d = 0; d < D; d++) {
         const c = this.rigCtrlIdx[d];
@@ -288,6 +289,7 @@
         this.skinT[d3 + 2] = this.worldT[c3 + 2] - (this.rigR[d9 + 6] * jx + this.rigR[d9 + 7] * jy + this.rigR[d9 + 8] * jz);
       }
 
+      if (!hasPose) { this.vOut.set(this.vBind); return this.vOut; }
       // Exact K=5 sparse LBS over 88 deformation joints
       const sj = this.sparseJ;
       const sw = this.sparseW;

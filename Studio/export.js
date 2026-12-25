@@ -6,22 +6,22 @@ export function nomBytes(v,{quads,uvs,uvFaces}){if(v.length!==37105*3||v.some(n=
 export const NOM_NAME='PoseLab-GNM.nom';
 export const NOM_MIME='application/x-nomad-sculpt';
 export function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-export function downloadNomad(bytes){download(bytes,NOM_NAME,NOM_MIME)}
+export function downloadNomad(bytes,name=NOM_NAME){download(bytes,name,NOM_MIME)}
 // A successful Web Share only means iPadOS accepted the file for sharing.
 // It cannot tell the page which applications are offered or were chosen.
 // Prefer generic binary metadata, then an extension-only file or the legacy
 // native MIME. A separate fresh-tap alternate is available if Nomad is absent.
 // Keep the actual .nom filename and binary bytes identical to normal export.
-export async function openNomad(bytes,{alternate=false}={}){
+export async function openNomad(bytes,{alternate=false,name=NOM_NAME}={}){
  const types=alternate?['',NOM_MIME,'application/octet-stream']:['application/octet-stream','',NOM_MIME];
  if(typeof navigator.share==='function'&&typeof File!=='undefined'){
   for(const type of types){
-   const file=new File([bytes],NOM_NAME,{type});
+   const file=new File([bytes],name,{type});
    try{if(navigator.canShare&&!navigator.canShare({files:[file]}))continue}catch{continue}
    if(navigator.userActivation?.isActive===false)return {status:'retry',type};
    try{await navigator.share({files:[file]});return {status:'shared',type}}
    catch(e){if(e.name==='AbortError')return {status:'cancelled',type};return {status:'retry',type}}
   }
  }
- downloadNomad(bytes);return {status:'downloaded'};
+ downloadNomad(bytes,name);return {status:'downloaded'};
 }

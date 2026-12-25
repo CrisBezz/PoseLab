@@ -6,19 +6,25 @@ import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P4.0';
 import {validatePhysique,buildMouthControl} from './physique.js?v=P4.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P4.0';
-import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P3.1';
+import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P5.0';
 import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P3.0';
 import {createPhotoUI} from './photo-ui.js?v=P3.0';
 import {createPerformanceUI} from './performance-ui.js?v=P4.0';
 import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P4.0';
+import {createOwnUI} from './own-ui.js?v=P5.0';
+import {importOwnFile,parseOwnOBJ,wireIndices} from './own-mesh.js?v=P5.0';
+import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P5.0';
+import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P5.0';
+import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P5.0';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
 let panelRefresh=[],anatomyGroups=null,detailColored=false;
+let ownCharacter=null,ownRender=null,ownWire=null,ownUI=null,ownBusy=false,ownWorker=null,ownRevision=0;
 const say=msg=>{$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4500)};
 const press=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
 const snapshot=()=>serialize(state);
 function record(before){if(before===snapshot())return;history.push(before);if(history.length>60)history.shift();redo=[];syncHistory()}
-function syncHistory(){$('undo').disabled=!!captureSession||!history.length;$('redo').disabled=!!captureSession||!redo.length}
+function syncHistory(){$('undo').disabled=ownBusy||!!captureSession||!history.length;$('redo').disabled=ownBusy||!!captureSession||!redo.length}
 function clearPins(){pins={left_foot:null,right_foot:null}}
 function constrainPins(before){
  if(!Object.values(pins).some(Boolean))return true;
@@ -31,11 +37,12 @@ function safeShape(before){
  deserialize(state,before);say('Proportion limit: the last valid shape was kept.');return false;
 }
 function transaction(fn,{resetPins=false}={}){
- if(captureSession)return false;const before=snapshot(),oldIdentity=state.identity.slice();fn();
+ if(captureSession||ownBusy)return false;const before=snapshot(),oldIdentity=state.identity.slice();fn();
  const changed=state.identity.some((v,i)=>v!==oldIdentity[i]);
+ if(changed&&ownCharacter?.binding){deserialize(state,before);say('Unbind your character before changing driver proportions.');update();renderPanel();return false}
  if(changed&&!safeShape(before)){update();renderPanel();return false}
  if(resetPins)clearPins();else if(!constrainPins(before)){update();renderPanel();return false}
- record(before);update();renderPanel();return true;
+ record(before);if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;update();renderPanel();return true;
 }
 function matchPhoto(data,options){
  const result=fitPhotoPose(solver,state,data,options),before=snapshot();
@@ -60,12 +67,12 @@ function finishCapture(keep){
  for(const id of ['save','open','export','fk','ik'])$(id).disabled=false;syncHistory();update();
 }
 function restore(text){deserialize(state,text);clearPins();update();renderPanel()}
-function update(){solver.evaluate(state.identity,state.expression,state.rotations,state.translation);mesh.geometry.attributes.position.needsUpdate=true;solver.computeNormals();mesh.geometry.attributes.normal.needsUpdate=true;mesh.geometry.computeBoundingSphere();wire.geometry.attributes.position.needsUpdate=true;wire.geometry.computeBoundingSphere();
+function update(){solver.evaluate(state.identity,state.expression,state.rotations,state.translation);mesh.geometry.attributes.position.needsUpdate=true;solver.computeNormals();mesh.geometry.attributes.normal.needsUpdate=true;mesh.geometry.computeBoundingSphere();wire.geometry.attributes.position.needsUpdate=true;wire.geometry.computeBoundingSphere();updateOwnRender();
  let a=segments.geometry.attributes.position;for(let j=1;j<solver.numControlJoints;j++){a.setXYZ((j-1)*2,...vectorAt(solver.worldT,solver.jointParents[j]).toArray());a.setXYZ((j-1)*2+1,...vectorAt(solver.worldT,j).toArray())}a.needsUpdate=true;segments.geometry.computeBoundingSphere();dots.forEach((d,j)=>{d.position.copy(vectorAt(solver.worldT,j));d.material.color.set(pins[solver.jointNames[j]]?0x64eea0:j===selected?0xffc473:0x81bcca);d.scale.setScalar(j===selected?1.5:1)});if(!dragging)syncGizmo();dirty=true}
-function syncGizmo(){if(!gizmo)return;skipTransform=true;gizmo.detach();if(selected>=0&&mode!=='orbit'&&rig.visible&&(mode!=='ik'||(chainFor(solver,selected)&&!pins[solver.jointNames[selected]]))){proxy.position.copy(vectorAt(solver.worldT,selected));proxy.quaternion.copy(mode==='fk'?getFrame(solver,selected).multiply(quatAt(state.rotations,selected)):new T.Quaternion());gizmo.setMode(mode==='fk'?'rotate':'translate');gizmo.setSpace(mode==='fk'?'local':'world');gizmo.attach(proxy)}skipTransform=false}
-function select(j){if(captureSession)return;selected=j;$('selection').textContent=j<0?'Tap a joint to pose':solver.jointNames[j].replaceAll('_',' ');if(mode==='ik'&&j>=0&&!chainFor(solver,j))say('IK is available on wrists and ankles');else if(mode==='ik'&&j>=0&&pins[solver.jointNames[j]])say('Unpin this ankle before moving its IK target.');update();renderPanel()}
-function setMode(m){if(captureSession&&m!=='orbit')return;mode=m;for(let k of ['orbit','fk','ik'])press(k,k===m);if(m!=='orbit'&&!rig.visible){rig.visible=true;press('bones',true)}syncGizmo();dirty=true;renderPanel()}
-function frame(view='front'){let box=new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),dist=Math.max(size.y,size.x/(camera.aspect||1),.4)*.62/Math.tan(T.MathUtils.degToRad(camera.fov/2));orbit.target.copy(center);camera.position.copy(center).add(view==='side'?new T.Vector3(dist,0,0):new T.Vector3(view==='front'?0:dist*.18,0,dist));orbit.update();dirty=true}
+function syncGizmo(){if(!gizmo)return;skipTransform=true;gizmo.detach();if(!ownBusy&&selected>=0&&mode!=='orbit'&&rig.visible&&(mode!=='ik'||(chainFor(solver,selected)&&!pins[solver.jointNames[selected]]))){proxy.position.copy(vectorAt(solver.worldT,selected));proxy.quaternion.copy(mode==='fk'?getFrame(solver,selected).multiply(quatAt(state.rotations,selected)):new T.Quaternion());gizmo.setMode(mode==='fk'?'rotate':'translate');gizmo.setSpace(mode==='fk'?'local':'world');gizmo.attach(proxy)}skipTransform=false}
+function select(j){if(captureSession||ownBusy)return;selected=j;$('selection').textContent=j<0?'Tap a joint to pose':solver.jointNames[j].replaceAll('_',' ');if(mode==='ik'&&j>=0&&!chainFor(solver,j))say('IK is available on wrists and ankles');else if(mode==='ik'&&j>=0&&pins[solver.jointNames[j]])say('Unpin this ankle before moving its IK target.');update();renderPanel()}
+function setMode(m){if(ownBusy||captureSession&&m!=='orbit')return;mode=m;for(let k of ['orbit','fk','ik'])press(k,k===m);if(m!=='orbit'&&!rig.visible){rig.visible=true;press('bones',true)}syncGizmo();dirty=true;renderPanel()}
+function frame(view='front'){let box=new T.Box3().setFromBufferAttribute((ownRender||mesh).geometry.attributes.position),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),dist=Math.max(size.y,size.x/(camera.aspect||1),.4)*.62/Math.tan(T.MathUtils.degToRad(camera.fov/2));orbit.target.copy(center);camera.position.copy(center).add(view==='side'?new T.Vector3(dist,0,0):new T.Vector3(view==='front'?0:dist*.18,0,dist));orbit.update();dirty=true}
 function panelButton(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
 function heading(p,t){let h=document.createElement('h3');h.textContent=t;p.append(h)}
 function refresh(fn){panelRefresh.push(fn)}
@@ -74,10 +81,11 @@ function adjust(input,{apply,update:refreshInput,identity=false}){
  input.addEventListener('pointerdown',()=>sliderStart=snapshot());input.addEventListener('keydown',()=>{sliderStart??=snapshot()});
  input.oninput=()=>{
   sliderStart??=snapshot();const previous=snapshot(),exact=apply();
+  if(identity&&ownCharacter?.binding){deserialize(state,previous);say('Unbind before adjusting driver physique.');refreshInput();update();return}
   if(identity&&!safeShape(previous)){refreshInput();refreshPanel();update();return}
   if(!constrainPins(previous)){refreshInput();refreshPanel();update();return}
   if(exact===false)say('Morph limit reached; closest valid shape kept.');
-  refreshInput();refreshPanel();update();
+  if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;refreshInput();refreshPanel();update();
  };
  input.onchange=()=>{if(sliderStart!==null)record(sliderStart);sliderStart=null};
  input.onblur=()=>{if(sliderStart!==null){record(sliderStart);sliderStart=null}};
@@ -89,7 +97,7 @@ function slider(p,label,array,index,min,max,step,angle=false){
  row.append(lab,out,input);p.append(row)
 }
 function detailColors(enabled){if(!mesh)return;detailColored=!!enabled;mesh.material.vertexColors=detailColored;mesh.material.color.set(detailColored?0xffffff:0xb6b0a7);mesh.material.needsUpdate=true;press('anatomyView',detailColored);dirty=true}
-function frameHead(){detailColors(true);const c=vectorAt(solver.worldT,solver.jointMap.head).add(new T.Vector3(0,.06,.02));orbit.target.copy(c);camera.position.copy(c).add(new T.Vector3(0,0,.58));orbit.update();dirty=true}
+function frameHead(){if(!ownCharacter)detailColors(true);const c=vectorAt(solver.worldT,solver.jointMap.head).add(new T.Vector3(0,.06,.02));orbit.target.copy(c);camera.position.copy(c).add(new T.Vector3(0,0,.58));orbit.update();dirty=true}
 function footControls(p){
  heading(p,'Foot lock (ankles)');let g=document.createElement('div');g.className='foot-pins';
  for(let [name,label] of [['left_foot','Left foot'],['right_foot','Right foot']]){
@@ -98,9 +106,132 @@ function footControls(p){
  }
  p.append(g);let tip=document.createElement('p');tip.textContent='Pin either ankle, then move the pelvis/root or change pose. Out-of-reach edits hold the last valid pose. Pins are session-only; presets, photo matching, Undo/Redo and Open clear them.';p.append(tip);
 }
-function renderPanel(){let p=$('panel');if(tab==='capture'&&p.firstChild===performanceUI?.element)return;p.replaceChildren();panelRefresh=[];if(tab==='photo'){p.append(photoUI.element);footControls(p);return}if(tab==='capture'){p.append(performanceUI.element);return}if(tab==='pose'){heading(p,'Pose presets');let g=document.createElement('div');g.className='preset';for(let [key,label] of [['apose','A Pose'],['tpose','T Pose'],['wave','Wave'],['stride','Stride']])g.append(panelButton(label,()=>transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true})));p.append(g);heading(p,'Joint control');let sel=document.createElement('select');sel.setAttribute('aria-label','Select joint');sel.append(new Option('Select joint','-1'));solver.jointNames.forEach((n,i)=>sel.append(new Option(n.replaceAll('_',' '),i)));sel.value=selected;sel.onchange=()=>select(+sel.value);p.append(sel);if(selected>=0){for(let i=0;i<3;i++)slider(p,['Bone X','Bone Y','Bone Z (twist)'][i],state.rotations,selected*3+i,-180,180,1,true);let b=panelButton('Reset joint',()=>transaction(()=>state.rotations.fill(0,selected*3,selected*3+3)));b.className='wide';p.append(b);if(chainFor(solver,selected)){let b=panelButton('Move IK target',()=>setMode('ik'));b.className='wide';p.append(b)}}else{let t=document.createElement('p');t.textContent='Tap a rig joint, then Rotate for the FK rings. Select a wrist or ankle and choose IK to drag its target.';p.append(t)}heading(p,'Root translation (m)');['X','Y','Z'].forEach((n,i)=>slider(p,n,state.translation,i,-1.5,1.5,.01));let reset=panelButton('Reset pose',()=>transaction(()=>{state.rotations.fill(0);state.translation.fill(0)},{resetPins:true}));reset.className='wide';p.append(reset);footControls(p)}else if(tab==='shape'){buildShapePanel(p,{solver,state,transaction,slider,adjust,refresh,say})}
+function renderPanel(){let p=$('panel');if(tab==='capture'&&p.firstChild===performanceUI?.element)return;if(tab==='own'&&p.firstChild===ownUI?.element){ownUI.refresh();return}p.replaceChildren();panelRefresh=[];if(tab==='own'){p.append(ownUI.element);ownUI.refresh();return}if(ownCharacter?.binding&&(tab==='shape'||tab==='detail')){heading(p,'Your character is bound');const msg=document.createElement('p');msg.textContent=tab==='shape'?'Driver proportions are fixed to the bind rig. Return to Own → Unbind / refit to adjust them.':'Your imported mesh follows head, eye and body bones. GNM soft-tissue expression morphs do not transfer to an unrelated mesh.';p.append(msg);return}if(tab==='photo'){p.append(photoUI.element);footControls(p);return}if(tab==='capture'){if(ownCharacter&&!ownCharacter.binding){heading(p,'Bind your mesh first');let msg=document.createElement('p');msg.textContent='Go to Own and Auto bind rig before using performance capture on your mesh.';p.append(msg);return}p.append(performanceUI.element);return}if(tab==='pose'){heading(p,'Pose presets');let g=document.createElement('div');g.className='preset';for(let [key,label] of [['apose','A Pose'],['tpose','T Pose'],['wave','Wave'],['stride','Stride']])g.append(panelButton(label,()=>transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true})));p.append(g);heading(p,'Joint control');let sel=document.createElement('select');sel.setAttribute('aria-label','Select joint');sel.append(new Option('Select joint','-1'));solver.jointNames.forEach((n,i)=>sel.append(new Option(n.replaceAll('_',' '),i)));sel.value=selected;sel.onchange=()=>select(+sel.value);p.append(sel);if(selected>=0){for(let i=0;i<3;i++)slider(p,['Bone X','Bone Y','Bone Z (twist)'][i],state.rotations,selected*3+i,-180,180,1,true);let b=panelButton('Reset joint',()=>transaction(()=>state.rotations.fill(0,selected*3,selected*3+3)));b.className='wide';p.append(b);if(chainFor(solver,selected)){let b=panelButton('Move IK target',()=>setMode('ik'));b.className='wide';p.append(b)}}else{let t=document.createElement('p');t.textContent='Tap a rig joint, then Rotate for the FK rings. Select a wrist or ankle and choose IK to drag its target.';p.append(t)}heading(p,'Root translation (m)');['X','Y','Z'].forEach((n,i)=>slider(p,n,state.translation,i,-1.5,1.5,.01));let reset=panelButton('Reset pose',()=>transaction(()=>{state.rotations.fill(0);state.translation.fill(0)},{resetPins:true}));reset.className='wide';p.append(reset);footControls(p)}else if(tab==='shape'){buildShapePanel(p,{solver,state,transaction,slider,adjust,refresh,say})}
  else{buildDetailPanel(p,{solver,state,transaction,slider,adjust,refresh,frame:frameHead,detailColors,isDetailColored:()=>detailColored})}}
 
+function ownStatus(message){ownUI?.status(message);say(message)}
+function goTab(next){if(tab==='capture'&&next!=='capture')performanceUI.stop(true);tab=next;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===next)));renderPanel()}
+function updateGuide(){
+ if(!mesh)return;const active=!!ownCharacter;
+ mesh.visible=!active||ownCharacter.guide;mesh.material.transparent=active;mesh.material.opacity=active?.25:1;mesh.material.depthWrite=!active;mesh.material.depthTest=!active;mesh.material.vertexColors=!active&&detailColored;mesh.material.color.set(active?0xe7ac6b:detailColored?0xffffff:0xb6b0a7);mesh.renderOrder=active?2:0;mesh.material.needsUpdate=true;
+ wire.visible=!active&&$('wire').getAttribute('aria-pressed')==='true';if(ownWire)ownWire.visible=active&&$('wire').getAttribute('aria-pressed')==='true';
+ $('anatomyView').disabled=active;dirty=true;
+}
+function removeOwnRender(){
+ if(ownRender){scene.remove(ownRender);ownRender.geometry.dispose();ownRender.material.dispose();ownRender=null}
+ if(ownWire){scene.remove(ownWire);ownWire.geometry.dispose();ownWire.material.dispose();ownWire=null}
+}
+function createOwnRender(){
+ removeOwnRender();if(!ownCharacter){updateGuide();return}
+ const own=ownCharacter,g=new T.BufferGeometry();own.output=own.rest.slice();g.setAttribute('position',new T.BufferAttribute(own.output,3).setUsage(T.DynamicDrawUsage));g.setIndex(new T.BufferAttribute(own.mesh.triangleIndices,1));g.computeVertexNormals();g.computeBoundingSphere();
+ const colors=new Float32Array(own.output.length);colors.fill(.6);g.setAttribute('color',new T.BufferAttribute(colors,3).setUsage(T.DynamicDrawUsage));ownRender=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbac3cc,roughness:.78,side:T.DoubleSide}));scene.add(ownRender);
+ const wg=new T.BufferGeometry();wg.setAttribute('position',g.attributes.position);wg.setIndex(new T.BufferAttribute(wireIndices(own.mesh),1));ownWire=new T.LineSegments(wg,new T.LineBasicMaterial({color:0x242a31,opacity:.6,transparent:true}));scene.add(ownWire);own.weightLast=-2;updateGuide();
+}
+function updateOwnRender(){
+ const own=ownCharacter;if(!own||!ownRender){$('modelInfo').textContent='37,105 vertices · 37,000 quads';return}
+ $('modelInfo').textContent=(own.mesh.positions.length/3).toLocaleString()+' vertices · '+(own.mesh.faceOffsets.length-1).toLocaleString()+' faces';
+ if(own.binding)skinOwn(own.rest,own.binding,solver,own.output);else own.output.set(own.rest);
+ ownRender.geometry.attributes.position.needsUpdate=true;ownRender.geometry.computeVertexNormals();ownRender.geometry.computeBoundingSphere();ownWire.geometry.attributes.position.needsUpdate=true;ownWire.geometry.computeBoundingSphere();
+ if(own.weightView&&own.binding){
+  if(own.weightLast!==selected){
+   const a=ownRender.geometry.attributes.color,c=new T.Color(),cold=new T.Color(0x275d91),hot=new T.Color(0xffb54f),b=own.binding;
+   for(let i=0;i<own.mesh.positions.length/3;i++){let w=0;for(let k=0;k<OWN_K;k++)if(solver.rigCtrlIdx[b.joints[i*OWN_K+k]]===selected)w+=b.weights[i*OWN_K+k];c.copy(cold).lerp(hot,Math.min(1,w));a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true;own.weightLast=selected;
+  }
+  if(!ownRender.material.vertexColors){ownRender.material.vertexColors=true;ownRender.material.color.set(0xffffff);ownRender.material.needsUpdate=true}
+ }else if(ownRender.material.vertexColors){ownRender.material.vertexColors=false;ownRender.material.color.set(0xbac3cc);ownRender.material.needsUpdate=true}
+}
+function ownBusyControls(on){
+ ownBusy=on;for(const id of ['save','open','export','fk','ik'])$(id).disabled=on;document.querySelectorAll('[data-tab]').forEach(b=>b.disabled=on&&b.dataset.tab!=='own');syncHistory();syncGizmo();ownUI?.refresh();
+}
+function cancelOwnWork(){
+ if(!ownBusy)return;ownRevision++;if(ownWorker){ownWorker.terminate();ownWorker=null}ownBusyControls(false);ownStatus('Cancelled. Existing character remains unchanged.');
+}
+function resetOwnHistory(){history=[];redo=[];clearPins();syncHistory()}
+function adoptMesh(source){
+ const returnState=ownCharacter?.returnState||snapshot();
+ // New own character starts from an upright neutral driver with the existing
+ // identity, while original GNM session stays available on return.
+ state.rotations.fill(0);state.translation.fill(0);state.expression.fill(0);solver.evaluate(state.identity,state.expression,state.rotations,state.translation);
+ const alignment=makeAlignment(source.positions,solver.vOut),rest=transformVertices(source.positions,alignmentMatrix(alignment));
+ ownCharacter={mesh:source,alignment,rest,binding:null,bindPose:null,returnState,guide:true,weightView:false,pending:null,lastReport:null};resetOwnHistory();createOwnRender();goTab('own');update();frame('front');ownStatus('Mesh imported. Compare the amber GNM guide, fit the rig and Auto bind.');
+}
+async function loadOwn(source){
+ if(ownBusy)return;if(ownCharacter&&!confirm('Replace the current own character? Save its project first if needed.'))return;
+ const token=++ownRevision;ownBusyControls(true);ownUI.status('Reading original geometry…');
+ try{const mesh=await source();if(token!==ownRevision)return;
+  adoptMesh(mesh);
+ }catch(e){if(token===ownRevision)ownStatus('Import failed: '+e.message)}
+ finally{if(token===ownRevision)ownBusyControls(false)}
+}
+function alignOwn(settings){
+ if(!ownCharacter||ownCharacter.binding||ownBusy)return;
+ try{const own=ownCharacter;own.alignment=makeAlignment(own.mesh.positions,solver.vOut,settings);own.rest=transformVertices(own.mesh.positions,alignmentMatrix(own.alignment));own.pending=null;own.lastReport=null;update();ownUI.refresh();ownUI.status('Alignment updated. Inspect front and side.')}catch(e){ownStatus(e.message)}
+}
+function setGuidePose(key){if(!ownCharacter||ownCharacter.binding||ownBusy)return;transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true});ownUI.status('Guide pose changed; refine alignment before binding.')}
+function estimateWrists(){
+ if(!ownCharacter||ownCharacter.binding||ownBusy)return;let report;
+ transaction(()=>{report=fitDriverWrists(solver,state,ownCharacter.rest)},{resetPins:true});
+ ownUI.status(report.map(x=>x.side+': '+(x.matched?'estimated wrist ('+(x.residual*100).toFixed(1)+' cm IK residual)':'not detected')).join(' · ')+'. Inspect and refine with IK.');
+}
+function acceptBinding(){
+ const own=ownCharacter,p=own?.pending;if(!p||ownBusy)return;
+ if(p.pose!==snapshot()||JSON.stringify(own.alignment.matrix)!==p.alignment){own.pending=null;ownStatus('Guide changed. Run Auto bind again.');ownUI.refresh();return}
+ own.binding=p.binding;own.bindPose=p.pose;own.pending=null;own.guide=false;own.weightView=false;own.weightLast=-2;resetOwnHistory();updateGuide();update();ownUI.refresh();ownStatus('Rig ready! Use Pose, Photo or Capture to move your own mesh. Save the project to keep this binding.');
+}
+function bindOwn(smooth){
+ const own=ownCharacter;if(!own||own.binding||ownBusy)return;solver.evaluate(state.identity,state.expression,state.rotations,state.translation);
+ const token=++ownRevision,pose=snapshot(),matrix=JSON.stringify(own.alignment.matrix),transforms=bindTransforms(solver);
+ own.pending=null;own.lastReport=null;ownBusyControls(true);ownUI.status('Transferring GNM surface skin weights…');
+ try{
+  ownWorker=new Worker(new URL('./own-bind-worker.js?v=P5.0',import.meta.url),{type:'module'});const w=ownWorker;
+  const fail=e=>{if(token!==ownRevision)return;w.terminate();ownWorker=null;ownBusyControls(false);ownStatus('Bind failed: '+e)};
+  w.onerror=e=>fail(e.message||'Worker unavailable.');
+  w.onmessage=e=>{
+   if(token!==ownRevision||ownCharacter!==own)return;
+   if(e.data.error){fail(e.data.error);return}
+   if(e.data.progress!==undefined){ownUI.status('Transferring skin weights… '+Math.round(e.data.progress*100)+'%');return}
+   const result=e.data.result;if(!result)return;w.terminate();ownWorker=null;own.lastReport=result.report;
+   ownBusyControls(false);
+   if(result.report.coverage<.55){ownUI.refresh();ownStatus('Alignment too far from the guide ('+Math.round(result.report.coverage*100)+'% near). Adjust pose / proportions before binding.');return}
+   own.pending={pose,alignment:matrix,binding:{joints:result.joints,weights:result.weights,report:result.report,...transforms}};
+   if(result.report.coverage>=.80&&result.report.max<=result.report.height*.35)acceptBinding();
+   else{ownUI.refresh();ownStatus('Approximate alignment. Inspect the guide and accept only if the fit looks usable, or refine and rebind.')}
+  };
+  w.postMessage({target:own.rest,reference:solver.vOut,triangles:solver.visibleTriangles,skinJ:solver.sparseJ,skinW:solver.sparseW,height:bounds(solver.vOut).size[1],faces:own.mesh.faceIndices,offsets:own.mesh.faceOffsets,smooth});
+ }catch(e){if(ownWorker)ownWorker.terminate();ownWorker=null;ownBusyControls(false);ownStatus(e.message)}
+}
+function restoreBind(){if(ownCharacter?.binding)transaction(()=>deserialize(state,ownCharacter.bindPose),{resetPins:true})}
+function unbindOwn(){
+ const own=ownCharacter;if(!own?.binding||!confirm('Unbind and restore your original source geometry? Save a project first to keep the current rig.'))return;
+ deserialize(state,own.bindPose);own.binding=own.pending=null;own.bindPose=null;own.weightView=false;own.guide=true;own.lastReport=null;resetOwnHistory();updateGuide();update();ownUI.refresh();ownUI.status('Rig unbound. Refit the guide and bind again.');
+}
+function returnToGNM(){
+ if(!ownCharacter||!confirm('Return to GNM? Save the own-character project first if you want to reuse its rig.'))return;
+ const old=ownCharacter.returnState;ownCharacter=null;removeOwnRender();if(old)deserialize(state,old);resetOwnHistory();updateGuide();update();frame('angle');goTab('pose');ownStatus('Returned to GNM.');
+}
+function setWeightsView(value){if(!ownCharacter?.binding)return;ownCharacter.weightView=value;ownCharacter.weightLast=-2;if(value&&selected<0)selected=0;update();ownUI.refresh()}
+async function exampleOwn(){
+ return loadOwn(async()=>{const r=await fetch('./assets/own-example.obj.gz');if(!r.ok)throw Error('Example unavailable.');const bytes=await r.arrayBuffer(),text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),x=>x.toString(16).padStart(2,'0')).join('');if(digest!=='7094969cc2fc9288902f1ce06a32af95834dff5d902cfae95a378035712a98ae')throw Error('Example checksum mismatch.');
+ return parseOwnOBJ(text,'MakeHuman HM08');});
+}
+function saveProject(){
+ if(ownCharacter){download(serializeOwnProject(ownCharacter,state),ownName(ownCharacter.mesh,'.poselab'),'application/json');say('Own-character project saved.')}
+ else download(snapshot(),'PoseLab-character.poselab','application/json');
+}
+async function openProjectFile(file){
+ if(!file)return;if(file.size>128*1024*1024)throw Error('Project exceeds size limit.');
+ const text=await file.text(),kind=JSON.parse(text).format;performanceUI.stop(false);
+ if(kind==='PoseLab own'){
+  const loaded=deserializeOwnProject(text,solver);
+  if(!validatePhysique(solver,loaded.state))throw Error('Saved driver proportions invalid.');
+  const returnState=ownCharacter?.returnState||snapshot();for(const k of Object.keys(state))state[k].set(loaded.state[k]);
+  ownCharacter={...loaded.own,returnState,guide:!loaded.own.binding,weightView:false,pending:null,lastReport:null};resetOwnHistory();createOwnRender();goTab('own');update();frame('front');photoUI.clear();ownStatus('Own-character project loaded.');
+ }else if(ownCharacter){
+  const next=newState(solver);deserialize(next,text);if(!validatePhysique(solver,next))throw Error('Invalid physique.');
+  ownCharacter=null;removeOwnRender();for(const k of Object.keys(state))state[k].set(next[k]);resetOwnHistory();updateGuide();goTab('pose');update();photoUI.clear();say('Project loaded');
+ }else if(transaction(()=>deserialize(state,text),{resetPins:true})){photoUI.clear();say('Project loaded')}
+}
 function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.01,30);renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('canvas').append(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();say('Graphics context lost. Reload PoseLab.');});orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.22;orbit.maxDistance=12;orbit.touches.ONE=T.TOUCH.ROTATE;orbit.touches.TWO=T.TOUCH.DOLLY_PAN;orbit.addEventListener('change',()=>dirty=true);scene.add(new T.HemisphereLight(0xe9f1ff,0x756856,1.4));for(let [color,power,pos] of [[0xfff0db,2.5,[2,3,3]],[0xb9d5ff,1.0,[-3,1,2]],[0xffffff,1.8,[0,3,-3]]]){let l=new T.DirectionalLight(color,power);l.position.set(...pos);scene.add(l)}
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(solver.vOut,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('normal',new T.BufferAttribute(solver.vNorm,3).setUsage(T.DynamicDrawUsage));geo.setIndex(new T.BufferAttribute(solver.visibleTriangles,1));
  const colors=new Float32Array(solver.numVertices*3),clay=new T.Color(0xb6b0a7);for(let i=0;i<solver.numVertices;i++)clay.toArray(colors,i*3);
@@ -112,36 +243,41 @@ function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.
  let edges=new Uint16Array(topology.quads.length*2);for(let i=0;i<topology.quads.length;i+=4)for(let k=0;k<4;k++){edges[i*2+k*2]=topology.quads[i+k];edges[i*2+k*2+1]=topology.quads[i+(k+1)%4]}let wg=new T.BufferGeometry();wg.setAttribute('position',geo.attributes.position);wg.setIndex(new T.BufferAttribute(edges,1));wire=new T.LineSegments(wg,new T.LineBasicMaterial({color:0x30353a,transparent:true,opacity:.58}));wire.visible=false;scene.add(wire);
  grid=new T.GridHelper(6,30,0x786e60,0x44505b);grid.position.y=-.005;scene.add(grid);
  rig=new T.Group();scene.add(rig);let sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(new Float32Array((solver.numControlJoints-1)*6),3));segments=new T.LineSegments(sg,new T.LineBasicMaterial({color:0x8db9c6,transparent:true,opacity:.8,depthTest:false}));segments.renderOrder=3;rig.add(segments);let ball=new T.SphereGeometry(.012,12,8);for(let j=0;j<solver.numControlJoints;j++){let dot=new T.Mesh(ball,new T.MeshBasicMaterial({color:0x81bcca,depthTest:false}));dot.renderOrder=4;dot.userData.joint=j;rig.add(dot);dots.push(dot)}
- proxy=new T.Object3D();scene.add(proxy);gizmo=new TransformControls(camera,renderer.domElement);gizmo.setSize(.65);scene.add(gizmo);let before=null;gizmo.addEventListener('dragging-changed',e=>{dragging=e.value;orbit.enabled=!dragging;if(dragging)before=snapshot();else{if(before)record(before);before=null;syncGizmo();renderPanel()}dirty=true});gizmo.addEventListener('change',()=>dirty=true);gizmo.addEventListener('objectChange',()=>{if(skipTransform||!dragging||selected<0)return;let previous=snapshot();if(mode==='fk'){let q=getFrame(solver,selected).invert().multiply(proxy.quaternion);axisAngle(q).toArray(state.rotations,selected*3)}else if(mode==='ik'){solveIK(solver,state,selected,proxy.position);}constrainPins(previous);$('selection').textContent=solver.jointNames[selected].replaceAll('_',' ');update()});
+ proxy=new T.Object3D();scene.add(proxy);gizmo=new TransformControls(camera,renderer.domElement);gizmo.setSize(.65);scene.add(gizmo);let before=null;gizmo.addEventListener('dragging-changed',e=>{dragging=e.value;orbit.enabled=!dragging;if(dragging)before=snapshot();else{if(before)record(before);before=null;syncGizmo();renderPanel()}dirty=true});gizmo.addEventListener('change',()=>dirty=true);gizmo.addEventListener('objectChange',()=>{if(ownBusy||skipTransform||!dragging||selected<0)return;let previous=snapshot();if(mode==='fk'){let q=getFrame(solver,selected).invert().multiply(proxy.quaternion);axisAngle(q).toArray(state.rotations,selected*3)}else if(mode==='ik'){solveIK(solver,state,selected,proxy.position);}constrainPins(previous);if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;$('selection').textContent=solver.jointNames[selected].replaceAll('_',' ');update()});
  let down=new Map(),moved=false;const canvas=renderer.domElement;canvas.addEventListener('pointerdown',e=>{if(!down.size)moved=false;down.set(e.pointerId,[e.clientX,e.clientY]);if(down.size>1||dragging||gizmo.axis)moved=true});canvas.addEventListener('pointermove',e=>{let p=down.get(e.pointerId);if(p&&Math.hypot(e.clientX-p[0],e.clientY-p[1])>7)moved=true});canvas.addEventListener('pointercancel',e=>{down.delete(e.pointerId);moved=true});canvas.addEventListener('pointerup',e=>{let p=down.get(e.pointerId);down.delete(e.pointerId);if(!p||moved||dragging||!rig.visible)return;let rect=canvas.getBoundingClientRect(),best=-1,distance=24;for(let i=0;i<dots.length;i++){let v=dots[i].position.clone().project(camera);if(v.z<-1||v.z>1)continue;let d=Math.hypot((v.x+1)*rect.width/2+rect.left-e.clientX,(1-v.y)*rect.height/2+rect.top-e.clientY);if(d<distance){best=i;distance=d}}select(best)});
  let resize=()=>{let w=$('canvas').clientWidth,h=$('canvas').clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);dirty=true};new ResizeObserver(resize).observe($('canvas'));resize();update();frame('angle');function draw(){requestAnimationFrame(draw);orbit.update();if(dirty){renderer.render(scene,camera);dirty=false}}draw()}
 // Prepare a single exact NOM snapshot when the export dialog opens. A
 // subsequent tap starts the system picker immediately, with a fresh gesture.
-let preparedNOM=null,nomSharing=false;
+let preparedNOM=null,preparedName=null,nomSharing=false;
 function nomStatus(message){$('nomShareStatus').textContent=message}
-function openExportDialog(){
+function prepareExportNOM(){
  preparedNOM=null;nomStatus('');$('alternateShare').hidden=true;
- try{preparedNOM=nomBytes(solver.vOut,topology)}catch(e){nomStatus(e.message)}
+ try{
+  if(ownCharacter){const layer=$('nomLayer').checked;preparedName=ownName(ownCharacter.mesh,layer?'-POSE.nom':'.nom');preparedNOM=ownNOM(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver),{layer})}
+  else{preparedName='PoseLab-GNM.nom';preparedNOM=nomBytes(solver.vOut,topology)}
+ }catch(e){nomStatus(e.message)}
  for(const id of ['nom','share','alternateShare'])$(id).disabled=!preparedNOM;
- $('exportDialog').showModal();
+}
+function openExportDialog(){
+ $('nomLayerRow').hidden=!ownCharacter?.binding;$('nomLayer').checked=false;prepareExportNOM();$('exportDialog').showModal();
 }
 function savePreparedNOM(){
- if(!preparedNOM)return;downloadNomad(preparedNOM);
+ if(!preparedNOM)return;downloadNomad(preparedNOM,preparedName);
  nomStatus('NOM download requested. Open the .nom in Downloads / Files, or use Import in Nomad.');
  say('NOM export prepared');
 }
 async function sharePreparedNOM(alternate=false){
  if(!preparedNOM||nomSharing)return;
- nomSharing=true;for(const id of ['share','alternateShare','nom','closeExport'])$(id).disabled=true;
+ nomSharing=true;for(const id of ['share','alternateShare','nom','closeExport','nomLayer'])$(id).disabled=true;
  try{
-  const result=await openNomad(preparedNOM,{alternate});
+  const result=await openNomad(preparedNOM,{alternate,name:preparedName});
   $('alternateShare').hidden=result.status==='downloaded';
   if(result.status==='shared')nomStatus('File handed to the system share sheet. If Nomad was not listed, try Alternate share or save the NOM.');
   if(result.status==='cancelled')nomStatus('Share dismissed. If Nomad was not listed, try Alternate share or save the NOM. No file downloaded.');
   if(result.status==='retry')nomStatus('The browser could not share this file. Try Alternate share or save the NOM.');
   if(result.status==='downloaded')nomStatus('Direct file sharing unavailable. The NOM download was requested; open it in Downloads / Files.');
  }catch(e){nomStatus(e.message)}
- finally{nomSharing=false;for(const id of ['share','alternateShare','nom','closeExport'])$(id).disabled=!preparedNOM&&id!=='closeExport'}
+ finally{nomSharing=false;$('nomLayer').disabled=false;for(const id of ['share','alternateShare','nom','closeExport'])$(id).disabled=!preparedNOM&&id!=='closeExport'}
 }
-function bind(){button('frame',()=>frame('angle'));button('front',()=>frame('front'));button('side',()=>frame('side'));button('headView',frameHead);button('anatomyView',()=>{detailColors(!detailColored);refreshPanel()});button('grid',()=>{grid.visible=!grid.visible;press('grid',grid.visible);dirty=true});button('wire',()=>{wire.visible=!wire.visible;press('wire',wire.visible);dirty=true});button('bones',()=>{rig.visible=!rig.visible;press('bones',rig.visible);syncGizmo();dirty=true});for(let m of ['orbit','fk','ik'])button(m,()=>setMode(m));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(tab==='capture'&&b.dataset.tab!=='capture')performanceUI.stop(true);tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderPanel()});button('undo',()=>{if(history.length){redo.push(snapshot());restore(history.pop());syncHistory()}});button('redo',()=>{if(redo.length){history.push(snapshot());restore(redo.pop());syncHistory()}});button('save',()=>download(snapshot(),'PoseLab-character.poselab','application/json'));button('open',()=>$('projectFile').click());$('projectFile').onchange=async e=>{try{let f=e.target.files[0];if(f){let text=await f.text();performanceUI.stop(false);if(transaction(()=>deserialize(state,text),{resetPins:true})){photoUI.clear();say('Project loaded')}}}catch(e){say(e.message)}finally{e.target.value=''}};button('export',openExportDialog);button('closeExport',()=>$('exportDialog').close());$('exportDialog').addEventListener('cancel',e=>{if(nomSharing)e.preventDefault()});$('exportDialog').addEventListener('close',()=>{if(!$('exportDialog').open){preparedNOM=null;nomStatus('')}});button('obj',()=>{try{download(objBytes(solver.vOut,topology),'PoseLab-GNM.obj','text/plain');say('OBJ exported')}catch(e){say(e.message)}});button('nom',savePreparedNOM);button('share',()=>sharePreparedNOM());button('alternateShare',()=>sharePreparedNOM(true));syncHistory()}
-(async()=>{try{let [raw,t,extra,mouthBytes,anatomyBytes]=await Promise.all([verifiedModel(),loadTopology(),verifiedPhysique(),checkedBytes(new URL('./assets/mouth-support.json',import.meta.url),'f847fbf81f1b21c5bbe911c63b384ce66d1954cdd501b5dd17a138487b9d3cbd'),checkedBytes(new URL('./assets/anatomy-groups.json',import.meta.url),'28e5a652f278005ff60fb5e8ab4fb765bce701c58bcb6fd7d104c927fd0f3d17')]);anatomyGroups=JSON.parse(new TextDecoder().decode(anatomyBytes));topology=t;solver=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));solver.raw.physique.mouth=buildMouthControl(solver,JSON.parse(new TextDecoder().decode(mouthBytes)));state=newState(solver);photoUI=createPhotoUI({fit:matchPhoto,say});performanceUI=createPerformanceUI({begin:beginCapture,sample:sampleCapture,finish:finishCapture,prepareFace:b=>buildFaceFit(solver,state,b),neutralFace:o=>calibrateFace(solver,state,o),say});createScene();bind();renderPanel();$('loading').hidden=true;$('modelInfo').textContent='37,105 vertices · 37,000 quads';document.body.dataset.ready='true';}catch(e){console.error(e);$('loading').replaceChildren();let h=document.createElement('strong'),p=document.createElement('p'),b=panelButton('Retry',()=>location.reload());h.textContent='Cannot open GNM Studio';p.textContent=e.message;$('loading').append(h,p,b)}})();
+function bind(){button('frame',()=>frame('angle'));button('front',()=>frame('front'));button('side',()=>frame('side'));button('headView',frameHead);button('anatomyView',()=>{detailColors(!detailColored);refreshPanel()});button('grid',()=>{grid.visible=!grid.visible;press('grid',grid.visible);dirty=true});button('wire',()=>{press('wire',$('wire').getAttribute('aria-pressed')!=='true');updateGuide();dirty=true});button('bones',()=>{rig.visible=!rig.visible;press('bones',rig.visible);syncGizmo();dirty=true});for(let m of ['orbit','fk','ik'])button(m,()=>setMode(m));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(!ownBusy)goTab(b.dataset.tab)});button('undo',()=>{if(history.length){redo.push(snapshot());restore(history.pop());syncHistory()}});button('redo',()=>{if(redo.length){history.push(snapshot());restore(redo.pop());syncHistory()}});button('save',saveProject);button('open',()=>$('projectFile').click());$('projectFile').onchange=async e=>{try{if(e.target.files[0])await openProjectFile(e.target.files[0])}catch(e){update();say(e.message)}finally{e.target.value=''}};button('export',openExportDialog);button('closeExport',()=>$('exportDialog').close());$('exportDialog').addEventListener('cancel',e=>{if(nomSharing)e.preventDefault()});$('exportDialog').addEventListener('close',()=>{if(!$('exportDialog').open){preparedNOM=null;nomStatus('')}});button('obj',()=>{try{if(ownCharacter)download(ownOBJ(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver)),ownName(ownCharacter.mesh,'.obj'),'text/plain');else download(objBytes(solver.vOut,topology),'PoseLab-GNM.obj','text/plain');say('OBJ exported')}catch(e){say(e.message)}});$('nomLayer').onchange=prepareExportNOM;button('nom',savePreparedNOM);button('share',()=>sharePreparedNOM());button('alternateShare',()=>sharePreparedNOM(true));syncHistory()}
+(async()=>{try{let [raw,t,extra,mouthBytes,anatomyBytes]=await Promise.all([verifiedModel(),loadTopology(),verifiedPhysique(),checkedBytes(new URL('./assets/mouth-support.json',import.meta.url),'f847fbf81f1b21c5bbe911c63b384ce66d1954cdd501b5dd17a138487b9d3cbd'),checkedBytes(new URL('./assets/anatomy-groups.json',import.meta.url),'28e5a652f278005ff60fb5e8ab4fb765bce701c58bcb6fd7d104c927fd0f3d17')]);anatomyGroups=JSON.parse(new TextDecoder().decode(anatomyBytes));topology=t;solver=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));solver.raw.physique.mouth=buildMouthControl(solver,JSON.parse(new TextDecoder().decode(mouthBytes)));state=newState(solver);photoUI=createPhotoUI({fit:matchPhoto,say});performanceUI=createPerformanceUI({begin:beginCapture,sample:sampleCapture,finish:finishCapture,prepareFace:b=>buildFaceFit(solver,state,b),neutralFace:o=>calibrateFace(solver,state,o),say});ownUI=createOwnUI({get:()=>ownCharacter,busy:()=>ownBusy,joints:()=>solver.jointNames,selected:()=>selected,importFile:f=>loadOwn(()=>importOwnFile(f)),example:exampleOwn,guide:v=>{if(ownCharacter){ownCharacter.guide=v;updateGuide();update()}},align:alignOwn,pose:setGuidePose,wrists:estimateWrists,bind:bindOwn,accept:acceptBinding,cancel:cancelOwnWork,restoreBind,unbind:unbindOwn,returnToGNM,weightView:setWeightsView,select});createScene();bind();renderPanel();$('loading').hidden=true;$('modelInfo').textContent='37,105 vertices · 37,000 quads';document.body.dataset.ready='true';}catch(e){console.error(e);$('loading').replaceChildren();let h=document.createElement('strong'),p=document.createElement('p'),b=panelButton('Retry',()=>location.reload());h.textContent='Cannot open GNM Studio';p.textContent=e.message;$('loading').append(h,p,b)}})();

@@ -1,0 +1,50 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync} from 'node:zlib';import {createHash} from 'node:crypto';
+import {Vector3} from '../Studio/vendor/three.module.js';
+import {MODEL_SHA,PHYSIQUE_SHA,extendModel} from '../Studio/model.js';
+import {newState,serialize,deserialize,applyPreset,vectorAt,quatAt} from '../Studio/pose.js';
+import {measureValue,setMeasurement,validatePhysique,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,tongueOffset,setTongue,buildMouthControl} from '../Studio/physique.js';
+import {gazeSignals,fitGaze,calibrateFace,buildFaceFit,observeFace} from '../Studio/performance-pose.js';
+windowInit();function windowInit(){globalThis.window=globalThis}
+await import('../Studio/vendor/gnm-body.js');
+const bytes=gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin'))));assert.equal(createHash('sha256').update(bytes).digest('hex'),MODEL_SHA);
+const raw=JSON.parse(bytes.toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,''));
+const gz=fs.readFileSync('Studio/assets/physique-v1.json.gz');assert.equal(createHash('sha256').update(gz).digest('hex'),PHYSIQUE_SHA);
+const extra=JSON.parse(gunzipSync(gz)),old=new GNMBodyDemo.GNMBodySolver(raw),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));
+import {parseOwnOBJ,parseOwnNOM,parseOwnGLB,decodeLZ4Block} from '../Studio/own-mesh.js';
+import {makeAlignment,alignmentMatrix,transformVertices,transferWeights,fitDriverWrists,bounds,bindTransforms,exportPoseVertices,OWN_K} from '../Studio/own-rig.js';
+import {ownOBJ,ownNOM} from '../Studio/own-export.js';
+import {serializeOwnProject,deserializeOwnProject} from '../Studio/own-project.js';
+const sample=gunzipSync(fs.readFileSync('Studio/assets/own-example.obj.gz')).toString();
+const mesh=parseOwnOBJ(sample,'MakeHuman HM08');
+assert.equal(mesh.positions.length/3,13380);assert.equal(mesh.faceOffsets.length-1,13378);assert(mesh.completeUV);
+const state=newState(s);s.evaluate(state.identity,state.expression,state.rotations,state.translation);
+const alignment=makeAlignment(mesh.positions,s.vOut),rest=transformVertices(mesh.positions,alignmentMatrix(alignment));
+assert(fitDriverWrists(s,state,rest).every(x=>x.matched&&x.residual<1e-4));s.evaluate(state.identity,state.expression,state.rotations,state.translation);
+const binding={...transferWeights({target:rest,reference:s.vOut,triangles:s.visibleTriangles,skinJ:s.sparseJ,skinW:s.sparseW,height:bounds(s.vOut).size[1],faces:mesh.faceIndices,offsets:mesh.faceOffsets}),...bindTransforms(s)};
+assert(binding.report.coverage>.88);assert(binding.report.p95<.11);
+for(let i=0;i<mesh.positions.length/3;i++)assert(Math.abs(binding.weights.slice(i*OWN_K,(i+1)*OWN_K).reduce((a,v)=>a+v,0)-1)<1e-6);
+const own={mesh,alignment,rest,binding,bindPose:serialize(state)};
+assert.deepEqual(exportPoseVertices(own,s),mesh.positions);
+applyPreset(s,state.rotations,'wave');s.evaluate(state.identity,state.expression,state.rotations,state.translation);
+const posed=exportPoseVertices(own,s);assert(posed.every(Number.isFinite));assert(posed.some((x,i)=>Math.abs(x-mesh.positions[i])>1));
+const obj=parseOwnOBJ(new TextDecoder().decode(ownOBJ(mesh,posed)));assert.deepEqual(obj.positions,posed);assert.deepEqual(obj.faceIndices,mesh.faceIndices);assert.deepEqual(obj.uvIndices,mesh.uvIndices);assert.deepEqual(obj.uvs,mesh.uvs);
+for(const layer of [false,true]){
+ const nom=ownNOM(mesh,posed,{layer}),loaded=parseOwnNOM(nom);assert.deepEqual(loaded.positions,posed);assert.deepEqual(loaded.faceIndices,mesh.faceIndices);assert.deepEqual(loaded.uvIndices,mesh.uvIndices);
+ assert(loaded.uvs.every((x,i)=>Math.abs(x-mesh.uvs[i])<1e-7));
+ if(layer&&process.env.POSEL_NOM_FIXTURE){fs.writeFileSync(process.env.POSEL_NOM_FIXTURE,nom);fs.writeFileSync(process.env.POSEL_NOM_FIXTURE+'.source',Buffer.from(mesh.positions.buffer))}
+}
+const project=serializeOwnProject(own,state),loaded=deserializeOwnProject(project,s);assert.equal(serializeOwnProject(loaded.own,loaded.state),project);
+s.evaluate(loaded.state.identity,loaded.state.expression,loaded.state.rotations,loaded.state.translation);assert.deepEqual(exportPoseVertices(loaded.own,s),posed);
+deserialize(state,own.bindPose);s.evaluate(state.identity,state.expression,state.rotations,state.translation);assert.deepEqual(exportPoseVertices(own,s),mesh.positions);
+assert.throws(()=>ownNOM(mesh,mesh.positions,{layer:true}),/pose change/);
+const small=parseOwnOBJ('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nf -4/-4 -3/-3 -2/-2 -1/-1\nf 1 2 3');
+assert(small.partialUV);assert.throws(()=>ownNOM(small,small.positions),/complete UV/);
+assert.throws(()=>parseOwnOBJ('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 99'),/range/);
+assert.throws(()=>parseOwnOBJ('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3 4 5'),/polygon/);
+assert.deepEqual(decodeLZ4Block(Uint8Array.from([0x32,65,66,67,3,0]),9),Uint8Array.from([65,66,67,65,66,67,65,66,67]));
+assert.throws(()=>decodeLZ4Block(Uint8Array.from([0x32,65,66,67,0,0]),9));
+const bin=Buffer.alloc(44);[0,0,0,1,0,0,0,1,0].forEach((v,i)=>bin.writeFloatLE(v,i*4));[0,1,2].forEach((v,i)=>bin.writeUInt16LE(v,36+i*2));
+const meta={asset:{version:'2.0'},buffers:[{byteLength:44}],bufferViews:[{buffer:0,byteOffset:0,byteLength:36},{buffer:0,byteOffset:36,byteLength:6}],accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3'},{bufferView:1,componentType:5123,count:3,type:'SCALAR'}],meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],nodes:[{mesh:0,translation:[2,3,4]}],scenes:[{nodes:[0]}],scene:0};
+let j=Buffer.from(JSON.stringify(meta));j=Buffer.concat([j,Buffer.alloc((4-j.length%4)%4,32)]);const glb=Buffer.alloc(28+j.length+bin.length);glb.writeUInt32LE(0x46546c67);glb.writeUInt32LE(2,4);glb.writeUInt32LE(glb.length,8);glb.writeUInt32LE(j.length,12);glb.writeUInt32LE(0x4e4f534a,16);j.copy(glb,20);glb.writeUInt32LE(bin.length,20+j.length);glb.writeUInt32LE(0x004e4942,24+j.length);bin.copy(glb,28+j.length);
+const g=parseOwnGLB(glb);assert.deepEqual([...g.positions],[2,3,4,3,3,4,2,4,4]);assert.deepEqual([...g.faceIndices],[0,1,2]);
+console.log('P5 Own mesh: actual transfer and exact source restoration, 13,380 vertices, 13,378 quads, normalized weights, geometry/UV preservation, layer/native and project round trip, OBJ/GLB cases.',binding.report);
