@@ -72,3 +72,5 @@
 ## 2026-12-25 — P7.0 offline workspace and project recovery
 - P6.1 Cris PASS 15:34 AEST, hosted verification 51731646783 successful. Preserve P1–P6.1. P7 verifies 59 release assets before committing a complete 59.1 MiB browser cache; virtual versioned asset namespace keeps the exact prepared release isolated from main, including ML and Worker. Explicit preparation, offline root fallback, corrupted reprepare refusal, old sealed release preserved.
 - Single bounded auto-recovery draft for settled canonical and moderate Own projects, exact existing File codec, transactional revision check, restore/discard and quota failure preserve earlier valid draft; no uploaded media, no cloud backup. Dense full-size File workflow remains.
+
+- P7.0 hosted run 51733872943 passed all Node, native and existing browser gates, then Chromium per-page offline emulation allowed an actual HTTP 200 from its service worker to the still-running test origin. Strengthened the offline test to stop a dedicated origin listener and verify connection refusal before cold launch; runtime unchanged.

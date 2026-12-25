@@ -3,8 +3,16 @@ local pose/image/worker/export and transactional recovery across browser tabs.""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from browser_save import save_text
-import os,tempfile,urllib.request,json,hashlib,subprocess,re
-root='http://127.0.0.1:8765/Studio/'
+import os,tempfile,urllib.request,json,hashlib,subprocess,re,threading,socket
+from functools import partial
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+# Chromium's per-page offline emulation does not reliably block network fetches
+# from service workers (observed on hosted Chromium). Use a dedicated origin
+# and shut its actual listener down before offline assertions.
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(Path(__file__).resolve().parents[1])))
+port=server.server_port
+threading.Thread(target=server.serve_forever,daemon=True).start()
+root=f'http://127.0.0.1:{port}/Studio/'
 with tempfile.TemporaryDirectory() as d:
  sample=Path(d)/'pose.jpg'
  sample.write_bytes(urllib.request.urlopen('https://storage.googleapis.com/mediapipe-assets/pose.jpg',timeout=90).read())
@@ -47,7 +55,12 @@ with tempfile.TemporaryDirectory() as d:
   page.unroute('**/Studio/assets/anatomy-groups.json')
   # Close online tab; a fresh offline navigation through normal root falls
   # back to the prepared release, without HTTP cache or an already-running app.
-  page.close();c.set_offline(True)
+  page.close();server.shutdown();server.server_close()
+  try:
+   with socket.create_connection(('127.0.0.1',port),timeout=2):pass
+  except OSError:print('Origin listener unavailable: real offline transport',flush=True)
+  else:raise AssertionError('Offline origin still reachable')
+  c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
   assert '/offline/P7.0/' in page.url,page.url
