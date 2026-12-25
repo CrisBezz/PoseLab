@@ -38,6 +38,23 @@ export function associateHands(result,body){
  }
  return found;
 }
+export function selectedHands(result,body,side='both'){
+ return associateHands(result,body).filter(hand=>side==='both'||hand.side===side);
+}
+// Timed capture must have a fresh reliable observation of the requested
+// channel(s), not merely a pose accumulated earlier in the session.
+export function canFreezeTimed(stats,channels,side='both'){
+ if(!Array.isArray(channels)||!channels.length)return false;
+ return channels.every(channel=>{
+  if(channel==='body')return stats.body>=8;
+  if(channel==='face')return stats.face===true;
+  if(channel==='hands'){
+   const sides=stats.handSides||[];
+   return side==='both'?sides.includes('left')&&sides.includes('right'):sides.includes(side);
+  }
+  return false;
+ });
+}
 export function fitHand(s,a,hand){
  const side=hand.side,world=hand.world;if(!['left','right'].includes(side)||world.length!==21||!world.every(valid))return 0;
  const p=i=>fromMP(world[i]),target=handFrame(p);if(!target)return 0;
@@ -126,19 +143,24 @@ export function fitFace(s,a,fit,neutral,observation,strength=1){
 }
 export function blendCapture(s,previous,target,alpha){
  const a=copyState(s,previous);alpha=clamp(alpha,0,1);
- for(let j=0;j<s.numControlJoints;j++)axisAngle(quatAt(previous.rotations,j).slerp(quatAt(target.rotations,j),alpha)).toArray(a.rotations,j*3);
+ for(let j=0;j<s.numControlJoints;j++){
+  const k=j*3;
+  if(previous.rotations[k]===target.rotations[k]&&previous.rotations[k+1]===target.rotations[k+1]&&previous.rotations[k+2]===target.rotations[k+2])continue;
+  if(alpha===1){a.rotations.set(target.rotations.subarray(k,k+3),k);continue}
+  axisAngle(quatAt(previous.rotations,j).slerp(quatAt(target.rotations,j),alpha)).toArray(a.rotations,k)
+ }
  for(const key of ['translation','expression'])for(let i=0;i<a[key].length;i++)a[key][i]=previous[key][i]+alpha*(target[key][i]-previous[key][i]);
  return a;
 }
 export function captureFrame(s,source,{body,hands,face},options){
- let a=copyState(s,source),stats={body:0,hands:0,face:false,expression:false};
+ let a=copyState(s,source),stats={body:0,hands:0,handSides:[],face:false,expression:false};
  if(body)try{const fitted=fitPhotoPose(s,a,photoLandmarks(body,options.aspect),{threshold:options.threshold,ground:options.ground,limitBends:true,fastFK:true});a=fitted.state;stats.body=fitted.changed.length}catch{}
- for(const hand of associateHands(hands,body)){if(fitHand(s,a,hand)>0)stats.hands++}
+ for(const hand of selectedHands(hands,body,options.handSide)){if(fitHand(s,a,hand)>0){stats.hands++;stats.handSides.push(hand.side)}}
  if(face&&options.faceFit&&options.neutral){
   const f=fitFace(s,a,options.faceFit,options.neutral,observeFace(face,options.aspect,options.faceFit.ids),options.expressionStrength);
   stats.face=f.head;stats.expression=f.expression;
  }
  if(!Object.values(a).every(v=>v.every(Number.isFinite)))throw Error('Invalid capture frame.');
  evaluate(s,source);
- return {state:blendCapture(s,source,a,options.alpha),stats};
+ return {state:blendCapture(s,source,a,options.snapWhen?.(stats)?1:options.alpha),stats};
 }

@@ -34,3 +34,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P3.1 NOM handoff
 - [ ] Export → Open in Nomad, inspect iPad app picker. If Nomad not offered, dismiss and tap Alternate share; if still absent, NOM · editable mesh and open from Downloads/Files. Both routes use exactly the same native bytes. Report which browser and which share attempt actually shows Nomad.
+
+# P3.2 hand isolation and timer
+- [ ] Capture → Hands ON → Left only (your left). Track curled left palm and operate Freeze with right; right wrist/fingers retain previous local articulation. Repeat Right only and Both. Other body movements occur only if Body enabled.
+- [ ] Capture → Body → Start camera → select 10 sec timer and Start countdown. Step back, strike a pose, hold as countdown reaches zero. A fresh confident pose freezes; camera stops with large Captured notice, no second tap. Undo restores pre-session state and Redo the captured statue.
+- [ ] Cancel countdown while active, verify camera still tracks. Re-arm; if requested landmark channels are absent, it waits up to five seconds then stays live without committing a stale pose. Cancel capture restores original. Leaving Capture while timed countdown pending cancels it.

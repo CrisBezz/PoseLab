@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {Vector3,Quaternion} from '../Studio/vendor/three.module.js';
 import {newState,vectorAt,applyPreset,serialize,addWorldRotation} from '../Studio/pose.js';
-import {copyState,fitHand,associateHands,buildFaceFit,bindingPoints,faceFeatures,calibrateFace,fitFace,solveExpression,blendCapture,captureFrame} from '../Studio/performance-pose.js';
+import {copyState,fitHand,associateHands,buildFaceFit,bindingPoints,faceFeatures,calibrateFace,fitFace,solveExpression,blendCapture,captureFrame,canFreezeTimed} from '../Studio/performance-pose.js';
 globalThis.window=globalThis;
 await import('../Studio/vendor/gnm-body.js');
 const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,''));
@@ -49,5 +49,37 @@ assert(after<before*.65,[before,after,coeff]);console.log('Neutral-relative expr
 const q=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.25),rotated={...observed,q:q.clone().multiply(neutralObs.q)};
 const head=copyState(s,base);fitFace(s,head,fit,calibrated,rotated);assert(head.rotations.slice(s.jointMap.head*3,s.jointMap.head*3+3).some(v=>Math.abs(v)>.1));assert.deepEqual(head.identity,base.identity);
 const half=blendCapture(s,base,target,.5);assert.deepEqual(half.identity,base.identity);assert(half.rotations.some(v=>Math.abs(v)>.01));
-const no=captureFrame(s,base,{}, {aspect:1,threshold:.55,ground:false,alpha:.5});assert.deepEqual(no.stats,{body:0,hands:0,face:false,expression:false});assert.equal(serialize(no.state),serialize(base));
+const no=captureFrame(s,base,{}, {aspect:1,threshold:.55,ground:false,alpha:.5});assert.deepEqual(no.stats,{body:0,hands:0,handSides:[],face:false,expression:false});assert.equal(serialize(no.state),serialize(base));
+// Side-specific capture using actual GNM hand segment positions. Give the
+// untracked wrist + fingers deliberately nontrivial rotations; they must
+// remain byte-for-byte unchanged even under quaternion smoothing.
+evalState(target);
+const handsResult={worldLandmarks:[],landmarks:[],handedness:[]};
+for(const side of ['left','right']){
+ const prefix=side+'_hand',p=[vectorAt(s.worldT,s.jointMap[prefix])];
+ for(const finger of ['thumb','index','middle','ring','pinky'])for(let j=1;j<=4;j++)p.push(vectorAt(s.worldT,s.jointMap[prefix+'_'+finger+'_'+j]));
+ const world=p.map(v=>({x:v.x,y:-v.y,z:-v.z}));handsResult.worldLandmarks.push(world);handsResult.landmarks.push(world);handsResult.handedness.push([{categoryName:side==='left'?'Left':'Right',score:1}]);
+}
+const manual=copyState(s,base);
+for(const side of ['left','right'])for(let j=s.jointMap[side+'_hand'];j<s.jointMap[side+'_hand']+21;j++){manual.rotations[j*3]=.31;manual.rotations[j*3+1]=-.16;manual.rotations[j*3+2]=.13}
+const options={aspect:1,threshold:.55,ground:false,alpha:.35};
+for(const side of ['left','right','both']){
+ const result=captureFrame(s,manual,{hands:handsResult},{...options,handSide:side});
+ assert.equal(result.stats.hands,side==='both'?2:1);assert.deepEqual(result.stats.handSides,side==='both'?['left','right']:[side]);
+ for(const hand of ['left','right']){
+  const j=s.jointMap[hand+'_hand']*3,a=result.state.rotations.slice(j,j+63),before=manual.rotations.slice(j,j+63);
+  if(side==='both'||side===hand)assert(a.some((x,k)=>Math.abs(x-before[k])>.01));else assert.deepEqual(a,before);
+ }
+ assert.deepEqual(result.state.identity,manual.identity);
+}
+const stats={body:13,hands:1,handSides:['left'],face:true,expression:true};
+assert(canFreezeTimed(stats,['body','hands'],'left'));
+assert(!canFreezeTimed(stats,['body','hands'],'right'));
+assert(!canFreezeTimed(stats,['hands'],'both'));
+assert(!canFreezeTimed({...stats,body:2},['body']));
+assert(!canFreezeTimed({...stats,face:false},['face']));
+assert(canFreezeTimed({...stats,handSides:['left','right']},['body','face','hands'],'both'));
+const timed=captureFrame(s,manual,{hands:handsResult},{...options,handSide:'left',snapWhen:stats=>canFreezeTimed(stats,['hands'],'left')});
+const direct=captureFrame(s,manual,{hands:handsResult},{...options,alpha:1,handSide:'left'});
+assert.equal(serialize(timed.state),serialize(direct.state));console.log('PASS: left/right/both hand isolation, readiness gates and timed capture uses exact fresh target');
 console.log('PASS: FK parity, articulated hand targets, face binding and expression fit, neutral calibration, head orientation, smoothing, missing frame hold');

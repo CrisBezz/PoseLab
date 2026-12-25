@@ -6,8 +6,8 @@ import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState
 import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P3.1';
 import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P3.0';
 import {createPhotoUI} from './photo-ui.js?v=P3.0';
-import {createPerformanceUI} from './performance-ui.js?v=P3.0';
-import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P3.0';
+import {createPerformanceUI} from './performance-ui.js?v=P3.2';
+import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P3.2';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
 const say=msg=>{$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4500)};
@@ -35,7 +35,7 @@ function beginCapture(){
  for(const id of ['save','open','export','fk','ik'])$(id).disabled=true;syncHistory();update();
 }
 function sampleCapture(results,options){
- if(!captureSession)return {body:0,hands:0,face:false,expression:false};
+ if(!captureSession)return {body:0,hands:0,handSides:[],face:false,expression:false};
  const result=captureFrame(solver,state,results,options);
  if(result.stats.body||result.stats.hands||result.stats.face){for(const k of Object.keys(state))state[k].set(result.state[k]);update()}
  return result.stats;

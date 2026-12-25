@@ -1,4 +1,4 @@
-# PoseLab P3.1 — Performance Studio
+# PoseLab P3.2 — Performance Studio
 
 Static iPad-first web studio; the original Swift app remains untouched. P1 was accepted on iPad 25 Dec 2026. PoseLab uses authentic Google GNM Body v4 with 37,105 canonical vertices, 37,000 quads, 64 control joints and 88 deformation joints. Interactive reduced basis is 42 identity/16 expression, not all 352/383 modes. OBJ/NOM export preserves the evaluated quad geometry and UVs, not a live rig or sculpt layer.
 
@@ -15,3 +15,5 @@ P3: Capture → choose Body, Face and/or Hands → Start camera (front/rear) or 
 P3 tests: node scripts/test-performance.mjs; with server running, python scripts/smoke-performance.py (ffmpeg required). All models bundled and lazy-loaded; scripts/hydrate-photo-assets.sh checks exact assets. The face correspondence reconstruction audit is scripts/generate-face-binding.html; see NOTICE.
 
 NOM handoff: Export prepares native bytes once. Open in Nomad sends the file to the system chooser as generic binary; if Nomad is missing, dismiss and try Alternate share (extension-based). NOM editable mesh downloads the same bytes with the native MIME. iPadOS controls which apps appear, not PoseLab.
+
+P3.2: Enable Hands and choose Both, Left only or Right only before capturing. Only the selected hand articulation is transferred; the other local wrist/finger rotations are retained. For hands-free camera capture, choose a 3/5/10/15/30-second countdown in the sticky capture controls and start it. At zero a fresh confident target frame is frozen with no smoothing lag, or the timer waits briefly for the chosen channels and refuses stale capture. Camera shuts off on success, one Undo. Cancel countdown leaves the camera running; Cancel capture restores original.

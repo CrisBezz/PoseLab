@@ -52,9 +52,31 @@ with tempfile.TemporaryDirectory() as directory:
   page.wait_for_function('document.querySelector("#captureVideo").srcObject?.getVideoTracks()[0]?.readyState==="live"')
   page.evaluate('window.testTrack=document.querySelector("#captureVideo").srcObject.getVideoTracks()[0]')
   page.locator('#cancelCapture').click();assert page.evaluate('window.testTrack.readyState==="ended"');assert save()==captured
+  # Real camera API with virtual body source. Timer can be armed, cancelled
+  # without closing the stream, then armed again. No tap at expiration.
+  page.locator('#undo').click();assert save()==initial
+  page.locator('#startCamera').click();wait_counts(r'Body [1-9][0-9]* joints')
+  page.evaluate('window.timerTrack=document.querySelector("#captureVideo").srcObject.getVideoTracks()[0]')
+  page.locator('#captureTimer').select_option('3')
+  page.locator('#freezeCapture').click();assert page.locator('#captureCountdown').is_visible()
+  assert 'Cancel countdown' in page.locator('#freezeCapture').inner_text()
+  page.locator('#freezeCapture').click();assert not page.locator('#captureCountdown').is_visible();assert page.evaluate('window.timerTrack.readyState==="live"')
+  page.locator('#freezeCapture').click();page.screenshot(path='/tmp/poselab-countdown.png')
+  page.wait_for_function('document.querySelector("#captureStatus").textContent.startsWith("Timed pose captured")',timeout=15000)
+  assert page.evaluate('window.timerTrack.readyState==="ended"');assert page.locator('#captureCountdown strong').inner_text()=='Captured!'
+  timed=save();assert timed['identity']==initial['identity'] and timed['rotations']!=initial['rotations']
+  page.locator('#undo').click();assert save()==initial
+  page.locator('#redo').click();assert save()==timed;captured=timed
   # Real hand detector, independently of full-body framing.
   choose('hands');page.locator('#captureFile').set_input_files(str(hand));wait_counts(r'[1-2] hand\(s\)')
+  detected=re.search(r'hand\(s\) \((left|right)\)',page.locator('#captureCounts').inner_text());assert detected
+  detected=detected.group(1);page.locator('#cancelCapture').click();assert save()==captured
+  opposite='right' if detected=='left' else 'left';page.locator('#captureHandSide').select_option(opposite);page.locator('#captureFile').set_input_files(str(hand));wait_counts(r'Body 0 joints · 0 hand\(s\) · no face')
+  assert page.locator('#freezeCapture').is_disabled();page.locator('#cancelCapture').click();assert save()==captured
+  page.locator('#captureHandSide').select_option(detected);page.locator('#captureFile').set_input_files(str(hand));wait_counts(r'1 hand\(s\) \('+detected+r'\)')
   page.locator('#freezeCapture').click();hands=save();assert hands['identity']==initial['identity']
+  other_start=12*3 if detected=='left' else 36*3
+  assert hands['rotations'][other_start-3:other_start+60]==captured['rotations'][other_start-3:other_start+60]
   indices=list(range(12,32))+list(range(36,56))
   assert any(abs(hands['rotations'][j*3+k]-captured['rotations'][j*3+k])>.005 for j in indices for k in range(3))
   page.locator('#undo').click();assert save()==captured
@@ -67,15 +89,22 @@ with tempfile.TemporaryDirectory() as directory:
   page.screenshot(path='/tmp/poselab-performance-face.png')
   page.locator('#freezeCapture').click();faced=save();assert faced['identity']==initial['identity'];assert any(abs(x-y)>.01 for x,y in zip(faced['rotations'][15:18],captured['rotations'][15:18]))
   assert faced['expression'][13:]==captured['expression'][13:]
+  # A live timer cannot commit an old or uncalibrated face result.
+  page.locator('#startCamera').click()
+  page.wait_for_function('!document.querySelector("#freezeCapture").disabled && document.querySelector("#captureVideo").srcObject?.active',timeout=120000)
+  page.locator('#captureTimer').select_option('3');page.locator('#freezeCapture').click()
+  page.wait_for_function('document.querySelector("#captureCountdown strong")?.textContent==="Try again"',timeout=18000)
+  assert page.evaluate('document.querySelector("#captureVideo").srcObject.active');assert page.locator('#save').is_disabled()
+  page.locator('#cancelCapture').click();assert save()==faced
   # The frozen captured mesh exports through the accepted native owner.
   with page.expect_download() as d:page.locator('#export').click();page.locator('#nom').click()
   assert Path(d.value.path()).stat().st_size>1000000;page.locator('#closeExport').click()
   page.locator('#undo').click();assert save()==captured
   # All three task engines can coexist and produce a real body result.
-  choose('body','face','hands');page.locator('#captureFile').set_input_files(str(body));wait_counts(r'Body [1-9][0-9]* joints')
+  choose('body','face','hands');page.locator('#captureHandSide').select_option('both');page.locator('#captureFile').set_input_files(str(body));wait_counts(r'Body [1-9][0-9]* joints')
   page.screenshot(path='/tmp/poselab-performance-combined.png')
   page.get_by_role('button',name='Pose',exact=True).click();assert page.locator('#save').is_enabled()
   tab();page.set_viewport_size({'width':834,'height':1194});assert page.locator('#startCamera').is_visible();assert page.locator('#chooseVideo').is_visible()
   assert not errors,errors;assert not uploads,uploads;assert not external,external
-  print('P3 browser PASS: actual local body/video, fake-device camera and track cleanup, hand/video, face/video neutral calibration and rotation, frozen history and NOM export; no upload.')
+  print('P3.2 browser PASS: actual local body/video, fake-device camera, countdown cancel and auto-freeze/track cleanup, side-filtered hand/video, face/video neutral calibration and rotation, frozen history and NOM export; no upload.')
   b.close()
