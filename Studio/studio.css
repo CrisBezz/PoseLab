@@ -77,3 +77,13 @@
 #ownWarnings{color:#dfb27d;font-size:12px}
 #ownQuality,#ownBoundQuality{font-size:12px}
 .tabs button{font-size:12px;padding-inline:4px}
+
+/* P5.1: compact export UV inspector, no viewport or geometry change. */
+#gnmUVOptions[hidden],#ownUVStatus[hidden]{display:none}
+#gnmUVOptions{margin:10px 0;border-top:1px solid var(--line);padding-top:9px}
+#gnmUVOptions label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+#uvStatus,#ownUVStatus{font-size:12px;line-height:1.4;margin:7px 0;color:var(--muted)}
+#uvInspect{border:1px solid var(--line);border-radius:8px;padding:7px;margin:7px 0}
+#uvInspect summary{cursor:pointer;min-height:30px;color:var(--accent);font-size:13px;line-height:30px}
+#uvCanvas{width:100%;height:auto;display:block;background:#171e28;border:1px solid var(--line);border-radius:7px}
+#exportDialog{max-height:calc(100dvh - 28px);overflow:auto}

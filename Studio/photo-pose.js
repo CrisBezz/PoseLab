@@ -2,7 +2,8 @@
 // MediaPipe's image/world coordinates: +X right, +Y down, smaller Z nearer.
 // GNM camera front: +X right, +Y up, +Z nearer. No shape/identity fitting.
 import * as T from './vendor/three.module.js';
-import {newState,vectorAt,addWorldRotation,solveIK} from './pose.js';
+import {HEAD_POINTS} from './head-reference.js?v=P5.1';
+import {newState,vectorAt,matrixAt,addWorldRotation,solveIK} from './pose.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const EPS=1e-6,deg=Math.PI/180;
 export const LANDMARK_NAMES=['Nose','Left eye inner','Left eye','Left eye outer','Right eye inner','Right eye','Right eye outer','Left ear','Right ear','Mouth left','Mouth right','Left shoulder','Right shoulder','Left elbow','Right elbow','Left wrist','Right wrist','Left pinky','Right pinky','Left index','Right index','Left thumb','Right thumb','Left hip','Right hip','Left knee','Right knee','Left ankle','Right ankle','Left heel','Right heel','Left toe','Right toe'];
@@ -44,6 +45,41 @@ function basis(right,up){
  if(y.length()<EPS)return null;y.normalize();
  const z=x.clone().cross(y).normalize();y=z.clone().cross(x);
  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
+}
+// A GNM head with zero pose has a world-aligned anatomical frame. The
+// head-joint-to-eye vector is ~49 degrees forward of vertical and is NOT
+// a face up-vector. Compare matching eye/mouth surface landmarks instead.
+const headFrames=new WeakMap();
+export function neutralHeadFrame(s){
+ if(headFrames.has(s))return headFrames.get(s).clone();
+ const vertex=i=>vectorAt(s.templateVertices,i);
+ const point=i=>{const {ids,w}=HEAD_POINTS[i],q=V();for(let k=0;k<3;k++)q.addScaledVector(vertex(ids[k]),w[k]);return q};
+ const left=avg(point(263),point(362)),right=avg(point(33),point(133)),mouth=avg(point(61),point(291));
+ const q=basis(left.clone().sub(right),avg(left,right).sub(mouth));
+ if(!q)throw Error('Canonical neutral face frame unavailable.');
+ headFrames.set(s,q);return q.clone();
+}
+function headWorldQuat(s,j){const e=matrixAt(s.worldR,j).elements;return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().set(e[0],e[3],e[6],0,e[1],e[4],e[7],0,e[2],e[5],e[8],0,0,0,0,1))}
+function observedHead(s,p,reliable){
+ // Eye-to-mouth is a corresponding facial direction (not nose-to-ear
+ // depth, whose anatomical offset varies and is noisy on monocular pose).
+ if(reliable(2,5,9,10)){
+  const x=p(2).sub(p(5)),up=avg(p(2),p(5)).sub(avg(p(9),p(10)));
+  const q=basis(x,up);
+  if(q&&x.length()>.025&&up.length()>.025){
+   const result=q.multiply(neutralHeadFrame(s).invert());
+   const actualUp=V(0,1,0).applyQuaternion(result);
+   // Refuse a near-horizontal/inverted inferred face frame. The ears can
+   // still provide useful yaw/roll; detailed pitch is left to face capture.
+   if(actualUp.y>.35)return {q:result,mode:'eye-mouth'};
+  }
+ }
+ if(reliable(0,7,8)){
+  const lateral=p(7).sub(p(8));
+  const q=lateral.length()>.035?basis(lateral,V(0,1,0)):null;
+  if(q)return {q,mode:'ears-upright'};
+ }
+ return null;
 }
 function boundedDirection(upper,lower,max){
  const angle=upper.angleTo(lower);
@@ -95,11 +131,11 @@ export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends
  for(const [foot,toe,heel,tip,ankle] of [['left_foot','left_toe_base',29,31,27],['right_foot','right_toe_base',30,32,28]]){
   if(reliable(heel,tip,ankle))align(foot,toe,direction(p(ankle),p(tip)));else skipped.push(foot);
  }
- // Nose/ear frame estimates head direction; preserve eyes/fingers and expression.
- if(reliable(0,7,8)){
-  const x=p(7).sub(p(8)),forward=p(0).sub(avg(p(7),p(8))),up=forward.clone().cross(x);
-  const target=basis(x,up);
-  alignFrame('head',target,()=>basis(at('left_eye').sub(at('right_eye')),avg(at('left_eye'),at('right_eye')).sub(at('head'))));
+ // Use an anatomical face frame, not the slanted head-to-eye joint
+ // vector. With occlusion use upright ear yaw/roll or retain prior pose.
+ const head=observedHead(s,p,reliable);
+ if(head){
+  const index=j('head');addWorldRotation(s,state.rotations,index,head.q.clone().multiply(headWorldQuat(s,index).invert()));evaluate();changed.add('head');
  }else skipped.push('head');
  if(!changed.size){s.evaluate(source.identity,source.expression,source.rotations,source.translation);throw Error('No reliable joints. Lower the confidence threshold or correct landmarks.')}
  let grounded=false;

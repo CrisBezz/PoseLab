@@ -1,5 +1,5 @@
 import {createVideoDetector,checkedBytes} from './performance-detector.js?v=P3.0';
-import {observeFace,selectedHands,canFreezeTimed} from './performance-pose.js?v=P4.0';
+import {observeFace,selectedHands,canFreezeTimed} from './performance-pose.js?v=P5.1';
 const BINDING_SHA='5017504c8aa4d6fdcae8ed7dc6004d6fe49401b8f639541b8e03479ee073402b';
 const bodyLinks=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,31],[24,26],[26,28],[28,32]];
 const handLinks=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[17,0]];

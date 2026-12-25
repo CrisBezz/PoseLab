@@ -6,11 +6,12 @@ import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P4.0';
 import {validatePhysique,buildMouthControl} from './physique.js?v=P4.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P4.0';
+import {buildGNMAtlas,sourceUVCharts,uvBounds,drawUVLayout} from './uv-atlas.js?v=P5.1';
 import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P5.0';
-import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P3.0';
-import {createPhotoUI} from './photo-ui.js?v=P3.0';
-import {createPerformanceUI} from './performance-ui.js?v=P4.0';
-import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P4.0';
+import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P5.1';
+import {createPhotoUI} from './photo-ui.js?v=P5.1';
+import {createPerformanceUI} from './performance-ui.js?v=P5.1';
+import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P5.1';
 import {createOwnUI} from './own-ui.js?v=P5.0';
 import {importOwnFile,parseOwnOBJ,wireIndices} from './own-mesh.js?v=P5.0';
 import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P5.0';
@@ -248,18 +249,44 @@ function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.
  let resize=()=>{let w=$('canvas').clientWidth,h=$('canvas').clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);dirty=true};new ResizeObserver(resize).observe($('canvas'));resize();update();frame('angle');function draw(){requestAnimationFrame(draw);orbit.update();if(dirty){renderer.render(scene,camera);dirty=false}}draw()}
 // Prepare a single exact NOM snapshot when the export dialog opens. A
 // subsequent tap starts the system picker immediately, with a fresh gesture.
-let preparedNOM=null,preparedName=null,nomSharing=false;
+let preparedNOM=null,preparedName=null,nomSharing=false,gnmAtlas=null;
 function nomStatus(message){$('nomShareStatus').textContent=message}
+function canonicalUV(){
+ if($('uvMode').value==='original')return topology;
+ if(!gnmAtlas)gnmAtlas=buildGNMAtlas(topology,solver.templateVertices);
+ return gnmAtlas;
+}
+function refreshUVExport(){
+ $('gnmUVOptions').hidden=!!ownCharacter;$('ownUVStatus').hidden=!ownCharacter;
+ if(ownCharacter){
+  const m=ownCharacter.mesh,b=uvBounds(m.uvs);
+  $('ownUVStatus').textContent=m.partialUV?'Imported partial UVs preserved in OBJ only. NOM needs complete UVs or none.':m.completeUV?(b?.tiled?'Imported UVs extend outside the 0–1 tile. Preserved unchanged; Nomad may not support tiled textures.':'Imported indexed UV mapping preserved unchanged. UV overlap is not automatically removed.'):'No imported UVs. Geometry-only export.';
+  return;
+ }
+ try{
+  const t=canonicalUV(),original=t===topology;
+  $('uvStatus').textContent=original?'Original GNM mapping has stacked islands in a single tile. Use only for existing GNM maps.':'52 original GNM UV islands packed into one tile, balanced for neutral surface area. Original seams and tiny internal folds retained. Existing GNM textures need repacking.';
+  $('uvGuide').disabled=false;
+  if($('uvInspect').open)drawUVLayout($('uvCanvas'),t,gnmAtlas?.ids||sourceUVCharts(topology).ids);
+ }catch(e){$('uvStatus').textContent=e.message;$('uvGuide').disabled=true}
+}
+function saveUVGuide(){
+ if(ownCharacter)return;
+ try{const t=canonicalUV(),c=document.createElement('canvas');c.width=c.height=2048;drawUVLayout(c,t,gnmAtlas?.ids||sourceUVCharts(topology).ids,{transparent:true});
+  const fileName='PoseLab-GNM-'+(t===topology?'source':'atlas')+'-UV.png';
+  c.toBlob(blob=>{if(!blob){say('Could not create UV guide');return}download(blob,fileName,'image/png')},'image/png')
+ }catch(e){say(e.message)}
+}
 function prepareExportNOM(){
  preparedNOM=null;nomStatus('');$('alternateShare').hidden=true;
  try{
   if(ownCharacter){const layer=$('nomLayer').checked;preparedName=ownName(ownCharacter.mesh,layer?'-POSE.nom':'.nom');preparedNOM=ownNOM(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver),{layer})}
-  else{preparedName='PoseLab-GNM.nom';preparedNOM=nomBytes(solver.vOut,topology)}
+  else{preparedName='PoseLab-GNM.nom';preparedNOM=nomBytes(solver.vOut,canonicalUV())}
  }catch(e){nomStatus(e.message)}
  for(const id of ['nom','share','alternateShare'])$(id).disabled=!preparedNOM;
 }
 function openExportDialog(){
- $('nomLayerRow').hidden=!ownCharacter?.binding;$('nomLayer').checked=false;prepareExportNOM();$('exportDialog').showModal();
+ $('nomLayerRow').hidden=!ownCharacter?.binding;$('nomLayer').checked=false;$('uvMode').value='atlas';$('uvInspect').open=false;refreshUVExport();prepareExportNOM();$('exportDialog').showModal();
 }
 function savePreparedNOM(){
  if(!preparedNOM)return;downloadNomad(preparedNOM,preparedName);
@@ -268,7 +295,7 @@ function savePreparedNOM(){
 }
 async function sharePreparedNOM(alternate=false){
  if(!preparedNOM||nomSharing)return;
- nomSharing=true;for(const id of ['share','alternateShare','nom','closeExport','nomLayer'])$(id).disabled=true;
+ nomSharing=true;for(const id of ['share','alternateShare','nom','closeExport','nomLayer','uvMode'])$(id).disabled=true;
  try{
   const result=await openNomad(preparedNOM,{alternate,name:preparedName});
   $('alternateShare').hidden=result.status==='downloaded';
@@ -277,7 +304,7 @@ async function sharePreparedNOM(alternate=false){
   if(result.status==='retry')nomStatus('The browser could not share this file. Try Alternate share or save the NOM.');
   if(result.status==='downloaded')nomStatus('Direct file sharing unavailable. The NOM download was requested; open it in Downloads / Files.');
  }catch(e){nomStatus(e.message)}
- finally{nomSharing=false;$('nomLayer').disabled=false;for(const id of ['share','alternateShare','nom','closeExport'])$(id).disabled=!preparedNOM&&id!=='closeExport'}
+ finally{nomSharing=false;$('nomLayer').disabled=false;$('uvMode').disabled=false;for(const id of ['share','alternateShare','nom','closeExport'])$(id).disabled=!preparedNOM&&id!=='closeExport'}
 }
-function bind(){button('frame',()=>frame('angle'));button('front',()=>frame('front'));button('side',()=>frame('side'));button('headView',frameHead);button('anatomyView',()=>{detailColors(!detailColored);refreshPanel()});button('grid',()=>{grid.visible=!grid.visible;press('grid',grid.visible);dirty=true});button('wire',()=>{press('wire',$('wire').getAttribute('aria-pressed')!=='true');updateGuide();dirty=true});button('bones',()=>{rig.visible=!rig.visible;press('bones',rig.visible);syncGizmo();dirty=true});for(let m of ['orbit','fk','ik'])button(m,()=>setMode(m));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(!ownBusy)goTab(b.dataset.tab)});button('undo',()=>{if(history.length){redo.push(snapshot());restore(history.pop());syncHistory()}});button('redo',()=>{if(redo.length){history.push(snapshot());restore(redo.pop());syncHistory()}});button('save',saveProject);button('open',()=>$('projectFile').click());$('projectFile').onchange=async e=>{try{if(e.target.files[0])await openProjectFile(e.target.files[0])}catch(e){update();say(e.message)}finally{e.target.value=''}};button('export',openExportDialog);button('closeExport',()=>$('exportDialog').close());$('exportDialog').addEventListener('cancel',e=>{if(nomSharing)e.preventDefault()});$('exportDialog').addEventListener('close',()=>{if(!$('exportDialog').open){preparedNOM=null;nomStatus('')}});button('obj',()=>{try{if(ownCharacter)download(ownOBJ(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver)),ownName(ownCharacter.mesh,'.obj'),'text/plain');else download(objBytes(solver.vOut,topology),'PoseLab-GNM.obj','text/plain');say('OBJ exported')}catch(e){say(e.message)}});$('nomLayer').onchange=prepareExportNOM;button('nom',savePreparedNOM);button('share',()=>sharePreparedNOM());button('alternateShare',()=>sharePreparedNOM(true));syncHistory()}
+function bind(){button('frame',()=>frame('angle'));button('front',()=>frame('front'));button('side',()=>frame('side'));button('headView',frameHead);button('anatomyView',()=>{detailColors(!detailColored);refreshPanel()});button('grid',()=>{grid.visible=!grid.visible;press('grid',grid.visible);dirty=true});button('wire',()=>{press('wire',$('wire').getAttribute('aria-pressed')!=='true');updateGuide();dirty=true});button('bones',()=>{rig.visible=!rig.visible;press('bones',rig.visible);syncGizmo();dirty=true});for(let m of ['orbit','fk','ik'])button(m,()=>setMode(m));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(!ownBusy)goTab(b.dataset.tab)});button('undo',()=>{if(history.length){redo.push(snapshot());restore(history.pop());syncHistory()}});button('redo',()=>{if(redo.length){history.push(snapshot());restore(redo.pop());syncHistory()}});button('save',saveProject);button('open',()=>$('projectFile').click());$('projectFile').onchange=async e=>{try{if(e.target.files[0])await openProjectFile(e.target.files[0])}catch(e){update();say(e.message)}finally{e.target.value=''}};button('export',openExportDialog);button('closeExport',()=>$('exportDialog').close());$('exportDialog').addEventListener('cancel',e=>{if(nomSharing)e.preventDefault()});$('exportDialog').addEventListener('close',()=>{if(!$('exportDialog').open){preparedNOM=null;nomStatus('')}});button('obj',()=>{try{if(ownCharacter)download(ownOBJ(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver)),ownName(ownCharacter.mesh,'.obj'),'text/plain');else download(objBytes(solver.vOut,canonicalUV()),'PoseLab-GNM.obj','text/plain');say('OBJ exported')}catch(e){say(e.message)}});$('nomLayer').onchange=prepareExportNOM;$('uvMode').onchange=()=>{refreshUVExport();prepareExportNOM()};$('uvInspect').ontoggle=()=>{if($('uvInspect').open)refreshUVExport()};button('uvGuide',saveUVGuide);button('nom',savePreparedNOM);button('share',()=>sharePreparedNOM());button('alternateShare',()=>sharePreparedNOM(true));syncHistory()}
 (async()=>{try{let [raw,t,extra,mouthBytes,anatomyBytes]=await Promise.all([verifiedModel(),loadTopology(),verifiedPhysique(),checkedBytes(new URL('./assets/mouth-support.json',import.meta.url),'f847fbf81f1b21c5bbe911c63b384ce66d1954cdd501b5dd17a138487b9d3cbd'),checkedBytes(new URL('./assets/anatomy-groups.json',import.meta.url),'28e5a652f278005ff60fb5e8ab4fb765bce701c58bcb6fd7d104c927fd0f3d17')]);anatomyGroups=JSON.parse(new TextDecoder().decode(anatomyBytes));topology=t;solver=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));solver.raw.physique.mouth=buildMouthControl(solver,JSON.parse(new TextDecoder().decode(mouthBytes)));state=newState(solver);photoUI=createPhotoUI({fit:matchPhoto,say});performanceUI=createPerformanceUI({begin:beginCapture,sample:sampleCapture,finish:finishCapture,prepareFace:b=>buildFaceFit(solver,state,b),neutralFace:o=>calibrateFace(solver,state,o),say});ownUI=createOwnUI({get:()=>ownCharacter,busy:()=>ownBusy,joints:()=>solver.jointNames,selected:()=>selected,importFile:f=>loadOwn(()=>importOwnFile(f)),example:exampleOwn,guide:v=>{if(ownCharacter){ownCharacter.guide=v;updateGuide();update()}},align:alignOwn,pose:setGuidePose,wrists:estimateWrists,bind:bindOwn,accept:acceptBinding,cancel:cancelOwnWork,restoreBind,unbind:unbindOwn,returnToGNM,weightView:setWeightsView,select});createScene();bind();renderPanel();$('loading').hidden=true;$('modelInfo').textContent='37,105 vertices · 37,000 quads';document.body.dataset.ready='true';}catch(e){console.error(e);$('loading').replaceChildren();let h=document.createElement('strong'),p=document.createElement('p'),b=panelButton('Retry',()=>location.reload());h.textContent='Cannot open GNM Studio';p.textContent=e.message;$('loading').append(h,p,b)}})();

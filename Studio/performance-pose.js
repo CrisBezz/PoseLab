@@ -2,7 +2,7 @@
 // all character transforms use the same GNM FK/skin and pose owner as P1/P2.
 import * as T from './vendor/three.module.js';
 import {newState,vectorAt,matrixAt,quatAt,axisAngle,addWorldRotation} from './pose.js';
-import {photoLandmarks,fitPhotoPose} from './photo-pose.js?v=P3.0';
+import {photoLandmarks,fitPhotoPose} from './photo-pose.js?v=P5.1';
 const clamp=T.MathUtils.clamp,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const FACE_DIMS=13;
 export const copyState=(s,source)=>{const a=newState(s);for(const k of Object.keys(a))a[k].set(source[k]);return a};
