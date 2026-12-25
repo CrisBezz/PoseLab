@@ -28,3 +28,6 @@ The included Google LICENSE also preserves Salvador Medina’s 2022 MIT tongue-m
 
 ## P5.1
 Original GNM canonical UVs are repacked by PoseLab's independent rectangle packing implementation; no new third-party unwrap kernel. Six head reference anchors in head-reference.js are exactly copied from PoseLab's existing audited GNM FaceLandmarker binding, not from a user image.
+
+## P6 branding
+PoseLab two-person P mark generated for and selected by Cris Beswick (25 Dec 2026). 192/512 PNG icons are size-derived directly from his approved artwork; no unrelated brand assets copied.

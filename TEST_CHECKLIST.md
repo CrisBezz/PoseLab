@@ -75,3 +75,11 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P5.4 device acceptance — grey rotate ring
 - [ ] Pose → select elbow or wrist → Rotate. Drag the grey outer circle: rotation happens parallel to the viewport plane. Repeat after Front, Side and one-finger oblique orbit. Grey ring remains camera-facing.
 - [ ] RGB rings retain their bone-aligned rotation; small amber centre is intentional free rotation, distinct from outer circle. Symmetry on: grey rotation mirrors the paired joint; one Undo/Redo restores it. P5.3 two/three-finger history taps and IK remain intact.
+
+# P6 device acceptance — Pose Library and Blend Studio
+- P5.4 cumulative user PASS 25 Dec 15:07 AEST.
+- [ ] Pose → My poses; name/save Wave, select another physique/pose, apply saved Wave. Shape/expression remain unchanged. Preview Blend saved pose, drag 0/50/100, Cancel exact prior state; Apply one Undo/Redo. Save/Export unavailable during live preview. Unpin ankles first for full pose. Export .posepreset, re-import after different session, pose library persists locally.
+- [ ] Hand poses → Left only → Fist/Point; opposite hand and wrist stay unchanged, then Both → Open; test with bound Own character. Hand gestures approximate, not physics contact.
+- [ ] Export → Editable POSE sculpt layer on GNM after changing pose, import NOM in Nomad and slide factor 0 / 50 / 100; 0 same physique/expression neutral and 100 latest pose. Baked remains default. Original UV default/optional atlas retained. Bound own POSE still source to posed.
+- [ ] IK mode: eligible wrists/ankles light purple; select one to turn amber or pin foot green; mirror/pin guard preserved. Logo header shows approved two-person P; browser or Home Screen icon matches.
+- [ ] Own → Import mesh: choose original .nom in iPad Files (previously unselectable). Inspect real mesh, UVs and topology and bind if desired. Unsupported file refused with message; OBJ/GLB still selectable. Physical Files selection not proven by Chromium file-input automation.

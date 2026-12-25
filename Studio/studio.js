@@ -7,30 +7,32 @@ import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P4.0';
 import {validatePhysique,buildMouthControl} from './physique.js?v=P4.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P4.0';
+import {makePose,blendPose,applyHandPreset} from './pose-library.js?v=P6.0';
+import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P6.0';
 import {pairedJoint,mirrorJointRotation,mirroredIK,mirroredLegEditBlocked} from './pose-symmetry.js?v=P5.2';
 import {buildGNMAtlas,sourceUVCharts,uvBounds,drawUVLayout} from './uv-atlas.js?v=P5.1';
-import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P5.0';
+import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P6.0';
 import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P5.1';
 import {createPhotoUI} from './photo-ui.js?v=P5.1';
 import {createPerformanceUI} from './performance-ui.js?v=P5.1';
 import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P5.1';
-import {createOwnUI} from './own-ui.js?v=P5.0';
+import {createOwnUI} from './own-ui.js?v=P6.0';
 import {importOwnFile,parseOwnOBJ,wireIndices} from './own-mesh.js?v=P5.0';
 import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P5.0';
 import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P5.0';
 import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P5.0';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
-let panelRefresh=[],anatomyGroups=null,detailColored=false,poseSymmetry=false;
+let panelRefresh=[],anatomyGroups=null,detailColored=false,poseSymmetry=false,poseBlendSession=null;
 let ownCharacter=null,ownRender=null,ownWire=null,ownUI=null,ownBusy=false,ownWorker=null,ownRevision=0;
 const say=msg=>{$('notice').textContent=msg;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').textContent='',4500)};
 const press=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
 const snapshot=()=>serialize(state);
 function record(before){if(before===snapshot())return;history.push(before);if(history.length>60)history.shift();redo=[];syncHistory()}
-function syncHistory(){$('undo').disabled=ownBusy||!!captureSession||!history.length;$('redo').disabled=ownBusy||!!captureSession||!redo.length}
-function historyStep(action,{gesture=false}={}){if(ownBusy||captureSession||dragging||sliderStart!==null)return false;if(action==='undo'&&history.length){redo.push(snapshot());restore(history.pop())}else if(action==='redo'&&redo.length){history.push(snapshot());restore(redo.pop())}else return false;syncHistory();if(gesture)say(action==='undo'?'Undo · two-finger tap':'Redo · three-finger tap');return true}
+function syncHistory(){$('undo').disabled=ownBusy||!!captureSession||!!poseBlendSession||!history.length;$('redo').disabled=ownBusy||!!captureSession||!!poseBlendSession||!redo.length}
+function historyStep(action,{gesture=false}={}){if(ownBusy||captureSession||poseBlendSession||dragging||sliderStart!==null)return false;if(action==='undo'&&history.length){redo.push(snapshot());restore(history.pop())}else if(action==='redo'&&redo.length){history.push(snapshot());restore(redo.pop())}else return false;syncHistory();if(gesture)say(action==='undo'?'Undo · two-finger tap':'Redo · three-finger tap');return true}
 function clearPins(){pins={left_foot:null,right_foot:null}}
-function activeMirror(j){return poseSymmetry&&!captureSession&&pairedJoint(solver,j)>=0}
+function activeMirror(j){return poseSymmetry&&!captureSession&&!poseBlendSession&&pairedJoint(solver,j)>=0}
 function blockedMirror(j){return activeMirror(j)&&mirroredLegEditBlocked(solver,j,pins)}
 function mirrorNotice(){say('Unpin both ankles before mirrored leg edits. Foot locks remain protected.')}
 function selectionText(){
@@ -38,7 +40,7 @@ function selectionText(){
  $('selection').textContent=activeMirror(selected)?label+' ↔ '+solver.jointNames[pairedJoint(solver,selected)].replaceAll('_',' '):label;
 }
 function toggleSymmetry(){
- if(ownBusy||captureSession||dragging)return;
+ if(ownBusy||captureSession||poseBlendSession||dragging)return;
  poseSymmetry=!poseSymmetry;press('symmetry',poseSymmetry);selectionText();update();renderPanel();
  if(blockedMirror(selected))mirrorNotice();
 }
@@ -58,12 +60,51 @@ function safeShape(before){
  deserialize(state,before);say('Proportion limit: the last valid shape was kept.');return false;
 }
 function transaction(fn,{resetPins=false}={}){
- if(captureSession||ownBusy)return false;const before=snapshot(),oldIdentity=state.identity.slice();fn();
+ if(captureSession||ownBusy||poseBlendSession)return false;const before=snapshot(),oldIdentity=state.identity.slice();fn();
  const changed=state.identity.some((v,i)=>v!==oldIdentity[i]);
  if(changed&&ownCharacter?.binding){deserialize(state,before);say('Unbind your character before changing driver proportions.');update();renderPanel();return false}
  if(changed&&!safeShape(before)){update();renderPanel();return false}
  if(resetPins)clearPins();else if(!constrainPins(before)){update();renderPanel();return false}
  record(before);if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;update();renderPanel();return true;
+}
+function poseAvailable(){
+ if(poseBlendSession||captureSession||ownBusy||dragging||sliderStart!==null)return false;
+ if(ownCharacter&&!ownCharacter.binding){say('Bind your character first to reuse a pose.');return false}
+ return true;
+}
+function posePinsPermit(){
+ if(Object.values(pins).some(Boolean)){say('Unpin the ankles before applying or blending a full pose.');return false}
+ return true;
+}
+function applyLibraryPose(p){
+ if(!poseAvailable()||!posePinsPermit())return;
+ transaction(()=>{state.rotations.set(p.rotations);state.translation.set(p.translation)});
+}
+function applyLibraryHand(side,key){
+ if(!poseAvailable())return;
+ transaction(()=>applyHandPreset(solver,state,side,key));
+}
+function setBlendLock(on){
+ for(const id of ['save','open','export','fk','ik','symmetry'])$(id).disabled=on;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.disabled=on);
+ syncHistory();
+}
+function beginPoseBlend(p){
+ if(!poseAvailable()||!posePinsPermit())return;
+ const target=makePose(p.name,p);
+ poseBlendSession={before:snapshot(),from:makePose('Starting pose',state),target,mode,strength:1};
+ mode='orbit';for(const m of ['orbit','fk','ik'])press(m,m===mode);
+ setBlendLock(true);setPoseBlendStrength(1);selectionText();renderPanel();
+}
+function setPoseBlendStrength(strength){
+ const b=poseBlendSession;if(!b)return;b.strength=strength;blendPose(state,b.from,b.target,strength);update();
+}
+function finishPoseBlend(keep){
+ const b=poseBlendSession;if(!b)return;poseBlendSession=null;
+ if(keep){record(b.before);if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;}
+ else deserialize(state,b.before);
+ mode=b.mode;for(const m of ['orbit','fk','ik'])press(m,m===mode);
+ setBlendLock(false);selectionText();update();renderPanel();say(keep?'Pose blend applied.':'Pose blend cancelled.');
 }
 function matchPhoto(data,options){
  const result=fitPhotoPose(solver,state,data,options),before=snapshot();
@@ -89,10 +130,10 @@ function finishCapture(keep){
 }
 function restore(text){deserialize(state,text);clearPins();update();renderPanel()}
 function update(){solver.evaluate(state.identity,state.expression,state.rotations,state.translation);mesh.geometry.attributes.position.needsUpdate=true;solver.computeNormals();mesh.geometry.attributes.normal.needsUpdate=true;mesh.geometry.computeBoundingSphere();wire.geometry.attributes.position.needsUpdate=true;wire.geometry.computeBoundingSphere();updateOwnRender();
- let a=segments.geometry.attributes.position;for(let j=1;j<solver.numControlJoints;j++){a.setXYZ((j-1)*2,...vectorAt(solver.worldT,solver.jointParents[j]).toArray());a.setXYZ((j-1)*2+1,...vectorAt(solver.worldT,j).toArray())}a.needsUpdate=true;segments.geometry.computeBoundingSphere();dots.forEach((d,j)=>{d.position.copy(vectorAt(solver.worldT,j));const mirrored=activeMirror(selected)&&j===pairedJoint(solver,selected);d.material.color.set(pins[solver.jointNames[j]]?0x64eea0:j===selected?0xffc473:mirrored?0xe6a5ed:0x81bcca);d.scale.setScalar(j===selected?1.5:mirrored?1.3:1)});if(!dragging)syncGizmo();dirty=true}
-function syncGizmo(){if(!gizmo)return;skipTransform=true;gizmo.detach();if(!ownBusy&&selected>=0&&mode!=='orbit'&&rig.visible&&!blockedMirror(selected)&&(mode!=='ik'||(chainFor(solver,selected)&&!pins[solver.jointNames[selected]]))){proxy.position.copy(vectorAt(solver.worldT,selected));proxy.quaternion.copy(mode==='fk'?getFrame(solver,selected).multiply(quatAt(state.rotations,selected)):new T.Quaternion());gizmo.setMode(mode==='fk'?'rotate':'translate');gizmo.setSpace(mode==='fk'?'local':'world');gizmo.attach(proxy)}skipTransform=false}
-function select(j){if(captureSession||ownBusy)return;selected=j;selectionText();if(blockedMirror(j))mirrorNotice();else if(mode==='ik'&&j>=0&&!chainFor(solver,j))say('IK is available on wrists and ankles');else if(mode==='ik'&&j>=0&&pins[solver.jointNames[j]])say('Unpin this ankle before moving its IK target.');update();renderPanel()}
-function setMode(m){if(ownBusy||captureSession&&m!=='orbit')return;mode=m;for(let k of ['orbit','fk','ik'])press(k,k===m);if(m!=='orbit'&&!rig.visible){rig.visible=true;press('bones',true)}syncGizmo();dirty=true;renderPanel()}
+ let a=segments.geometry.attributes.position;for(let j=1;j<solver.numControlJoints;j++){a.setXYZ((j-1)*2,...vectorAt(solver.worldT,solver.jointParents[j]).toArray());a.setXYZ((j-1)*2+1,...vectorAt(solver.worldT,j).toArray())}a.needsUpdate=true;segments.geometry.computeBoundingSphere();dots.forEach((d,j)=>{d.position.copy(vectorAt(solver.worldT,j));const mirrored=activeMirror(selected)&&j===pairedJoint(solver,selected);const ikReady=mode==='ik'&&!captureSession&&!poseBlendSession&&!!chainFor(solver,j)&&!pins[solver.jointNames[j]]&&!blockedMirror(j);d.material.color.set(pins[solver.jointNames[j]]?0x64eea0:j===selected?0xffc473:mirrored?0xe6a5ed:ikReady?0xa99bff:0x81bcca);d.scale.setScalar(j===selected?1.5:mirrored?1.3:ikReady?1.22:1)});if(!dragging)syncGizmo();dirty=true}
+function syncGizmo(){if(!gizmo)return;skipTransform=true;gizmo.detach();if(!ownBusy&&!poseBlendSession&&selected>=0&&mode!=='orbit'&&rig.visible&&!blockedMirror(selected)&&(mode!=='ik'||(chainFor(solver,selected)&&!pins[solver.jointNames[selected]]))){proxy.position.copy(vectorAt(solver.worldT,selected));proxy.quaternion.copy(mode==='fk'?getFrame(solver,selected).multiply(quatAt(state.rotations,selected)):new T.Quaternion());gizmo.setMode(mode==='fk'?'rotate':'translate');gizmo.setSpace(mode==='fk'?'local':'world');gizmo.attach(proxy)}skipTransform=false}
+function select(j){if(captureSession||ownBusy||poseBlendSession)return;selected=j;selectionText();if(blockedMirror(j))mirrorNotice();else if(mode==='ik'&&j>=0&&!chainFor(solver,j))say('IK is available on wrists and ankles');else if(mode==='ik'&&j>=0&&pins[solver.jointNames[j]])say('Unpin this ankle before moving its IK target.');update();renderPanel()}
+function setMode(m){if(ownBusy||poseBlendSession||captureSession&&m!=='orbit')return;mode=m;for(let k of ['orbit','fk','ik'])press(k,k===m);if(m!=='orbit'&&!rig.visible){rig.visible=true;press('bones',true)}update();renderPanel()}
 function frame(view='front'){let box=new T.Box3().setFromBufferAttribute((ownRender||mesh).geometry.attributes.position),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),dist=Math.max(size.y,size.x/(camera.aspect||1),.4)*.62/Math.tan(T.MathUtils.degToRad(camera.fov/2));orbit.target.copy(center);camera.position.copy(center).add(view==='side'?new T.Vector3(dist,0,0):new T.Vector3(view==='front'?0:dist*.18,0,dist));orbit.update();dirty=true}
 function panelButton(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
 function heading(p,t){let h=document.createElement('h3');h.textContent=t;p.append(h)}
@@ -127,11 +168,11 @@ function footControls(p){
  }
  p.append(g);let tip=document.createElement('p');tip.textContent='Pin either ankle, then move the pelvis/root or change pose. Out-of-reach edits hold the last valid pose. Pins are session-only; presets, photo matching, Undo/Redo and Open clear them.';p.append(tip);
 }
-function renderPanel(){let p=$('panel');if(tab==='capture'&&p.firstChild===performanceUI?.element)return;if(tab==='own'&&p.firstChild===ownUI?.element){ownUI.refresh();return}p.replaceChildren();panelRefresh=[];if(tab==='own'){p.append(ownUI.element);ownUI.refresh();return}if(ownCharacter?.binding&&(tab==='shape'||tab==='detail')){heading(p,'Your character is bound');const msg=document.createElement('p');msg.textContent=tab==='shape'?'Driver proportions are fixed to the bind rig. Return to Own → Unbind / refit to adjust them.':'Your imported mesh follows head, eye and body bones. GNM soft-tissue expression morphs do not transfer to an unrelated mesh.';p.append(msg);return}if(tab==='photo'){p.append(photoUI.element);footControls(p);return}if(tab==='capture'){if(ownCharacter&&!ownCharacter.binding){heading(p,'Bind your mesh first');let msg=document.createElement('p');msg.textContent='Go to Own and Auto bind rig before using performance capture on your mesh.';p.append(msg);return}p.append(performanceUI.element);return}if(tab==='pose'){heading(p,'Pose presets');let g=document.createElement('div');g.className='preset';for(let [key,label] of [['apose','A Pose'],['tpose','T Pose'],['wave','Wave'],['stride','Stride']])g.append(panelButton(label,()=>transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true})));p.append(g);heading(p,'Joint control');if(poseSymmetry){let hint=document.createElement('p');hint.className='symmetry-hint';hint.textContent='Symmetry ON · manual left/right FK and wrist/ankle IK. Centre joints, presets, Photo and Capture stay independent.';p.append(hint)}let sel=document.createElement('select');sel.setAttribute('aria-label','Select joint');sel.append(new Option('Select joint','-1'));solver.jointNames.forEach((n,i)=>sel.append(new Option(n.replaceAll('_',' '),i)));sel.value=selected;sel.onchange=()=>select(+sel.value);p.append(sel);if(selected>=0){for(let i=0;i<3;i++)slider(p,['Bone X','Bone Y','Bone Z (twist)'][i],state.rotations,selected*3+i,-180,180,1,true);let b=panelButton('Reset joint',()=>resetPoseJoint(selected));b.className='wide';p.append(b);if(chainFor(solver,selected)){let b=panelButton('Move IK target',()=>setMode('ik'));b.className='wide';p.append(b)}}else{let t=document.createElement('p');t.textContent='Tap a rig joint, then Rotate for the FK rings. Select a wrist or ankle and choose IK to drag its target.';p.append(t)}heading(p,'Root translation (m)');['X','Y','Z'].forEach((n,i)=>slider(p,n,state.translation,i,-1.5,1.5,.01));let reset=panelButton('Reset pose',()=>transaction(()=>{state.rotations.fill(0);state.translation.fill(0)},{resetPins:true}));reset.className='wide';p.append(reset);footControls(p)}else if(tab==='shape'){buildShapePanel(p,{solver,state,transaction,slider,adjust,refresh,say})}
+function renderPanel(){let p=$('panel');if(tab==='capture'&&p.firstChild===performanceUI?.element)return;if(tab==='own'&&p.firstChild===ownUI?.element){ownUI.refresh();return}p.replaceChildren();panelRefresh=[];if(poseBlendSession){buildPoseBlendPanel(p,poseBlendSession,{strength:setPoseBlendStrength,finish:finishPoseBlend});return}if(tab==='own'){p.append(ownUI.element);ownUI.refresh();return}if(ownCharacter?.binding&&(tab==='shape'||tab==='detail')){heading(p,'Your character is bound');const msg=document.createElement('p');msg.textContent=tab==='shape'?'Driver proportions are fixed to the bind rig. Return to Own → Unbind / refit to adjust them.':'Your imported mesh follows head, eye and body bones. GNM soft-tissue expression morphs do not transfer to an unrelated mesh.';p.append(msg);return}if(tab==='photo'){p.append(photoUI.element);footControls(p);return}if(tab==='capture'){if(ownCharacter&&!ownCharacter.binding){heading(p,'Bind your mesh first');let msg=document.createElement('p');msg.textContent='Go to Own and Auto bind rig before using performance capture on your mesh.';p.append(msg);return}p.append(performanceUI.element);return}if(tab==='pose'){heading(p,'Pose presets');let g=document.createElement('div');g.className='preset';for(let [key,label] of [['apose','A Pose'],['tpose','T Pose'],['wave','Wave'],['stride','Stride']])g.append(panelButton(label,()=>transaction(()=>{applyPreset(solver,state.rotations,key);state.translation.fill(0)},{resetPins:true})));p.append(g);buildPoseLibrary(p,{state,apply:applyLibraryPose,preview:beginPoseBlend,hand:applyLibraryHand,say});heading(p,'Joint control');if(mode==='ik'){let key=document.createElement('p');key.className='ik-key';key.textContent='Purple · draggable wrists and ankles';p.append(key)}if(poseSymmetry){let hint=document.createElement('p');hint.className='symmetry-hint';hint.textContent='Symmetry ON · manual left/right FK and wrist/ankle IK. Centre joints, presets, Photo and Capture stay independent.';p.append(hint)}let sel=document.createElement('select');sel.setAttribute('aria-label','Select joint');sel.append(new Option('Select joint','-1'));solver.jointNames.forEach((n,i)=>sel.append(new Option(n.replaceAll('_',' '),i)));sel.value=selected;sel.onchange=()=>select(+sel.value);p.append(sel);if(selected>=0){for(let i=0;i<3;i++)slider(p,['Bone X','Bone Y','Bone Z (twist)'][i],state.rotations,selected*3+i,-180,180,1,true);let b=panelButton('Reset joint',()=>resetPoseJoint(selected));b.className='wide';p.append(b);if(chainFor(solver,selected)){let b=panelButton('Move IK target',()=>setMode('ik'));b.className='wide';p.append(b)}}else{let t=document.createElement('p');t.textContent='Tap a rig joint, then Rotate for the FK rings. Select a wrist or ankle and choose IK to drag its target.';p.append(t)}heading(p,'Root translation (m)');['X','Y','Z'].forEach((n,i)=>slider(p,n,state.translation,i,-1.5,1.5,.01));let reset=panelButton('Reset pose',()=>transaction(()=>{state.rotations.fill(0);state.translation.fill(0)},{resetPins:true}));reset.className='wide';p.append(reset);footControls(p)}else if(tab==='shape'){buildShapePanel(p,{solver,state,transaction,slider,adjust,refresh,say})}
  else{buildDetailPanel(p,{solver,state,transaction,slider,adjust,refresh,frame:frameHead,detailColors,isDetailColored:()=>detailColored})}}
 
 function ownStatus(message){ownUI?.status(message);say(message)}
-function goTab(next){if(tab==='capture'&&next!=='capture')performanceUI.stop(true);tab=next;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===next)));renderPanel()}
+function goTab(next){if(poseBlendSession)return;if(tab==='capture'&&next!=='capture')performanceUI.stop(true);tab=next;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===next)));renderPanel()}
 function updateGuide(){
  if(!mesh)return;const active=!!ownCharacter;
  mesh.visible=!active||ownCharacter.guide;mesh.material.transparent=active;mesh.material.opacity=active?.25:1;mesh.material.depthWrite=!active;mesh.material.depthTest=!active;mesh.material.vertexColors=!active&&detailColored;mesh.material.color.set(active?0xe7ac6b:detailColored?0xffffff:0xb6b0a7);mesh.renderOrder=active?2:0;mesh.material.needsUpdate=true;
@@ -237,12 +278,13 @@ async function exampleOwn(){
  return parseOwnOBJ(text,'MakeHuman HM08');});
 }
 function saveProject(){
+ if(poseBlendSession)return;
  if(ownCharacter){download(serializeOwnProject(ownCharacter,state),ownName(ownCharacter.mesh,'.poselab'),'application/json');say('Own-character project saved.')}
  else download(snapshot(),'PoseLab-character.poselab','application/json');
 }
 async function openProjectFile(file){
  if(!file)return;if(file.size>128*1024*1024)throw Error('Project exceeds size limit.');
- const text=await file.text(),kind=JSON.parse(text).format;performanceUI.stop(false);
+ const text=await file.text(),kind=JSON.parse(text).format;if(poseBlendSession)throw Error('Finish the pose blend first.');performanceUI.stop(false);
  if(kind==='PoseLab own'){
   const loaded=deserializeOwnProject(text,solver);
   if(!validatePhysique(solver,loaded.state))throw Error('Saved driver proportions invalid.');
@@ -264,14 +306,14 @@ function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.
  let edges=new Uint16Array(topology.quads.length*2);for(let i=0;i<topology.quads.length;i+=4)for(let k=0;k<4;k++){edges[i*2+k*2]=topology.quads[i+k];edges[i*2+k*2+1]=topology.quads[i+(k+1)%4]}let wg=new T.BufferGeometry();wg.setAttribute('position',geo.attributes.position);wg.setIndex(new T.BufferAttribute(edges,1));wire=new T.LineSegments(wg,new T.LineBasicMaterial({color:0x30353a,transparent:true,opacity:.58}));wire.visible=false;scene.add(wire);
  grid=new T.GridHelper(6,30,0x786e60,0x44505b);grid.position.y=-.005;scene.add(grid);
  rig=new T.Group();scene.add(rig);let sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(new Float32Array((solver.numControlJoints-1)*6),3));segments=new T.LineSegments(sg,new T.LineBasicMaterial({color:0x8db9c6,transparent:true,opacity:.8,depthTest:false}));segments.renderOrder=3;rig.add(segments);let ball=new T.SphereGeometry(.012,12,8);for(let j=0;j<solver.numControlJoints;j++){let dot=new T.Mesh(ball,new T.MeshBasicMaterial({color:0x81bcca,depthTest:false}));dot.renderOrder=4;dot.userData.joint=j;rig.add(dot);dots.push(dot)}
- proxy=new T.Object3D();scene.add(proxy);gizmo=new TransformControls(camera,renderer.domElement);gizmo.setSize(.65);scene.add(gizmo);let before=null;gizmo.addEventListener('dragging-changed',e=>{dragging=e.value;orbit.enabled=!dragging;if(dragging)before=snapshot();else{if(before)record(before);before=null;syncGizmo();renderPanel()}dirty=true});gizmo.addEventListener('change',()=>dirty=true);gizmo.addEventListener('objectChange',()=>{if(ownBusy||skipTransform||!dragging||selected<0)return;if(blockedMirror(selected)){mirrorNotice();return}let previous=snapshot();if(mode==='fk'){let q=getFrame(solver,selected).invert().multiply(proxy.quaternion);axisAngle(q).toArray(state.rotations,selected*3);mirrorManual(selected)}else if(mode==='ik'){if(activeMirror(selected))mirroredIK(solver,state,selected,proxy.position);else solveIK(solver,state,selected,proxy.position);}constrainPins(previous);if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;selectionText();update()});
+ proxy=new T.Object3D();scene.add(proxy);gizmo=new TransformControls(camera,renderer.domElement);gizmo.setSize(.65);scene.add(gizmo);let before=null;gizmo.addEventListener('dragging-changed',e=>{dragging=e.value;orbit.enabled=!dragging;if(dragging)before=snapshot();else{if(before)record(before);before=null;syncGizmo();renderPanel()}dirty=true});gizmo.addEventListener('change',()=>dirty=true);gizmo.addEventListener('objectChange',()=>{if(ownBusy||poseBlendSession||skipTransform||!dragging||selected<0)return;if(blockedMirror(selected)){mirrorNotice();return}let previous=snapshot();if(mode==='fk'){let q=getFrame(solver,selected).invert().multiply(proxy.quaternion);axisAngle(q).toArray(state.rotations,selected*3);mirrorManual(selected)}else if(mode==='ik'){if(activeMirror(selected))mirroredIK(solver,state,selected,proxy.position);else solveIK(solver,state,selected,proxy.position);}constrainPins(previous);if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;selectionText();update()});
  let down=new Map(),moved=false;const canvas=renderer.domElement;const touchHistory=createTouchHistory();
  // Keep native text/edit or zoom gestures off the canvas only; panel and
  // modal touch behavior are intentionally untouched. Pointer events remain
  // owned by OrbitControls/TransformControls for actual navigation/posing.
  canvas.addEventListener('touchstart',e=>{if(e.touches.length>=2&&e.cancelable)e.preventDefault()},{passive:false});
  canvas.addEventListener('touchmove',e=>{if(e.touches.length>=2&&e.cancelable)e.preventDefault()},{passive:false});
- const historyBlocked=()=>dragging||ownBusy||!!captureSession||sliderStart!==null;
+ const historyBlocked=()=>dragging||ownBusy||!!captureSession||!!poseBlendSession||sliderStart!==null;
  const now=()=>performance.now();
  canvas.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch')touchHistory.down(e.pointerId,e.clientX,e.clientY,now(),historyBlocked()||[...down.values()].some(p=>p[2]!=='touch'));
@@ -325,12 +367,18 @@ function prepareExportNOM(){
  preparedNOM=null;nomStatus('');$('alternateShare').hidden=true;
  try{
   if(ownCharacter){const layer=$('nomLayer').checked;preparedName=ownName(ownCharacter.mesh,layer?'-POSE.nom':'.nom');preparedNOM=ownNOM(ownCharacter.mesh,exportPoseVertices(ownCharacter,solver),{layer})}
-  else{preparedName='PoseLab-GNM.nom';preparedNOM=nomBytes(solver.vOut,canonicalUV())}
+  else{
+   const layer=$('nomLayer').checked,posed=solver.vOut.slice();
+   preparedName=layer?'PoseLab-GNM-POSE.nom':'PoseLab-GNM.nom';
+   let base=null;
+   if(layer){try{base=solver.evaluate(state.identity,state.expression,new Float32Array(state.rotations.length),new Float32Array(3)).slice()}finally{solver.evaluate(state.identity,state.expression,state.rotations,state.translation)}}
+   preparedNOM=nomBytes(posed,canonicalUV(),{baseVertices:base});
+  }
  }catch(e){nomStatus(e.message)}
  for(const id of ['nom','share','alternateShare'])$(id).disabled=!preparedNOM;
 }
 function openExportDialog(){
- $('nomLayerRow').hidden=!ownCharacter?.binding;$('nomLayer').checked=false;$('uvMode').value='original';$('uvInspect').open=false;refreshUVExport();prepareExportNOM();$('exportDialog').showModal();
+ $('nomLayerRow').hidden=!!ownCharacter&&!ownCharacter.binding;$('nomLayerRow').querySelector('span').textContent=ownCharacter?'Editable POSE sculpt layer · source to posed':'Editable POSE sculpt layer · neutral to posed';$('nomLayer').checked=false;$('uvMode').value='original';$('uvInspect').open=false;refreshUVExport();prepareExportNOM();$('exportDialog').showModal();
 }
 function savePreparedNOM(){
  if(!preparedNOM)return;downloadNomad(preparedNOM,preparedName);

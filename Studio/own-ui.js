@@ -3,7 +3,7 @@ export function createOwnUI(api){
  section.innerHTML=`<h3>Your character</h3>
  <p>Import a static humanoid mesh in an upright A or T pose. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
  <div class="preset"><button id="ownImport" class="accent">Import mesh</button><button id="ownExample">Try sample</button></div>
- <input id="ownFile" type="file" accept=".obj,.glb,.nom" hidden>
+ <input id="ownFile" type="file" hidden>
  <div id="ownStatus" class="photo-status" role="status">Choose OBJ, GLB or Nomad v7.</div>
  <div id="ownBody" hidden><h3 id="ownTitle"></h3><p id="ownCounts"></p><p id="ownWarnings"></p>
  <label class="row"><span>Show GNM guide</span><input type="checkbox" id="ownGuide" checked></label>
