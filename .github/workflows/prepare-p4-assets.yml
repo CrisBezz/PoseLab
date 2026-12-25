@@ -1,0 +1,25 @@
+name: Stage verified P4 physique asset
+on:
+  push:
+    branches: [p4-verified-physique-assets]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.3.5
+      - run: |
+          curl -fsSL --retry 3 https://huggingface.co/google/gnm-v4/resolve/main/v4_0/gnm_body.npz -o /tmp/body.npz
+          echo '262c7a3ff1a3b28926b3b251324a58c465eace7a8d1950c9da28f41db3556353  /tmp/body.npz' | sha256sum -c
+          OPENBLAS_NUM_THREADS=1 python scripts/prepare-physique.py /tmp/body.npz
+          sha256sum Studio/assets/physique-v1.json.gz
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Studio/assets/physique-v1.json.gz
+          git diff --cached --quiet || git commit -m "Generate verified GNM P4 supplemental physique asset"
+          git push origin HEAD:refs/heads/p4-verified-physique-assets
