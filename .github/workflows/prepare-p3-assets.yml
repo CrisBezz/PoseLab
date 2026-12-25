@@ -1,0 +1,20 @@
+name: Stage verified P3 model binaries
+on:
+  push:
+    branches: [p3-verified-performance-assets]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL --retry 3 https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task -o Studio/assets/face_landmarker.task
+          curl -fsSL --retry 3 https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task -o Studio/assets/hand_landmarker.task
+          printf '%s\n' '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff  Studio/assets/face_landmarker.task' 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1  Studio/assets/hand_landmarker.task' | sha256sum -c
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Studio/assets/{face,hand}_landmarker.task
+          git diff --cached --quiet || git commit -m "Hydrate exact P3 MediaPipe task assets"
+          git push origin HEAD:refs/heads/p3-verified-performance-assets
