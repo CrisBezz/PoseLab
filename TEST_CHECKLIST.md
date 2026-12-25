@@ -87,3 +87,10 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P6.1 device acceptance — larger Own meshes
 - [ ] Retry previously rejected GLB. Supports up to 500,000 imported vertices, 1,000,000 evaluated triangles, 1,500,000 UVs, 128 MiB source (each independent). If refused, report the new measured accessor/combined-count message. No topology decimation or welding. Dense warning over earlier cap.
 - [ ] Align, Estimate wrist targets if useful, Auto bind rig and wave / drag joints. Use Wire only when needed; dense models may be slower or memory intensive on iPad. Save/Open and native NOM/POSE export should retain source topology/UV; test the physical device separately. Previous smaller mesh result unchanged.
+
+# P7 device acceptance — offline and recovery
+- P6.1 user PASS 25 Dec 15:34 AEST.
+- [ ] Workspace → Prepare offline while connected; wait for 59 verified files / 59.1 MiB. Open prepared studio (separate tab); switch to Airplane Mode, close and reopen PoseLab or prepared link. Genuine GNM should cold load.
+- [ ] Pose, Shape, local Photo and Capture (body/face/hands), Own sample → bind → Wave, Save/Open .poselab, native NOM including layer with internet off. iPad camera permissions and actual Nomad share target are device-dependent.
+- [ ] Change a pose, wait a few seconds for Workspace recovery status; reload and tap Restore recovery draft. Same pose/physique or moderately sized imported rig returns. Discard removes local draft only. Large projects above 100k vertices/32 MiB require Files; local storage is never a permanent backup.
+- [ ] Reconnect; online Studio still opens normally and prepared release stays separate.

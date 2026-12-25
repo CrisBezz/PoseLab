@@ -1,0 +1,94 @@
+"""Real service worker, complete verified cache, failed update, offline cold boot,
+local pose/image/worker/export and transactional recovery across browser tabs."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+from browser_save import save_text
+import os,tempfile,urllib.request,json,hashlib,subprocess,re
+root='http://127.0.0.1:8765/Studio/'
+with tempfile.TemporaryDirectory() as d:
+ sample=Path(d)/'pose.jpg'
+ sample.write_bytes(urllib.request.urlopen('https://storage.googleapis.com/mediapipe-assets/pose.jpg',timeout=90).read())
+ assert hashlib.sha256(sample.read_bytes()).hexdigest()=='c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b'
+ # Real short video files for all three VIDEO-mode engines.
+ clips={}
+ for channel,name,digest in [('body','pose.jpg','c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b'),('face','portrait.jpg','a6f11efaa834706db23f275b6115058fa87fc7f14362681e6abe14e82749de3e'),('hands','thumb_up.jpg','5d673c081ab13b8a1812269ff57047066f9c33c07db5f4178089e8cb3fdc0291')]:
+  photo=Path(d)/name
+  if not photo.exists():photo.write_bytes(urllib.request.urlopen('https://storage.googleapis.com/mediapipe-assets/'+name,timeout=90).read())
+  assert hashlib.sha256(photo.read_bytes()).hexdigest()==digest
+  clip=Path(d)/(channel+'.webm')
+  subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(photo),'-vf','scale=640:480:force_original_aspect_ratio=decrease,pad=640:480:(ow-iw)/2:(oh-ih)/2:color=gray,setsar=1','-t','5','-r','10','-an','-pix_fmt','yuv420p','-threads','2','-c:v','libvpx','-b:v','800k',str(clip)],check=True)
+  clips[channel]=clip
+ with sync_playwright() as p:
+  b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+  c=b.new_context(viewport={'width':1194,'height':834},has_touch=True,is_mobile=True,accept_downloads=True)
+  errors=[]
+  def open_page(url):
+   page=c.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda x:x.accept());page.on('console',lambda m:print('BROWSER',m.text,flush=True) if m.type=='error' else None)
+   page.goto(url);print('Navigation',page.url,flush=True)
+   try:page.wait_for_selector('body[data-ready=true]',timeout=60000)
+   except Exception:print('Loading:',page.locator('#loading').text_content(),errors,flush=True);raise
+   return page
+  def click(page,id):page.locator('#'+id).click()
+  def status(page,id,substring,timeout=30000):page.wait_for_function('(a)=>document.getElementById(a[0]).textContent.includes(a[1])',arg=[id,substring],timeout=timeout)
+  def wait_draft(page,expected):
+   page.wait_for_function("""expected=>new Promise(resolve=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const db=r.result,q=db.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>{db.close();resolve(q.result?.text===expected)};q.onerror=()=>{db.close();resolve(false)}};r.onerror=()=>resolve(false)})""",arg=expected,timeout=30000,polling=300)
+  page=open_page(root)
+  page.get_by_role('button',name='Wave',exact=True).click();wave=save_text(page,real=True)
+  click(page,'workspace');wait_draft(page,wave);status(page,'recoveryStatus','Local only;')
+  click(page,'prepareOffline');status(page,'offlineStatus','stored on this device',120000)
+  assert page.locator('#launchOffline').is_visible()
+  print('Prepared',page.locator('#offlineStatus').inner_text(),flush=True)
+  # Fail the first requested asset during a re-prepare; previously sealed cache remains.
+  page.route('**/Studio/assets/anatomy-groups.json',lambda r:r.fulfill(status=200,content_type='application/json',body='{}'))
+  click(page,'prepareOffline');status(page,'offlineStatus','Preparation incomplete',30000)
+  assert 'checksum mismatch' in page.locator('#offlineStatus').inner_text(),page.locator('#offlineStatus').inner_text()
+  print('Corrupt preparation refused',flush=True)
+  assert page.locator('#launchOffline').is_visible()
+  page.unroute('**/Studio/assets/anatomy-groups.json')
+  # Close online tab; a fresh offline navigation through normal root falls
+  # back to the prepared release, without HTTP cache or an already-running app.
+  page.close();c.set_offline(True)
+  page=open_page(root)
+  print('Cold offline root loaded',flush=True)
+  assert '/offline/P7.0/' in page.url,page.url
+  click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
+  click(page,'restoreRecovery');assert save_text(page)==wave
+  page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
+  click(page,'workspace');wait_draft(page,stride);status(page,'recoveryStatus','Local only;')
+  # Simulate storage quota error, ensure previous exact draft survives.
+  page.evaluate("""()=>{const original=IDBObjectStore.prototype.put;window.oldPut=original;IDBObjectStore.prototype.put=function(...a){if(this.name==='draft')throw new DOMException('Test quota','QuotaExceededError');return original.apply(this,a)}}""")
+  click(page,'closeWorkspace');page.get_by_role('button',name='A Pose',exact=True).click()
+  click(page,'workspace');status(page,'recoveryStatus','Recovery paused')
+  page.close();page=open_page(root);click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==stride
+  print('Quota-guard exact draft restored',flush=True)
+  # Actual offline MediaPipe photo inference after cold boot.
+  page.get_by_role('button',name='Photo',exact=True).click();page.locator('#photoFile').set_input_files(str(sample))
+  status(page,'photoStatus','Person detected',180000);click(page,'matchPhoto')
+  assert 'joints matched' in page.locator('#photoStatus').inner_text()
+  print('Offline Photo inference passed',flush=True)
+  # Cold VIDEO tasks also load their real model and WASM under the virtual path.
+  page.get_by_role('button',name='Capture',exact=True).click()
+  for channel,pattern in [('body',r'Body [1-9][0-9]* joints'),('face',r'face ready to calibrate'),('hands',r'[1-2] hand\(s\)')]:
+   for k in ['body','face','hands']:page.locator('#capture'+k.title()).set_checked(k==channel)
+   page.locator('#captureFile').set_input_files(str(clips[channel]))
+   page.wait_for_function('(p)=>new RegExp(p).test(document.querySelector("#captureCounts").textContent)||document.querySelector("#captureStatus").textContent.startsWith("Capture unavailable")',arg=pattern,timeout=120000)
+   assert re.search(pattern,page.locator('#captureCounts').text_content()),page.locator('#captureStatus').inner_text()
+   print(channel,page.locator('#captureCounts').inner_text(),flush=True)
+   click(page,'cancelCapture')
+  print('Offline real Body, Face and Hands inference PASS',flush=True)
+  # Actual offline sample and Worker binding, native export, own recovery.
+  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownExample')
+  status(page,'ownCounts','13,380');click(page,'ownWrists');click(page,'ownBind');page.wait_for_selector('#ownBound',state='visible',timeout=60000)
+  page.get_by_role('button',name='Pose',exact=True).click();page.get_by_role('button',name='Wave',exact=True).click()
+  own=save_text(page);assert json.loads(own)['binding']
+  click(page,'export');page.locator('#nomLayer').check()
+  with page.expect_download() as out:click(page,'nom')
+  assert Path(out.value.path()).stat().st_size>500000
+  click(page,'closeExport');click(page,'workspace');wait_draft(page,own);status(page,'recoveryStatus','Local only;')
+  # Verify exact stored own project before closing, then reopen via direct URL.
+  actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
+  assert actual==own
+  page.close();page=open_page(root+'offline/P7.0/');click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==own
+  assert not errors,errors
+  print('P7 offline PASS: sealed cache, corrupt update refusal, cold launch, exact canonical and Own recovery, quota preservation, actual local photo and Worker, native NOM',flush=True)
+  b.close()

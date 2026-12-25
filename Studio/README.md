@@ -41,3 +41,8 @@ Develop: node scripts/test-pose-library.mjs and python scripts/smoke-p6.py. Inde
 
 P6.1: Own import 500,000 vertices, 1,000,000 evaluated triangles, 1,500,000 UVs, 128 MiB source file; 128 MiB own saved project. Counts apply independently; GLB POSITION/indices/UV errors specify actual measured accessor and limit. No automatic topology alteration or per-material/source vertex welding. Dense mesh warning, typed buffers, lazy wire and heatmaps, exact skin weight smoothing; memory/performance on physical iPad not guaranteed. Test-only CC0 MakeHuman 6×6 quad subdivision yields 488,412 indexed vertices and 963,216 triangles; genuine dense fixture auto-binds, poses and exports native source layer.
 Develop: POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb node scripts/test-dense-own.mjs; same env path python scripts/smoke-dense-own.py with local server.
+
+### Working offline (P7)
+Open **Workspace → Prepare offline** while connected. Once all 59 runtime files have been verified, choose **Open prepared studio**. The prepared release uses only its local versioned files, including the photo and capture models; normal Studio remains online-first. In Airplane Mode the normal Studio link falls back to the installed release when the browser retains the service worker and cache. Browser storage can be evicted, so prepare again when needed.
+
+Workspace also maintains one bounded, device-local recovery draft after settled edits. To recover after reload, use Restore recovery draft; discard explicitly to resume backups without restoration. Dense imported projects (>100,000 vertices or >32 MiB project bytes) require Files Save. Recovery is not a cloud or permanent backup.

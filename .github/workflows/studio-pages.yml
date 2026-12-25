@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python scripts/prepare-offline-manifest.py --check
       - run: sha256sum -c scripts/photo-assets.sha256
       - run: sha256sum -c scripts/physique-assets.sha256
       - run: sha256sum -c scripts/own-assets.sha256
@@ -53,3 +54,4 @@ jobs:
           python scripts/smoke-screen-ring.py
           python scripts/smoke-p6.py
           POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb python scripts/smoke-dense-own.py
+          python scripts/smoke-offline.py
