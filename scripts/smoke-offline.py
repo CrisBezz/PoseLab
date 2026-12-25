@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P7.1/' in page.url,page.url
+  assert '/offline/P8.0/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory() as d:
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own
-  page.close();page=open_page(root+'offline/P7.1/');click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P8.0/');click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==own
   assert not errors,errors
   print('P7 offline PASS: sealed cache, corrupt update refusal, cold launch, exact canonical and Own recovery, quota preservation, actual local photo and Worker, native NOM',flush=True)
   b.close()

@@ -154,6 +154,10 @@
       this.skinT = new Float64Array(this.numDeformationJoints * 3);
       this.tmpTwistR = new Float64Array(9);
       this.tmpOutR = new Float64Array(9);
+      // PoseLab Own fitting, null for all canonical and legacy characters.
+      this.fitOffsets = null;
+      this.fitBase = new Float64Array(this.numControlJoints * 3);
+      this.fitChild = new Int32Array(this.numControlJoints);
     }
 
     evaluate(identity, expression, rotationsBone, translation, jointsOnly = false) {
@@ -203,6 +207,38 @@
             this.vBind[v3 + 2] += c * del[d3 + 2];
           }
         }
+      }
+
+      // Move actual rest joints, and extend/shift the transfer guide using
+      // its original sparse skin weights and interpolation along each bone.
+      // Imported mesh positions are never changed by this pre-bind fitting.
+      if (this.fitOffsets) {
+        const o=this.fitOffsets,base=this.fitBase;
+        base.set(this.jBind);
+        if (!jointsOnly) {
+          this.fitChild.fill(-1);
+          // Longest anatomical child is the principal segment at branches.
+          const lens=new Float64Array(J);
+          for(let j=1;j<J;j++){
+            const p=this.jointParents[j],a=p*3,b=j*3;
+            const l=(base[b]-base[a])**2+(base[b+1]-base[a+1])**2+(base[b+2]-base[a+2])**2;
+            if(l>lens[p]){lens[p]=l;this.fitChild[p]=j;}
+          }
+          for(let v=0;v<V;v++){
+            const i=v*3,x=this.vBind[i],y=this.vBind[i+1],z=this.vBind[i+2];
+            let dx=0,dy=0,dz=0;
+            for(let k=0;k<5;k++){
+              const w=this.sparseW[v*5+k];if(!w)break;
+              const j=this.rigCtrlIdx[this.sparseJ[v*5+k]],a=j*3,c=this.fitChild[j];let t=0,b=a;
+              if(c>=0&&lens[j]>1e-14){
+                b=c*3;t=Math.max(0,Math.min(1,((x-base[a])*(base[b]-base[a])+(y-base[a+1])*(base[b+1]-base[a+1])+(z-base[a+2])*(base[b+2]-base[a+2]))/lens[j]));
+              }
+              dx+=w*(o[a]+(o[b]-o[a])*t);dy+=w*(o[a+1]+(o[b+1]-o[a+1])*t);dz+=w*(o[a+2]+(o[b+2]-o[a+2])*t);
+            }
+            this.vBind[i]+=dx;this.vBind[i+1]+=dy;this.vBind[i+2]+=dz;
+          }
+        }
+        for(let i=0;i<J*3;i++)this.jBind[i]+=o[i];
       }
 
       let hasPose = false;

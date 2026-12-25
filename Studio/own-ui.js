@@ -17,7 +17,15 @@ export function createOwnUI(api){
   <h3>2 · Fit the skeleton</h3>
   <div class="preset"><button id="ownA">A Pose guide</button><button id="ownT">T Pose guide</button></div>
   <button class="wide" id="ownWrists">Estimate wrist targets</button>
-  <p>Use Pose → joint selection, FK / wrist IK and Shape → skeletal proportions to align the guide with your mesh. Inspect Front and Side. Wrist estimates are editable, not definitive.</p>
+  <p>Shape and IK can get you close. Then use explicit node fitting for unusual proportions.</p>
+  <button class="wide accent" id="ownFitNodes" aria-pressed="false">Edit fitting nodes</button>
+  <div id="ownFitControls" hidden>
+   <label class="row"><span>Mirror node positions</span><input id="ownFitMirror" type="checkbox" checked></label>
+   <select id="ownFitJoint" aria-label="Fitting node"></select>
+   <p id="ownFitPosition"></p>
+   <p>Tap any rig node and drag the gizmo's centre in Front or Side view, or drag an axis. Mirror ON fits both sides; OFF lets you adjust one side. Other nodes hold position.</p>
+   <div class="preset"><button id="ownFitReset">Reset node</button><button id="ownFitResetAll">Reset all nodes</button></div>
+  </div>
   <h3>3 · Transfer skin weights</h3>
   <label class="row"><span>Soften weights</span><input type="checkbox" id="ownSmooth" checked></label>
   <button class="wide accent" id="ownBind">Auto bind rig</button><button class="wide" id="ownAccept" hidden>Accept approximate bind</button>
@@ -45,19 +53,19 @@ export function createOwnUI(api){
  function refresh(){
   const own=api.get(),busy=api.busy(),has=!!own,bound=!!own?.binding,pending=own?.pending;
   $('ownBody').hidden=!has;$('ownSetup').hidden=!has||bound;$('ownBound').hidden=!bound;$('ownCancelWork').hidden=!busy;$('ownAccept').hidden=!pending;
-  for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone'])$(id).disabled=busy;
+  for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownFitNodes','ownFitMirror','ownFitJoint','ownFitReset','ownFitResetAll'])$(id).disabled=busy;
   if(!has){displayed=null;return}
   const m=own.mesh;$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
   $('ownWarnings').textContent=(m.positions.length/3>150000||m.triangleIndices.length/3>300000?'Dense mesh: binding and posing may be slower on iPad. ':'')+m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
-  if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
+  if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));$('ownFitJoint').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
   $('ownBone').value=String(Math.max(0,api.selected()));
-  if(!bound){setFields(own.alignment.settings);$('ownQuality').textContent=quality(pending?.binding.report||own.lastReport)}else $('ownBoundQuality').textContent=quality(own.binding.report);
+  if(!bound){const editing=api.fitMode(),j=api.selected();$('ownFitNodes').setAttribute('aria-pressed',String(editing));$('ownFitNodes').textContent=editing?'Done fitting nodes':'Edit fitting nodes';$('ownFitControls').hidden=!editing;$('ownFitMirror').checked=api.fitMirror();$('ownFitJoint').value=String(j);$('ownFitReset').disabled=busy||j<0;$('ownFitResetAll').disabled=busy||!own.fitOffsets;$('ownFitPosition').textContent=j>=0?api.nodePosition(j).map((v,i)=>'XYZ'[i]+' '+(v*100).toFixed(1)+' cm').join(' · '):'Select a node';setFields(own.alignment.settings);$('ownQuality').textContent=quality(pending?.binding.report||own.lastReport)}else $('ownBoundQuality').textContent=quality(own.binding.report);
  }
  $('ownImport').onclick=()=>$('ownFile').click();$('ownFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)api.importFile(f)};
  $('ownExample').onclick=api.example;$('ownGuide').onchange=()=>api.guide($('ownGuide').checked);
  for(const id of ['ownUp','ownYaw','ownScale'])$(id).oninput=()=>api.align(readSettings());
  $('ownAuto').onclick=()=>api.align({up:$('ownUp').value,yaw:+$('ownYaw').value,relativeScale:1,offset:[0,0,0]});
- $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;
+ $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;$('ownFitNodes').onclick=api.enterFit;$('ownFitMirror').onchange=api.toggleFitMirror;$('ownFitJoint').onchange=()=>api.select(+$('ownFitJoint').value);$('ownFitReset').onclick=()=>api.resetFit(false);$('ownFitResetAll').onclick=()=>api.resetFit(true);
  $('ownBind').onclick=()=>api.bind($('ownSmooth').checked);$('ownAccept').onclick=api.accept;
  $('ownCancelWork').onclick=api.cancel;$('ownRestoreBind').onclick=api.restoreBind;$('ownUnbind').onclick=api.unbind;$('ownReturn').onclick=api.returnToGNM;
  $('ownWeights').onchange=()=>api.weightView($('ownWeights').checked);$('ownBone').onchange=()=>api.select(+$('ownBone').value);

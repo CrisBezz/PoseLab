@@ -33,6 +33,7 @@ export function validatePhysique(s,state){
  for(let j=1;j<s.numControlJoints;j++){
   const p=s.jointParents[j];if(s.jointNames[j].endsWith('_eye'))continue;
   const rest=vectorAt(s.templateJoints,j).sub(vectorAt(s.templateJoints,p)),next=vectorAt(s.jBind,j).sub(vectorAt(s.jBind,p)),len=rest.length();
+  if(s.fitOffsets)next.sub(vectorAt(s.fitOffsets,j)).add(vectorAt(s.fitOffsets,p));
   if(len>1e-5&&(next.dot(rest)/(len*len)<.18||next.length()/len>3))return false;
  }
  return true;

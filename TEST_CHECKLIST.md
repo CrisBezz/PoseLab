@@ -99,3 +99,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Select elbow/wrist, Rotate, drag repeatedly. Lift, interrupt using another finger, switch View/Rotate/IK, and pan/pinch in Rotate without switching to View. One-finger orbit and two-finger pan/zoom must remain responsive without changing pose.
 - [ ] Interrupt a rotation (e.g. app switch or outside touch release). Last visible valid pose stays, one Undo/Redo restores the edit exactly, no stuck ring. Repeat IK and symmetry; two/three-finger taps still Undo/Redo.
 - [ ] If using prepared offline P7.0, go online and Workspace → Prepare offline again for P7.1. Existing P7.0 offline release is deliberately unchanged.
+
+# P8.0 device acceptance — stylised Own fitting
+- Import stylised A/T character, align source and choose guide pose. Own → Edit fitting nodes (or Fit nodes mode). Tap/select shoulder/elbow/wrist/knee/ankle, drag centre in Front, then Side; use zoom for closely spaced finger joints. Mirror ON moves both paired nodes, OFF allows independent depth/height corrections. Other node positions stay fixed. Reset node/all; two-/three-finger history works.
+- Inspect amber warped guide or hide it to see fitted rig only. Fit changes rig, not imported source mesh. Bind when satisfied, inspect quality; approximate fit only after explicit acceptance. Pose and export NOM layer, compare 0% exact source and 100% posed. Save/Open fitted .poselab and Unbind/refit; return to GNM unaffected.
+- Offline users prepare P8.0 separately. Disable iPadOS Scribble in Apple Pencil settings if it captures text entry.
