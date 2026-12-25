@@ -132,3 +132,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - P9.3 user PASS 25 Dec 22:20 AEST; protect mirror brush.
 - Save Wave in Pose → My poses; select Stride, set Pose region to Right arm + hand, Apply or Blend at 50%. Legs, opposite arm and root stay exactly as before. Undo/Redo and Cancel blend. Try fingers only.
 - Pose → Pose editing → Flip pose, then Copy left → right or reverse, then Reset region; opposite side/current root preserved by copy, physique retained. Unpin ankles first. Repeat on a bound Own character.
+
+# P10.1 Baked posed GLB
+- Pose a GNM character, Export → GLB · posed triangles; open in another GLB-capable app (Nomad/BoxLab/Blender). Check pose, UVs, shading. Repeat using Single atlas. The quad-preserving workflow remains NOM/OBJ.
+- Bind and pose an Own model, export GLB, inspect source-scale geometry and UVs; import it as a new static Own mesh if under the 500k cap. This is baked, no rig.

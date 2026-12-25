@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P10.0/' in page.url,page.url
+  assert '/offline/P10.1/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -105,11 +105,13 @@ with tempfile.TemporaryDirectory() as d:
   with page.expect_download() as out:click(page,'nom')
   assert Path(out.value.path()).stat().st_size>500000
   posed_path=Path(d)/'posed-own.nom';posed_path.write_bytes(Path(out.value.path()).read_bytes())
+  with page.expect_download() as out:click(page,'glb')
+  assert Path(out.value.path()).read_bytes()[:4]==b'glTF'
   click(page,'closeExport');click(page,'workspace');wait_draft(page,own);status(page,'recoveryStatus','Local only;')
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
-  page.close();page=open_page(root+'offline/P10.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P10.1/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
   # Change only skin weights, not driver pose/mesh, and prove the local
   # revision signature captures the new in-place binding arrays.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
@@ -120,7 +122,7 @@ with tempfile.TemporaryDirectory() as d:
   painted=save_text(page);before=json.loads(source);after=json.loads(painted)
   assert before['mesh']==after['mesh'] and before['driver']==after['driver'] and before['binding']['weights']!=after['binding']['weights']
   click(page,'workspace');wait_draft(page,painted)
-  page.close();page=open_page(root+'offline/P10.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
+  page.close();page=open_page(root+'offline/P10.1/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
   print('Offline edited weights recovery PASS',flush=True)
   # Native Photo picker on the actual bound, painted Own rig: generic MIME
   # bytes must decode and match with the origin genuinely disconnected.

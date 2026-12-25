@@ -104,3 +104,6 @@
 ## 2026-12-25 — P10.0 region-based pose composition
 - P9.3 hosted verification 51779283027 green; Cris PASS 22:20 AEST and requested overnight builds.
 - Add full/region pose application and preview in the existing library, exact untouched joint rows during interpolation, anatomical full flip and one-side copy using the actual GNM reflected bone basis, region reset. No rig/mesh/codec changes. Added node and touch-browser regression, protected foot locks.
+
+## 2026-12-25 — P10.1 baked posed GLB export
+- Self-contained GLB with actual evaluated coordinates, preserved indexed UV corner attributes split at seams, source groups as neutral named materials, triangulated faces and smooth area-weighted normals. Partial UV refusal leaves OBJ available; source-coordinate Own export, no character state change. Canonical original/atlas, MakeHuman and 963k-triangle dense validated; Khronos validator 0 errors/warnings for three ordinary specimens. Actual browser exact triangle-position/UV comparison to NOM and GLB reimport.
