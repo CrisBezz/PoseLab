@@ -4,7 +4,7 @@ export function createOwnUI(api){
  <p>Import a static humanoid mesh in an upright A or T pose. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
  <div class="preset"><button id="ownImport" class="accent">Import mesh</button><button id="ownExample">Try sample</button></div>
  <input id="ownFile" type="file" hidden>
- <div id="ownStatus" class="photo-status" role="status">Choose OBJ, GLB or Nomad v7.</div>
+ <div id="ownStatus" class="photo-status" role="status">Choose OBJ, GLB or Nomad v7. Up to 500k vertices, 1M evaluated triangles, 128 MiB.</div>
  <div id="ownBody" hidden><h3 id="ownTitle"></h3><p id="ownCounts"></p><p id="ownWarnings"></p>
  <label class="row"><span>Show GNM guide</span><input type="checkbox" id="ownGuide" checked></label>
  <div id="ownSetup" hidden>
@@ -48,7 +48,7 @@ export function createOwnUI(api){
   for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone'])$(id).disabled=busy;
   if(!has){displayed=null;return}
   const m=own.mesh;$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
-  $('ownWarnings').textContent=m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
+  $('ownWarnings').textContent=(m.positions.length/3>150000||m.triangleIndices.length/3>300000?'Dense mesh: binding and posing may be slower on iPad. ':'')+m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
   if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
   $('ownBone').value=String(Math.max(0,api.selected()));
   if(!bound){setFields(own.alignment.settings);$('ownQuality').textContent=quality(pending?.binding.report||own.lastReport)}else $('ownBoundQuality').textContent=quality(own.binding.report);

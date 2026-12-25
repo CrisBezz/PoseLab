@@ -57,11 +57,11 @@ with tempfile.TemporaryDirectory() as directory:
   page.locator('#undo').click();assert save()==initial
   page.locator('#startCamera').click();wait_counts(r'Body [1-9][0-9]* joints')
   page.evaluate('window.timerTrack=document.querySelector("#captureVideo").srcObject.getVideoTracks()[0]')
-  page.locator('#captureTimer').select_option('3')
+  page.locator('#captureTimer').select_option('30')
   page.locator('#freezeCapture').click();assert page.locator('#captureCountdown').is_visible()
   assert 'Cancel countdown' in page.locator('#freezeCapture').inner_text()
   page.locator('#freezeCapture').click();assert not page.locator('#captureCountdown').is_visible();assert page.evaluate('window.timerTrack.readyState==="live"')
-  page.locator('#freezeCapture').click();page.screenshot(path='/tmp/poselab-countdown.png')
+  page.locator('#captureTimer').select_option('3');page.locator('#freezeCapture').click();page.screenshot(path='/tmp/poselab-countdown.png')
   page.wait_for_function('document.querySelector("#captureStatus").textContent.startsWith("Timed pose captured")',timeout=15000)
   assert page.evaluate('window.timerTrack.readyState==="ended"');assert page.locator('#captureCountdown strong').inner_text()=='Captured!'
   timed=save();assert timed['identity']==initial['identity'] and timed['rotations']!=initial['rotations']

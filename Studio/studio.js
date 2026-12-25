@@ -16,11 +16,11 @@ import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P5.1';
 import {createPhotoUI} from './photo-ui.js?v=P5.1';
 import {createPerformanceUI} from './performance-ui.js?v=P5.1';
 import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P5.1';
-import {createOwnUI} from './own-ui.js?v=P6.0';
-import {importOwnFile,parseOwnOBJ,wireIndices} from './own-mesh.js?v=P5.0';
-import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P5.0';
+import {createOwnUI} from './own-ui.js?v=P6.1';
+import {importOwnFile,parseOwnOBJ,wireIndices} from './own-mesh.js?v=P6.1';
+import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P5.0';
-import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P5.0';
+import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P6.1';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
 let panelRefresh=[],anatomyGroups=null,detailColored=false,poseSymmetry=false,poseBlendSession=null;
@@ -176,26 +176,33 @@ function goTab(next){if(poseBlendSession)return;if(tab==='capture'&&next!=='capt
 function updateGuide(){
  if(!mesh)return;const active=!!ownCharacter;
  mesh.visible=!active||ownCharacter.guide;mesh.material.transparent=active;mesh.material.opacity=active?.25:1;mesh.material.depthWrite=!active;mesh.material.depthTest=!active;mesh.material.vertexColors=!active&&detailColored;mesh.material.color.set(active?0xe7ac6b:detailColored?0xffffff:0xb6b0a7);mesh.renderOrder=active?2:0;mesh.material.needsUpdate=true;
- wire.visible=!active&&$('wire').getAttribute('aria-pressed')==='true';if(ownWire)ownWire.visible=active&&$('wire').getAttribute('aria-pressed')==='true';
+ wire.visible=!active&&$('wire').getAttribute('aria-pressed')==='true';if(active&&$('wire').getAttribute('aria-pressed')==='true')ensureOwnWire();if(ownWire)ownWire.visible=active&&$('wire').getAttribute('aria-pressed')==='true';
  $('anatomyView').disabled=active;dirty=true;
 }
 function removeOwnRender(){
  if(ownRender){scene.remove(ownRender);ownRender.geometry.dispose();ownRender.material.dispose();ownRender=null}
  if(ownWire){scene.remove(ownWire);ownWire.geometry.dispose();ownWire.material.dispose();ownWire=null}
 }
+function ensureOwnWire(){
+ if(ownWire||!ownRender||!ownCharacter)return;const wg=new T.BufferGeometry();wg.setAttribute('position',ownRender.geometry.attributes.position);wg.setIndex(new T.BufferAttribute(wireIndices(ownCharacter.mesh),1));wg.computeBoundingSphere();ownWire=new T.LineSegments(wg,new T.LineBasicMaterial({color:0x242a31,opacity:.6,transparent:true}));scene.add(ownWire);
+}
 function createOwnRender(){
  removeOwnRender();if(!ownCharacter){updateGuide();return}
  const own=ownCharacter,g=new T.BufferGeometry();own.output=own.rest.slice();g.setAttribute('position',new T.BufferAttribute(own.output,3).setUsage(T.DynamicDrawUsage));g.setIndex(new T.BufferAttribute(own.mesh.triangleIndices,1));g.computeVertexNormals();g.computeBoundingSphere();
- const colors=new Float32Array(own.output.length);colors.fill(.6);g.setAttribute('color',new T.BufferAttribute(colors,3).setUsage(T.DynamicDrawUsage));ownRender=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbac3cc,roughness:.78,side:T.DoubleSide}));scene.add(ownRender);
- const wg=new T.BufferGeometry();wg.setAttribute('position',g.attributes.position);wg.setIndex(new T.BufferAttribute(wireIndices(own.mesh),1));ownWire=new T.LineSegments(wg,new T.LineBasicMaterial({color:0x242a31,opacity:.6,transparent:true}));scene.add(ownWire);own.weightLast=-2;updateGuide();
+ ownRender=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbac3cc,roughness:.78,side:T.DoubleSide}));scene.add(ownRender);own.lastRest=null;own.lastBinding=null;own.lastRigR=null;own.lastSkinT=null;own.weightLast=-2;updateGuide();
 }
 function updateOwnRender(){
  const own=ownCharacter;if(!own||!ownRender){$('modelInfo').textContent='37,105 vertices · 37,000 quads';return}
  $('modelInfo').textContent=(own.mesh.positions.length/3).toLocaleString()+' vertices · '+(own.mesh.faceOffsets.length-1).toLocaleString()+' faces';
- if(own.binding)skinOwn(own.rest,own.binding,solver,own.output);else own.output.set(own.rest);
- ownRender.geometry.attributes.position.needsUpdate=true;ownRender.geometry.computeVertexNormals();ownRender.geometry.computeBoundingSphere();ownWire.geometry.attributes.position.needsUpdate=true;ownWire.geometry.computeBoundingSphere();
+ const changed=own.lastRest!==own.rest||own.lastBinding!==own.binding||(own.binding&&(!own.lastRigR||!solver.rigR.every((v,i)=>v===own.lastRigR[i])||!solver.skinT.every((v,i)=>v===own.lastSkinT[i])));
+ if(changed){
+  if(own.binding){skinOwn(own.rest,own.binding,solver,own.output);own.lastRigR=solver.rigR.slice();own.lastSkinT=solver.skinT.slice();}else own.output.set(own.rest);
+  own.lastRest=own.rest;own.lastBinding=own.binding;
+  ownRender.geometry.attributes.position.needsUpdate=true;ownRender.geometry.computeVertexNormals();ownRender.geometry.computeBoundingSphere();if(ownWire){ownWire.geometry.attributes.position.needsUpdate=true;ownWire.geometry.boundingSphere?.copy(ownRender.geometry.boundingSphere)}
+ }
  if(own.weightView&&own.binding){
   if(own.weightLast!==selected){
+   if(!ownRender.geometry.attributes.color)ownRender.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(own.output.length),3).setUsage(T.DynamicDrawUsage));
    const a=ownRender.geometry.attributes.color,c=new T.Color(),cold=new T.Color(0x275d91),hot=new T.Color(0xffb54f),b=own.binding;
    for(let i=0;i<own.mesh.positions.length/3;i++){let w=0;for(let k=0;k<OWN_K;k++)if(solver.rigCtrlIdx[b.joints[i*OWN_K+k]]===selected)w+=b.weights[i*OWN_K+k];c.copy(cold).lerp(hot,Math.min(1,w));a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true;own.weightLast=selected;
   }
@@ -245,7 +252,7 @@ function bindOwn(smooth){
  const token=++ownRevision,pose=snapshot(),matrix=JSON.stringify(own.alignment.matrix),transforms=bindTransforms(solver);
  own.pending=null;own.lastReport=null;ownBusyControls(true);ownUI.status('Transferring GNM surface skin weights…');
  try{
-  ownWorker=new Worker(new URL('./own-bind-worker.js?v=P5.0',import.meta.url),{type:'module'});const w=ownWorker;
+  ownWorker=new Worker(new URL('./own-bind-worker.js?v=P6.1',import.meta.url),{type:'module'});const w=ownWorker;
   const fail=e=>{if(token!==ownRevision)return;w.terminate();ownWorker=null;ownBusyControls(false);ownStatus('Bind failed: '+e)};
   w.onerror=e=>fail(e.message||'Worker unavailable.');
   w.onmessage=e=>{

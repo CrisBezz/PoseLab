@@ -28,6 +28,7 @@ jobs:
       - run: node scripts/test-symmetry.mjs
       - run: node scripts/test-touch-history.mjs
       - run: POSEL_LAYER_FIXTURE=/tmp/gnm-layer.nom node scripts/test-pose-library.mjs
+      - run: POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb node scripts/test-dense-own.mjs
       - run: pip install numpy
       - name: Independent native NOM reader
         run: |
@@ -51,3 +52,4 @@ jobs:
           python scripts/smoke-touch-history.py
           python scripts/smoke-screen-ring.py
           python scripts/smoke-p6.py
+          POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb python scripts/smoke-dense-own.py

@@ -1,30 +1,31 @@
 // PoseLab Own Character: geometry-only import. User vertices / polygon and UV
 // corner order survive; no welding, retopology, subdivision or material baking.
 import * as T from './vendor/three.module.js';
-export const LIMITS={vertices:150000,faces:300000,triangles:300000,uvs:450000,bytes:64*1024*1024,groups:32768};
+export const LIMITS={vertices:500000,faces:1000000,triangles:1000000,uvs:1500000,bytes:128*1024*1024,projectBytes:128*1024*1024,groups:32768};
+const fmt=n=>Number(n).toLocaleString('en-US');
 const finite=a=>a.every(Number.isFinite),safeName=(s,fallback='Character')=>String(s??fallback).replace(/[\r\n\t]/g,' ').trim().slice(0,96)||fallback;
 export function validateOwnMesh(m){
  const n=m.positions.length/3,f=m.faceOffsets.length-1,uv=m.uvs.length/2;
- if(!Number.isInteger(n)||n<3||n>LIMITS.vertices||f<1||f>LIMITS.faces||!Number.isInteger(uv)||uv>LIMITS.uvs||!finite(m.positions)||!finite(m.uvs))throw Error('Invalid or oversized mesh. Limit: 150,000 vertices / 300,000 triangles.');
+ if(!Number.isInteger(n)||n<3||n>LIMITS.vertices||f<1||f>LIMITS.faces||!Number.isInteger(uv)||uv>LIMITS.uvs||!finite(m.positions)||!finite(m.uvs))throw Error('Invalid or oversized mesh. Limit: '+fmt(LIMITS.vertices)+' vertices / '+fmt(LIMITS.triangles)+' evaluated triangles.');
  if(m.faceOffsets[0]!==0||m.faceOffsets[f]!==m.faceIndices.length||m.uvIndices.length!==m.faceIndices.length||m.faceGroups.length!==f||!m.groups.length||m.groups.length>LIMITS.groups)throw Error('Invalid mesh topology or groups.');
  let triangles=0,usedUV=0;
  for(let i=0;i<f;i++){
   const a=m.faceOffsets[i],b=m.faceOffsets[i+1],count=b-a;
   if(count!==3&&count!==4)throw Error('Only triangles and quads can be bound without changing topology. Triangulate n-gons in the source app first.');
   if(a<0||b>m.faceIndices.length||m.faceGroups[i]>=m.groups.length)throw Error('Invalid face.');
-  if(new Set(m.faceIndices.slice(a,b)).size!==count)throw Error('Repeated vertex in face.');
+  for(let j=a;j<b;j++)for(let k=j+1;k<b;k++)if(m.faceIndices[j]===m.faceIndices[k])throw Error('Repeated vertex in face.');
   for(let k=a;k<b;k++){if(m.faceIndices[k]>=n||m.uvIndices[k]<-1||m.uvIndices[k]>=uv)throw Error('Invalid vertex/UV index.');if(m.uvIndices[k]>=0)usedUV++}
   triangles+=count-2;
  }
- if(triangles>LIMITS.triangles)throw Error('Too many evaluated triangles. Decimate the source in Nomad first (limit 300,000).');
+ if(triangles>LIMITS.triangles)throw Error('Mesh has '+fmt(triangles)+' evaluated triangles; limit '+fmt(LIMITS.triangles)+'. Decimate in the source app.');
  m.name=safeName(m.name);m.groups=m.groups.map(x=>safeName(x,'Mesh'));m.completeUV=usedUV===m.faceIndices.length;m.partialUV=usedUV>0&&!m.completeUV;
  m.triangleIndices=triangulateOwn(m,triangles);return m;
 }
 function triangulateOwn(m,count){
  const out=new Uint32Array(count*3);let at=0;
  for(let i=0;i<m.faceOffsets.length-1;i++){
-  const j=m.faceOffsets[i],end=m.faceOffsets[i+1];out.set([m.faceIndices[j],m.faceIndices[j+1],m.faceIndices[j+2]],at);at+=3;
-  if(end-j===4){out.set([m.faceIndices[j],m.faceIndices[j+2],m.faceIndices[j+3]],at);at+=3}
+  const j=m.faceOffsets[i],end=m.faceOffsets[i+1];out[at++]=m.faceIndices[j];out[at++]=m.faceIndices[j+1];out[at++]=m.faceIndices[j+2];
+  if(end-j===4){out[at++]=m.faceIndices[j];out[at++]=m.faceIndices[j+2];out[at++]=m.faceIndices[j+3]}
  }return out;
 }
 export function wireIndices(m){
@@ -32,12 +33,24 @@ export function wireIndices(m){
  for(let f=0;f<m.faceOffsets.length-1;f++){const a=m.faceOffsets[f],b=m.faceOffsets[f+1];for(let j=a;j<b;j++){out[at++]=m.faceIndices[j];out[at++]=m.faceIndices[j+1===b?a:j+1]}}
  return out;
 }
+// Bounded growable typed storage avoids millions of boxed JS numbers and
+// transient face arrays when importing dense sculpt meshes.
+class Grow {
+ constructor(Type,max){this.Type=Type;this.max=max;this.data=new Type(Math.min(4096,max));this.length=0}
+ ensure(n){if(n>this.max)throw Error('Combined mesh arrays exceed the import limit.');if(n>this.data.length){const a=new this.Type(Math.min(this.max,Math.max(n,this.data.length*2)));a.set(this.data);this.data=a}}
+ push(...a){this.ensure(this.length+a.length);for(let i=0;i<a.length;i++)this.data[this.length++]=a[i]}
+ finish(){return this.data.slice(0,this.length)}
+}
 function maker(name,format){
- const positions=[],uvs=[],offsets=[0],faces=[],uvFaces=[],faceGroups=[],groups=[],groupMap=new Map(),warnings=new Set();
+ const positions=new Grow(Float32Array,LIMITS.vertices*3),uvs=new Grow(Float32Array,LIMITS.uvs*2),offsets=new Grow(Uint32Array,LIMITS.faces+1),faces=new Grow(Uint32Array,LIMITS.triangles*3),uvFaces=new Grow(Int32Array,LIMITS.triangles*3),faceGroups=new Grow(Uint16Array,LIMITS.faces),groups=[],groupMap=new Map(),warnings=new Set();offsets.push(0);let triangles=0;
  const groupID=n=>{n=safeName(n,'Mesh');if(!groupMap.has(n)){if(groups.length>=LIMITS.groups)throw Error('Too many facegroups.');groupMap.set(n,groups.length);groups.push(n)}return groupMap.get(n)};
- return {positions,uvs,offsets,faces,uvFaces,faceGroups,groups,warnings,face(indices,uv,group){if(offsets.length>LIMITS.faces)throw Error('Too many faces.');faces.push(...indices);uvFaces.push(...uv);offsets.push(faces.length);faceGroups.push(groupID(group))},done(){
-  return validateOwnMesh({name,format,positions:Float32Array.from(positions),uvs:Float32Array.from(uvs),faceOffsets:Uint32Array.from(offsets),faceIndices:Uint32Array.from(faces),uvIndices:Int32Array.from(uvFaces),faceGroups:Uint16Array.from(faceGroups),groups,warnings:[...warnings]})
- }};
+ const countFace=n=>{if(offsets.length>LIMITS.faces)throw Error('Too many faces.');triangles+=n-2;if(triangles>LIMITS.triangles)throw Error('Combined mesh exceeds '+fmt(LIMITS.triangles)+' evaluated triangles.')};
+ return {positions,uvs,offsets,faces,uvFaces,faceGroups,groups,warnings,groupID,
+  get triangles(){return triangles},
+  face(indices,uv,group){countFace(indices.length);faces.push(...indices);uvFaces.push(...uv);offsets.push(faces.length);faceGroups.push(groupID(group))},
+  face3(a,b,c,ua,ub,uc,group){countFace(3);faces.push(a,b,c);uvFaces.push(ua,ub,uc);offsets.push(faces.length);faceGroups.push(group)},
+  done(){return validateOwnMesh({name,format,positions:positions.finish(),uvs:uvs.finish(),faceOffsets:offsets.finish(),faceIndices:faces.finish(),uvIndices:uvFaces.finish(),faceGroups:faceGroups.finish(),groups,warnings:[...warnings]})}
+ };
 }
 export function parseOwnOBJ(text,name='Character.obj'){
  if(typeof text!=='string'||text.length>LIMITS.bytes)throw Error('OBJ exceeds import size limit.');
@@ -46,7 +59,7 @@ export function parseOwnOBJ(text,name='Character.obj'){
  for(const line0 of text.replace(/\\\r?\n/g,' ').split(/\r?\n/)){
   const line=line0.split('#')[0].trim();if(!line)continue;const a=line.split(/\s+/),key=a.shift();
   if(key==='v'){
-   if(m.positions.length/3>=LIMITS.vertices)throw Error('OBJ has more than 150,000 vertices.');
+   if(m.positions.length/3>=LIMITS.vertices)throw Error('OBJ has more than '+fmt(LIMITS.vertices)+' vertices.');
    if(a.length<3)throw Error('Invalid OBJ vertex.');const v=a.slice(0,3).map(Number);if(!finite(v))throw Error('Invalid OBJ vertex.');
    if(a.length===4){const w=Number(a[3]);if(!Number.isFinite(w)||Math.abs(w)<1e-12)throw Error('Invalid homogeneous OBJ vertex.');m.positions.push(...v.map(x=>x/w))}
    else{m.positions.push(...v);if(a.length>4)paint=true}
@@ -88,7 +101,8 @@ export function parseOwnGLB(input,name='Character.glb'){
   const n=type==='VEC3'?3:type==='VEC2'?2:1;
   const comp=a.componentType,table={5121:[1,'getUint8',255],5123:[2,'getUint16',65535],5125:[4,'getUint32',4294967295],5126:[4,'getFloat32',1]},c=table[comp];
   if(!c||(kind==='position'&&comp!==5126)||(kind==='index'&&(comp===5126||a.normalized))||(kind==='uv'&&comp!==5126&&(!a.normalized||comp===5125)))throw Error('Unsupported GLB component type.');
-  if(a.count>(kind==='index'?LIMITS.triangles*3:kind==='position'?LIMITS.vertices:LIMITS.uvs))throw Error('GLB accessor exceeds import limits.');
+  const max=kind==='index'?LIMITS.triangles*3:kind==='position'?LIMITS.vertices:LIMITS.uvs;
+  if(a.count>max)throw Error('GLB '+(kind==='position'?'POSITION vertices':kind==='index'?'indices':'TEXCOORD_0 UVs')+': '+fmt(a.count)+' exceeds '+fmt(max)+' '+(kind==='index'?'('+fmt(LIMITS.triangles)+' triangles)':'')+'. Decimate in the source app.');
   const stride=v.byteStride??(n*c[0]),start=(v.byteOffset??0)+(a.byteOffset??0);
   const integers=[stride,start,v.byteOffset??0,v.byteLength,a.byteOffset??0];if(integers.some(x=>!Number.isInteger(x)||x<0)||stride<n*c[0]||start+(a.count-1)*stride+n*c[0]>(v.byteOffset??0)+v.byteLength||start+(a.count-1)*stride+n*c[0]>bin.length)throw Error('GLB accessor outside buffer.');
   const out=kind==='index'?new Uint32Array(a.count*n):new Float32Array(a.count*n);
@@ -106,15 +120,15 @@ export function parseOwnGLB(input,name='Character.glb'){
    for(const [pi,pr] of mesh.primitives.entries()){
     if((pr.mode??4)!==4||pr.targets?.length||pr.extensions?.KHR_draco_mesh_compression)throw Error('GLB requires static uncompressed triangle primitives.');
     const p=accessor(pr.attributes?.POSITION,'VEC3','position'),n=p.length/3,base=m.positions.length/3;
-    if(base+n>LIMITS.vertices)throw Error('GLB total exceeds 150,000 vertices.');
+    if(base+n>LIMITS.vertices)throw Error('GLB combined scene has '+fmt(base+n)+' vertices; limit '+fmt(LIMITS.vertices)+'.');
     const uv=pr.attributes?.TEXCOORD_0!==undefined?accessor(pr.attributes.TEXCOORD_0,'VEC2','uv'):null,uvBase=m.uvs.length/2;
-    if(uv&&uv.length!==n*2)throw Error('GLB UV count differs from vertex count.');
+    if(uv&&uv.length!==n*2)throw Error('GLB UV count differs from vertex count.');if(uv&&uvBase+n>LIMITS.uvs)throw Error('GLB combined UV count exceeds '+fmt(LIMITS.uvs)+'.');
     const ids=pr.indices!==undefined?accessor(pr.indices,'SCALAR','index'):Uint32Array.from({length:n},(_,i)=>i);
     if(ids.length%3||ids.some(x=>x>=n))throw Error('Invalid GLB triangle indices.');
     transformPositions(p,world,m.positions);if(uv)for(let j=0;j<uv.length;j+=2)m.uvs.push(uv[j],1-uv[j+1]); // glTF top-origin UV → OBJ convention
     const group=safeName(node.name||mesh.name||'Mesh')+' / '+safeName(json.materials?.[pr.material]?.name||'Primitive '+(pi+1));
-    if(m.faces.length+ids.length>LIMITS.triangles*4)throw Error('GLB exceeds triangle limit.');
-    for(let j=0;j<ids.length;j+=3){const t=mirrored?[ids[j],ids[j+2],ids[j+1]]:[ids[j],ids[j+1],ids[j+2]];m.face(t.map(i=>base+i),t.map(i=>uv?uvBase+i:-1),group)}
+    if(m.triangles+ids.length/3>LIMITS.triangles)throw Error('GLB combined scene has '+fmt(m.triangles+ids.length/3)+' triangles; limit '+fmt(LIMITS.triangles)+'.');
+    const gid=m.groupID(group);for(let j=0;j<ids.length;j+=3){const a=ids[j],b=ids[j+(mirrored?2:1)],c=ids[j+(mirrored?1:2)];m.face3(base+a,base+b,base+c,uv?uvBase+a:-1,uv?uvBase+b:-1,uv?uvBase+c:-1,gid)}
    }
   }
   for(const child of node.children||[])walk(child,world,[...trail,idx]);
@@ -159,7 +173,7 @@ export function parseOwnNOM(input,name='Character.nom'){
    const src=meta.meshes?.[node.mesh];if(!src||!['mesh','multiresolution',undefined].includes(src.mesh_type))throw Error('Bake primitive / unsupported NOM objects before import.');
    const level=src.multires_levels?.[src.multires_level??0]||{},p=field(src.vertices,'f32vec3',LIMITS.vertices),faces=field(src.faces||level.faces,'i32vec4',LIMITS.faces),uv=field(src.uvs||level.uvs,'f32vec2',LIMITS.uvs,false),fu=field(src.faces_uv||level.faces_uv,'i32vec4',LIMITS.faces,false),fg=field(src.faces_group||level.faces_group,'u16',LIMITS.faces,false);
    if(src.count_vertex!==undefined&&src.count_vertex!==p.length/3||src.count_face!==undefined&&src.count_face!==faces.length/4||fu&&fu.length!==faces.length||fg&&fg.length!==faces.length/4)throw Error('NOM array count mismatch.');
-   const base=m.positions.length/3,uvBase=m.uvs.length/2;if(base+p.length/3>LIMITS.vertices)throw Error('NOM exceeds 150,000 vertices.');
+   const base=m.positions.length/3,uvBase=m.uvs.length/2;if(base+p.length/3>LIMITS.vertices)throw Error('NOM combined scene exceeds '+fmt(LIMITS.vertices)+' vertices.');if(uv&&uvBase+uv.length/2>LIMITS.uvs)throw Error('NOM combined UV count exceeds '+fmt(LIMITS.uvs)+'.');
    transformPositions(p,world,m.positions);if(uv)for(let i=0;i<uv.length;i+=2)m.uvs.push(uv[i],1-uv[i+1]);
    if(src.layers?.length)m.warnings.add('Imported saved/evaluated NOM geometry. Original layers and paint are not transferred; no offsets are applied twice.');
    if(meta.materials?.length||src.colors)m.warnings.add('Native materials / paint are not imported; UVs and facegroups are retained.');
@@ -177,7 +191,7 @@ export function parseOwnNOM(input,name='Character.nom'){
  for(const node of meta.scene)walk(node,new T.Matrix4(),0);return m.done();
 }
 export async function importOwnFile(file){
- if(!file||file.size>LIMITS.bytes)throw Error('Choose an OBJ, GLB or NOM file under 64 MB.');
+ if(!file||file.size>LIMITS.bytes)throw Error('Choose an OBJ, GLB or NOM file under 128 MiB.');
  let n=file.name.toLowerCase();if(n.endsWith('.obj'))return parseOwnOBJ(await file.text(),file.name);
  if(n.endsWith('.glb'))return parseOwnGLB(await file.arrayBuffer(),file.name);
  if(n.endsWith('.nom'))return parseOwnNOM(await file.arrayBuffer(),file.name);

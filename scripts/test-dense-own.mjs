@@ -1,0 +1,35 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync} from 'node:zlib';
+import {denseGLB} from './prepare-dense-example.mjs';
+import {parseOwnGLB,parseOwnNOM,LIMITS} from '../Studio/own-mesh.js';
+import {makeAlignment,alignmentMatrix,transformVertices,transferWeights,fitDriverWrists,bounds,bindTransforms,exportPoseVertices} from '../Studio/own-rig.js';
+import {serializeOwnProject,deserializeOwnProject} from '../Studio/own-project.js';
+import {ownNOM} from '../Studio/own-export.js';
+import {newState,serialize,applyPreset} from '../Studio/pose.js';
+import {extendModel} from '../Studio/model.js';
+globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
+const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,''));
+const extra=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra)),a=newState(s);
+const fixture=denseGLB(6);assert.equal(fixture.vertices,488412);assert.equal(fixture.triangles,963216);
+if(process.env.POSEL_DENSE_FIXTURE)fs.writeFileSync(process.env.POSEL_DENSE_FIXTURE,fixture.glb);
+console.time('dense GLB import');const mesh=parseOwnGLB(fixture.glb,'Dense MakeHuman.glb');console.timeEnd('dense GLB import');
+assert.equal(mesh.positions.length/3,fixture.vertices);assert.equal(mesh.triangleIndices.length/3,fixture.triangles);assert(mesh.completeUV);
+assert.deepEqual(mesh.positions,fixture.positions);assert.deepEqual(mesh.faceIndices,fixture.indices);
+for(let i=0;i<mesh.uvs.length;i++)assert(Math.abs(mesh.uvs[i]-(i%2?1-fixture.uvs[i]:fixture.uvs[i]))<6e-8);
+// Out-of-cap real GLB header with mismatched count fails immediately with
+// an actionable measured accessor count (before attempting allocation).
+const over=Buffer.from(fixture.glb),jl=over.readUInt32LE(12),json=JSON.parse(over.subarray(20,20+jl).toString());json.accessors[0].count=LIMITS.vertices+1;const orig=JSON.stringify(json),enc=Buffer.from(orig);assert(enc.length<=jl);over.fill(32,20,20+jl);enc.copy(over,20);
+assert.throws(()=>parseOwnGLB(over),/POSITION vertices: 500,001 exceeds 500,000/);
+s.evaluate(a.identity,a.expression,a.rotations,a.translation);const alignment=makeAlignment(mesh.positions,s.vOut),rest=transformVertices(mesh.positions,alignmentMatrix(alignment));
+fitDriverWrists(s,a,rest);s.evaluate(a.identity,a.expression,a.rotations,a.translation);
+console.time('dense bind with smoothing');
+const binding={...transferWeights({target:rest,reference:s.vOut,triangles:s.visibleTriangles,skinJ:s.sparseJ,skinW:s.sparseW,height:bounds(s.vOut).size[1],faces:mesh.faceIndices,offsets:mesh.faceOffsets,smooth:true}),...bindTransforms(s)};
+console.timeEnd('dense bind with smoothing');assert(binding.report.coverage>.80,binding.report);console.log('coverage',binding.report.coverage);
+const own={mesh,alignment,rest,binding,bindPose:serialize(a)};
+assert.deepEqual(exportPoseVertices(own,s),mesh.positions);
+applyPreset(s,a.rotations,'wave');s.evaluate(a.identity,a.expression,a.rotations,a.translation);
+console.time('dense pose');const posed=exportPoseVertices(own,s);console.timeEnd('dense pose');assert(posed.every(Number.isFinite)&&posed.some((x,i)=>Math.abs(x-mesh.positions[i])>.2));
+console.time('dense project encode/decode');
+const project=serializeOwnProject(own,a);assert(project.length<LIMITS.projectBytes);const loaded=deserializeOwnProject(project,s);
+assert.deepEqual(loaded.own.mesh.faceIndices,mesh.faceIndices);assert.deepEqual(loaded.own.mesh.uvIndices,mesh.uvIndices);s.evaluate(loaded.state.identity,loaded.state.expression,loaded.state.rotations,loaded.state.translation);assert.deepEqual(exportPoseVertices(loaded.own,s),posed);console.timeEnd('dense project encode/decode');
+console.time('dense NOM layer / read');const nom=ownNOM(mesh,posed,{layer:true});assert(nom.length<LIMITS.bytes);const returned=parseOwnNOM(nom);assert.deepEqual(returned.positions,posed);assert.deepEqual(returned.faceIndices,mesh.faceIndices);assert.deepEqual(returned.uvIndices,mesh.uvIndices);console.timeEnd('dense NOM layer / read');
+console.log('P6.1 DENSE PASS', {vertices:fixture.vertices,triangles:fixture.triangles,GLB_MiB:fixture.glb.length/1048576,project_MiB:project.length/1048576,NOM_MiB:nom.length/1048576});

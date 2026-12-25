@@ -1,8 +1,8 @@
 // Custom project holds the unchanged original geometry, UV/group data, exact
 // alignment and binding, and the existing GNM pose arrays. No source video,
 // photo, textures or capture data. Pose-only history remains small.
-import {validateOwnMesh,LIMITS} from './own-mesh.js?v=P5.0';
-import {alignmentMatrix,transformVertices,OWN_K} from './own-rig.js?v=P5.0';
+import {validateOwnMesh,LIMITS} from './own-mesh.js?v=P6.1';
+import {alignmentMatrix,transformVertices,OWN_K} from './own-rig.js?v=P6.1';
 import {newState,deserialize,serialize} from './pose.js?v=P4.0';
 const encode=a=>{const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''))};
 function decode(s,T,max){if(typeof s!=='string'||s.length>Math.ceil(max*T.BYTES_PER_ELEMENT/3)*4+4)throw Error('Oversized custom project array.');const raw=atob(s);if(raw.length%T.BYTES_PER_ELEMENT||raw.length/T.BYTES_PER_ELEMENT>max)throw Error('Invalid custom project array.');const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new T(bytes.buffer)}
@@ -14,7 +14,7 @@ export function serializeOwnProject(own,state){
   binding:b?{joints:encode(b.joints),weights:encode(b.weights),rotations:encode(b.rotations),translations:encode(b.translations),report}:null});
 }
 export function deserializeOwnProject(text,solver){
- if(text.length>LIMITS.bytes*2)throw Error('Custom project is too large.');
+ if(text.length>LIMITS.projectBytes)throw Error('Custom project is too large.');
  const p=JSON.parse(text);if(p.format!=='PoseLab own'||p.version!==1||p.basis!=='gnm-p4-physique-v1'||!p.mesh||!p.driver)throw Error('Unsupported own-character project.');
  const m=p.mesh,mesh=validateOwnMesh({name:m.name,format:m.format,positions:decode(m.positions,Float32Array,LIMITS.vertices*3),uvs:decode(m.uvs,Float32Array,LIMITS.uvs*2),faceOffsets:decode(m.faceOffsets,Uint32Array,LIMITS.faces+1),faceIndices:decode(m.faceIndices,Uint32Array,LIMITS.faces*4),uvIndices:decode(m.uvIndices,Int32Array,LIMITS.faces*4),faceGroups:decode(m.faceGroups,Uint16Array,LIMITS.faces),groups:Array.isArray(m.groups)?m.groups:[],warnings:Array.isArray(m.warnings)?m.warnings.slice(0,8).map(x=>String(x).slice(0,256)):[]});
  const state=newState(solver);deserialize(state,JSON.stringify(p.driver));

@@ -108,15 +108,26 @@ export function transferWeights({target,reference,triangles,skinJ,skinW,height,f
  // One bounded topology-neighbour pass. This affects weights only, never
  // mesh coordinates, and can be disabled for sharply defined small parts.
  if(smooth&&faces&&offsets){
-  let neighbors=Array.from({length:n},()=>[]);
+  // Compressed typed adjacency keeps dense meshes bounded, preserving
+  // the original neighbour order and per-vertex unique-edge smoothing.
+  const starts=new Uint32Array(n+1);
   for(let f=0;f<offsets.length-1;f++)for(let k=offsets[f];k<offsets[f+1];k++){
-   let a=faces[k],b=faces[k+1===offsets[f+1]?offsets[f]:k+1];if(a!==b){neighbors[a].push(b);neighbors[b].push(a)}
+   const a=faces[k],b=faces[k+1===offsets[f+1]?offsets[f]:k+1];if(a!==b){starts[a+1]++;starts[b+1]++}
+  }
+  for(let i=1;i<starts.length;i++)starts[i]+=starts[i-1];
+  const adjacent=new Uint32Array(starts[n]),cursor=starts.slice(0,n),seen=new Uint32Array(n);
+  for(let f=0;f<offsets.length-1;f++)for(let k=offsets[f];k<offsets[f+1];k++){
+   const a=faces[k],b=faces[k+1===offsets[f+1]?offsets[f]:k+1];if(a!==b){adjacent[cursor[a]++]=b;adjacent[cursor[b]++]=a}
   }
   const nextJ=joints.slice(),nextW=weights.slice();
   for(let i=0;i<n;i++){
-   const adj=[...new Set(neighbors[i])];if(!adj.length||distances[i]>limit*2)continue;sums.fill(0);
+   if(starts[i]===starts[i+1]||distances[i]>limit*2)continue;
+   let count=0,stamp=i*2+1;
+   for(let k=starts[i];k<starts[i+1];k++){const j=adjacent[k];if(seen[j]!==stamp){seen[j]=stamp;count++}}
+   if(!count)continue;sums.fill(0);
    for(let k=0;k<OWN_K;k++)sums[joints[i*OWN_K+k]]+=weights[i*OWN_K+k]*.75;
-   const factor=.25/adj.length;for(const j of adj)for(let k=0;k<OWN_K;k++)sums[joints[j*OWN_K+k]]+=weights[j*OWN_K+k]*factor;
+   const factor=.25/count;stamp++;
+   for(let l=starts[i];l<starts[i+1];l++){const j=adjacent[l];if(seen[j]===stamp)continue;seen[j]=stamp;for(let k=0;k<OWN_K;k++)sums[joints[j*OWN_K+k]]+=weights[j*OWN_K+k]*factor}
    putWeights(nextJ,nextW,i,sums);if(i%3000===0)progress(.9+.1*i/n);
   }joints.set(nextJ);weights.set(nextW);
  }

@@ -83,3 +83,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Export → Editable POSE sculpt layer on GNM after changing pose, import NOM in Nomad and slide factor 0 / 50 / 100; 0 same physique/expression neutral and 100 latest pose. Baked remains default. Original UV default/optional atlas retained. Bound own POSE still source to posed.
 - [ ] IK mode: eligible wrists/ankles light purple; select one to turn amber or pin foot green; mirror/pin guard preserved. Logo header shows approved two-person P; browser or Home Screen icon matches.
 - [ ] Own → Import mesh: choose original .nom in iPad Files (previously unselectable). Inspect real mesh, UVs and topology and bind if desired. Unsupported file refused with message; OBJ/GLB still selectable. Physical Files selection not proven by Chromium file-input automation.
+
+# P6.1 device acceptance — larger Own meshes
+- [ ] Retry previously rejected GLB. Supports up to 500,000 imported vertices, 1,000,000 evaluated triangles, 1,500,000 UVs, 128 MiB source (each independent). If refused, report the new measured accessor/combined-count message. No topology decimation or welding. Dense warning over earlier cap.
+- [ ] Align, Estimate wrist targets if useful, Auto bind rig and wave / drag joints. Use Wire only when needed; dense models may be slower or memory intensive on iPad. Save/Open and native NOM/POSE export should retain source topology/UV; test the physical device separately. Previous smaller mesh result unchanged.
