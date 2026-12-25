@@ -3,7 +3,7 @@ local pose/image/worker/export and transactional recovery across browser tabs.""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from browser_save import save_text
-import os,tempfile,urllib.request,json,hashlib,subprocess,re,threading,socket
+import os,tempfile,urllib.request,json,hashlib,subprocess,re,threading,socket,time
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 # Chromium's per-page offline emulation does not reliably block network fetches
@@ -39,7 +39,14 @@ with tempfile.TemporaryDirectory() as d:
   def click(page,id):page.locator('#'+id).click()
   def status(page,id,substring,timeout=30000):page.wait_for_function('(a)=>document.getElementById(a[0]).textContent.includes(a[1])',arg=[id,substring],timeout=timeout)
   def wait_draft(page,expected):
-   page.wait_for_function("""expected=>new Promise(resolve=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const db=r.result,q=db.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>{db.close();resolve(q.result?.text===expected)};q.onerror=()=>{db.close();resolve(false)}};r.onerror=()=>resolve(false)})""",arg=expected,timeout=30000,polling=300)
+   # A Promise returned from wait_for_function can be truthy before IDB
+   # resolves. Explicitly await each transaction and match exact bytes.
+   deadline=time.monotonic()+30
+   while time.monotonic()<deadline:
+    equal=page.evaluate("""expected=>new Promise(resolve=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const db=r.result,q=db.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>{db.close();resolve(q.result?.text===expected)};q.onerror=()=>{db.close();resolve(false)}};r.onerror=()=>resolve(false)})""",expected)
+    if equal:return
+    page.wait_for_timeout(300)
+   raise AssertionError('Recovery did not store the exact expected project')
   page=open_page(root)
   page.get_by_role('button',name='Wave',exact=True).click();wave=save_text(page,real=True)
   click(page,'workspace');wait_draft(page,wave);status(page,'recoveryStatus','Local only;')
@@ -63,16 +70,16 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P8.1/' in page.url,page.url
+  assert '/offline/P9.0/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
-  click(page,'restoreRecovery');assert save_text(page)==wave
+  click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
   click(page,'workspace');wait_draft(page,stride);status(page,'recoveryStatus','Local only;')
   # Simulate storage quota error, ensure previous exact draft survives.
   page.evaluate("""()=>{const original=IDBObjectStore.prototype.put;window.oldPut=original;IDBObjectStore.prototype.put=function(...a){if(this.name==='draft')throw new DOMException('Test quota','QuotaExceededError');return original.apply(this,a)}}""")
   click(page,'closeWorkspace');page.get_by_role('button',name='A Pose',exact=True).click()
   click(page,'workspace');status(page,'recoveryStatus','Recovery paused')
-  page.close();page=open_page(root);click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==stride
+  page.close();page=open_page(root);click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==stride
   print('Quota-guard exact draft restored',flush=True)
   # Actual offline MediaPipe photo inference after cold boot.
   page.get_by_role('button',name='Photo',exact=True).click();page.locator('#photoFile').set_input_files(str(sample))
@@ -102,7 +109,18 @@ with tempfile.TemporaryDirectory() as d:
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
-  page.close();page=open_page(root+'offline/P8.1/');click(page,'workspace');click(page,'restoreRecovery');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P9.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
+  # Change only skin weights, not driver pose/mesh, and prove the local
+  # revision signature captures the new in-place binding arrays.
+  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
+  click(page,'ownPaintWeights');page.locator('#ownBone').select_option(label='left hand');click(page,'front');page.wait_for_timeout(300)
+  box=page.locator('#canvas canvas').bounding_box();x=box['x']+box['width']*.5;y=box['y']+box['height']*.31
+  page.locator('#ownWeightRadius').fill('15');page.touchscreen.tap(x,y);click(page,'orbit')
+  painted=save_text(page);before=json.loads(source);after=json.loads(painted)
+  assert before['mesh']==after['mesh'] and before['driver']==after['driver'] and before['binding']['weights']!=after['binding']['weights']
+  click(page,'workspace');wait_draft(page,painted)
+  page.close();page=open_page(root+'offline/P9.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
+  print('Offline edited weights recovery PASS',flush=True)
   # The just-exported posed own NOM can also be detected and fitted entirely offline.
   page.get_by_role('button',name='Own',exact=True).click()
   page.locator('#ownFile').set_input_files(str(posed_path));status(page,'ownStatus','Mesh imported')

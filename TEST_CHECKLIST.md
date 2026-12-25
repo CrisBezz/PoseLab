@@ -111,3 +111,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P8.1 device acceptance — auto fit posed mesh (Beta)
 - Import a full-body upright posed character (not A/T). Use Source up / Turn source / Fit scale to align orientation; tap Auto fit posed mesh. Inspect guide from Front and Side, use Edit fitting nodes and whole-hand control as needed. No bind until you choose Auto bind; pose, save and export as usual. A refusal leaves existing guide untouched. Cancel and Undo/Redo preserve exact previous guide. Tested on separate MakeHuman Wave/Stride meshes, not a universal automatic rig.
+
+# P9.0 device acceptance — Own weight correction
+- Bind your own mesh, choose Own → Paint weights, select a bone. Add/Subtract/Smooth with radius/strength sliders; paint with Pencil or touch. Heatmap follows actual weights. Use View to orbit and inspect posed result, return to Paint for refinement. Two-/three-finger tap Undo/Redo and header undo/redo should work, including interrupted stroke; no accidental edits from View.
+- Save/Open and Restore source pose: original source vertices/UVs unchanged; edited weights and posed output persist. Export POSE NOM and compare original/posed. Paint editing cap 150k imported vertices (dense pose/inspection unchanged). Prepare P9.0 again for offline.
+- P8.1 posed mesh refusal on extreme stylisation parked at Cris’s request 25 Dec 18:58 AEST.

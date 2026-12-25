@@ -38,6 +38,14 @@ export function createOwnUI(api){
  <button class="wide" id="ownRestoreBind">Restore source pose</button>
  <label class="row"><span>Inspect bone weights</span><input id="ownWeights" type="checkbox"></label>
  <select id="ownBone" aria-label="Inspect bone" hidden></select>
+ <button class="wide accent" id="ownPaintWeights" aria-pressed="false">Paint weights</button>
+ <div id="ownWeightControls" hidden>
+  <label class="row"><span>Brush mode</span><select id="ownWeightOp" aria-label="Weight brush mode"><option value="add">Add</option><option value="remove">Subtract</option><option value="smooth">Smooth</option></select></label>
+  <label class="row"><span>Radius</span><output id="ownWeightRadiusValue">6.5 cm</output></label><input id="ownWeightRadius" type="range" aria-label="Weight brush radius" min="1" max="25" step=".5" value="6.5">
+  <label class="row"><span>Strength</span><output id="ownWeightStrengthValue">60%</output></label><input id="ownWeightStrength" type="range" aria-label="Weight brush strength" min="5" max="100" step="5" value="60">
+  <p>Choose a bone above, paint on the connected surface with Pencil or touch. Amber = strong influence. Add, Subtract and Smooth redistribute normalized weights; use View to navigate. Undo/Redo each stroke. Weight painting is single-sided; select the other bone to edit it.</p>
+ </div>
+ <p id="ownWeightLimit" hidden>Weight painting is limited to 150,000 imported vertices; dense meshes can still be inspected and posed.</p>
  <p>Blue = no selected bone influence, amber = strong influence. Pose, Photo and Capture drive the GNM skeleton. Your mesh has no GNM facial shape morphs; head/eye bones can move, but soft-tissue expression transfer is not provided.</p>
  <button class="wide" id="ownUnbind">Unbind / refit</button></div>
  <button class="wide" id="ownReturn">Return to GNM</button>
@@ -56,12 +64,13 @@ export function createOwnUI(api){
  function refresh(){
   const own=api.get(),busy=api.busy(),has=!!own,bound=!!own?.binding,pending=own?.pending;
   $('ownBody').hidden=!has;$('ownSetup').hidden=!has||bound;$('ownBound').hidden=!bound;$('ownCancelWork').hidden=!busy;$('ownAccept').hidden=!pending;
-  for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownAutoPose','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownFitNodes','ownFitMirror','ownFitWholeHand','ownFitJoint','ownFitReset','ownFitResetAll'])$(id).disabled=busy;
+  for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownAutoPose','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownPaintWeights','ownWeightOp','ownWeightRadius','ownWeightStrength','ownFitNodes','ownFitMirror','ownFitWholeHand','ownFitJoint','ownFitReset','ownFitResetAll'])$(id).disabled=busy;
   if(!has){displayed=null;return}
   const m=own.mesh;$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
   $('ownWarnings').textContent=(m.positions.length/3>150000||m.triangleIndices.length/3>300000?'Dense mesh: binding and posing may be slower on iPad. ':'')+m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
   if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));$('ownFitJoint').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
   $('ownBone').value=String(Math.max(0,api.selected()));
+  $('ownPaintWeights').disabled=busy||!bound||m.positions.length/3>150000;$('ownPaintWeights').textContent=api.weightPaint()?'Done painting · View':'Paint weights';$('ownPaintWeights').setAttribute('aria-pressed',String(api.weightPaint()));$('ownWeightControls').hidden=!api.weightPaint();$('ownWeightLimit').hidden=m.positions.length/3<=150000;
   if(!bound){const editing=api.fitMode(),j=api.selected();$('ownFitNodes').setAttribute('aria-pressed',String(editing));$('ownFitNodes').textContent=editing?'Done fitting nodes':'Edit fitting nodes';$('ownFitControls').hidden=!editing;$('ownFitMirror').checked=api.fitMirror();$('ownFitJoint').value=String(j);$('ownFitWholeHand').checked=api.fitWholeHand();$('ownFitWholeHand').disabled=busy;$('ownFitReset').textContent=api.fitWholeHand()&&api.isFitHand(j)?'Reset hand position':'Reset node';$('ownFitReset').disabled=busy||j<0;$('ownFitResetAll').disabled=busy||!own.fitOffsets;$('ownFitPosition').textContent=j>=0?api.nodePosition(j).map((v,i)=>'XYZ'[i]+' '+(v*100).toFixed(1)+' cm').join(' · '):'Select a node';setFields(own.alignment.settings);$('ownQuality').textContent=quality(pending?.binding.report||own.lastReport)}else $('ownBoundQuality').textContent=quality(own.binding.report);
  }
  $('ownImport').onclick=()=>$('ownFile').click();$('ownFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)api.importFile(f)};
@@ -71,6 +80,9 @@ export function createOwnUI(api){
  $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;$('ownAutoPose').onclick=api.autoPose;$('ownFitNodes').onclick=api.enterFit;$('ownFitMirror').onchange=api.toggleFitMirror;$('ownFitWholeHand').onchange=api.toggleFitHand;$('ownFitJoint').onchange=()=>api.select(+$('ownFitJoint').value);$('ownFitReset').onclick=()=>api.resetFit(false);$('ownFitResetAll').onclick=()=>api.resetFit(true);
  $('ownBind').onclick=()=>api.bind($('ownSmooth').checked);$('ownAccept').onclick=api.accept;
  $('ownCancelWork').onclick=api.cancel;$('ownRestoreBind').onclick=api.restoreBind;$('ownUnbind').onclick=api.unbind;$('ownReturn').onclick=api.returnToGNM;
+ $('ownPaintWeights').onclick=api.toggleWeightPaint;
+ function brush(){const r=+$('ownWeightRadius').value,v=+$('ownWeightStrength').value;$('ownWeightRadiusValue').textContent=r.toFixed(1)+' cm';$('ownWeightStrengthValue').textContent=v+'%';api.brushSettings($('ownWeightOp').value,r/100,v/100)}
+ $('ownWeightOp').onchange=brush;$('ownWeightRadius').oninput=brush;$('ownWeightStrength').oninput=brush;
  $('ownWeights').onchange=()=>api.weightView($('ownWeights').checked);$('ownBone').onchange=()=>api.select(+$('ownBone').value);
  refresh();return {element:section,status,refresh};
 }

@@ -101,3 +101,9 @@
 .ik-key{color:#a99bff;font-size:12px;margin:6px 0}
 
 .workspace-link{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:9px;margin:6px 0;font-weight:600}.workspace-link[hidden]{display:none}#workspaceDialog{max-height:90dvh;overflow:auto}#workspaceDialog h3{margin-top:14px}
+
+/* P9 connected-surface weight brush: controls stay in the existing side dock. */
+#weightBrush{position:absolute;pointer-events:none;border:2px solid #ffd49d;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #141820;background:#ffd49d14;z-index:1}
+#weightBrush[hidden]{display:none}
+#ownWeightControls input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+#ownWeightControls .row select{width:auto;max-width:60%}
