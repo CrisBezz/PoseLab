@@ -1,6 +1,7 @@
 """Actual viewport symmetry control: sliders, rotation ring, IK, history and own character."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+from browser_save import save_text
 import os,sys,json,tempfile
 with tempfile.TemporaryDirectory() as folder:
  tmp=Path(folder)
@@ -12,19 +13,14 @@ with tempfile.TemporaryDirectory() as folder:
   page.wait_for_selector('body[data-ready=true]',timeout=90000)
   def click(id):page.locator('#'+id).click()
   def select(n):page.get_by_label('Select joint').select_option(label=n)
-  def save():
-   try:
-    with page.expect_download() as d:click('save')
-   except Exception:
-    print('SAVE FAILED',errors,page.locator('#notice').text_content(),flush=True);page.screenshot(path='/tmp/sym-smoke-fail.png');raise
-   return json.loads(Path(d.value.path()).read_text())
+  def save(real=False):return json.loads(save_text(page,real=real))
   def joint(p,j):
    if 'driver' in p:p=p['driver']
    return p['rotations'][j*3:j*3+3]
   def moved(a,b,j):return joint(a,j)!=joint(b,j) and any(abs(x-y)>.01 for x,y in zip(joint(a,j),joint(b,j)))
   def drag(x,y,u,v):
    page.mouse.move(x,y);page.mouse.down();page.mouse.move(u,v,steps=10);page.mouse.up()
-  initial=save();assert page.locator('#symmetry').get_attribute('aria-pressed')=='false'
+  initial=save(real=True);assert page.locator('#symmetry').get_attribute('aria-pressed')=='false'
   click('front');select('left elbow');click('symmetry');assert save()==initial and page.locator('#symmetry').get_attribute('aria-pressed')=='true'
   assert 'left elbow ↔ right elbow' in page.locator('#selection').text_content()
   page.get_by_label('Bone X',exact=True).fill('42');both=save();assert moved(both,initial,34) and moved(both,initial,10)
@@ -60,7 +56,7 @@ with tempfile.TemporaryDirectory() as folder:
   # A bound imported character follows the same genuine mirrored pose driver.
   page.locator('[data-tab=own]').click();click('ownExample');page.wait_for_function("document.querySelector('#ownCounts').textContent.includes('13,380')",timeout=30000)
   click('ownWrists');click('ownBind');page.wait_for_selector('#ownBound',state='visible',timeout=30000)
-  base=save();page.locator('[data-tab=pose]').click();select('right elbow');page.get_by_label('Bone X',exact=True).fill('50');own=save()
+  base=save();page.locator('[data-tab=pose]').click();select('right elbow');page.get_by_label('Bone X',exact=True).fill('50');own=save(real=True)
   assert own['mesh']==base['mesh'] and moved(own,base,10) and moved(own,base,34)
   page.set_viewport_size({'width':834,'height':1194});assert page.locator('#symmetry').is_visible()
   click('symmetry');assert page.locator('#symmetry').get_attribute('aria-pressed')=='false'

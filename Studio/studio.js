@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {TransformControls} from './vendor/TransformControls.js';
+import {TransformControls} from './vendor/TransformControls.js?v=P5.4';
 import {verifiedModel,verifiedPhysique,extendModel,loadTopology} from './model.js?v=P4.0';
 import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P4.0';
 import {validatePhysique,buildMouthControl} from './physique.js?v=P4.0';

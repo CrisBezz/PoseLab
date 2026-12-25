@@ -502,13 +502,16 @@ class TransformControls extends Object3D {
 
 			if ( axis === 'E' || _inPlaneRotation ) {
 
-				this.rotationAxis.copy( this.eye );
+				// PoseLab P5.4: E is strictly parallel to the displayed screen,
+				// not the off-centre perspective ray from pivot to camera.
+				if ( axis === 'E' ) this.rotationAxis.copy( _unitZ ).applyQuaternion( this.cameraQuaternion );
+				else this.rotationAxis.copy( this.eye );
 				this.rotationAngle = this.pointEnd.angleTo( this.pointStart );
 
 				this._startNorm.copy( this.pointStart ).normalize();
 				this._endNorm.copy( this.pointEnd ).normalize();
 
-				this.rotationAngle *= ( this._endNorm.cross( this._startNorm ).dot( this.eye ) < 0 ? 1 : - 1 );
+				this.rotationAngle *= ( this._endNorm.cross( this._startNorm ).dot( this.rotationAxis ) < 0 ? 1 : - 1 );
 
 			}
 
@@ -846,7 +849,7 @@ class TransformControlsGizmo extends Object3D {
 		matYellow.color.setHex( 0xffff00 );
 
 		const matGray = gizmoMaterial.clone();
-		matGray.color.setHex( 0x787878 );
+		matGray.color.setHex( 0xb8c2ce );
 
 		// reusable geometry
 
@@ -965,7 +968,8 @@ class TransformControlsGizmo extends Object3D {
 
 		const gizmoRotate = {
 			XYZE: [
-				[ new Mesh( CircleGeometry( 0.5, 1 ), matGray ), null, [ 0, Math.PI / 2, 0 ]]
+				// Small amber free-rotation centre; not a misleading second ring.
+				[ new Mesh( new OctahedronGeometry( .12, 0 ), matYellowTransparent ) ]
 			],
 			X: [
 				[ new Mesh( CircleGeometry( 0.5, 0.5 ), matRed ) ]
@@ -977,7 +981,8 @@ class TransformControlsGizmo extends Object3D {
 				[ new Mesh( CircleGeometry( 0.5, 0.5 ), matBlue ), null, [ 0, Math.PI / 2, 0 ]]
 			],
 			E: [
-				[ new Mesh( CircleGeometry( 0.75, 1 ), matYellowTransparent ), null, [ 0, Math.PI / 2, 0 ]]
+				// Screen-space rotation ring, with the existing matching torus picker.
+				[ new Mesh( CircleGeometry( 0.75, 1 ), matGray ), null, [ 0, Math.PI / 2, 0 ]]
 			]
 		};
 
@@ -1401,7 +1406,12 @@ class TransformControlsGizmo extends Object3D {
 				_tempQuaternion2.copy( quaternion );
 				_alignVector.copy( this.eye ).applyQuaternion( _tempQuaternion.copy( quaternion ).invert() );
 
-				if ( handle.name.search( 'E' ) !== - 1 ) {
+				if ( handle.name === 'E' ) {
+
+					// Keep both the drawn grey ring and its torus picker in the view plane.
+					handle.quaternion.copy( this.cameraQuaternion );
+
+				} else if ( handle.name === 'XYZE' ) {
 
 					handle.quaternion.setFromRotationMatrix( _lookAtMatrix.lookAt( this.eye, _zeroVector, _unitY ) );
 

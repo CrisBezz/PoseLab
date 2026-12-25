@@ -47,3 +47,4 @@ jobs:
           python scripts/smoke-uv.py
           python scripts/smoke-symmetry.py
           python scripts/smoke-touch-history.py
+          python scripts/smoke-screen-ring.py

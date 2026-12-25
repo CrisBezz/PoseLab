@@ -71,3 +71,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Pose → A Pose, Wave, Stride. Tap two fingers together on empty 3D canvas to Undo exactly one pose; repeat. Tap three fingers together to Redo exactly one. No action when history is empty.
 - [ ] Rotate and IK mode: one-finger drag moves selected joint/target, symmetry still mirrors paired edit as one history step. Two/three-finger tap on clear area undoes/redoes.
 - [ ] One-finger orbit, two-finger pan/pinch, held/moved/released late chord, incomplete/cancelled or four-finger contact never alters pose history. Photo/panel controls and capture unaffected. Repeat portrait/landscape and bound Own.
+
+# P5.4 device acceptance — grey rotate ring
+- [ ] Pose → select elbow or wrist → Rotate. Drag the grey outer circle: rotation happens parallel to the viewport plane. Repeat after Front, Side and one-finger oblique orbit. Grey ring remains camera-facing.
+- [ ] RGB rings retain their bone-aligned rotation; small amber centre is intentional free rotation, distinct from outer circle. Symmetry on: grey rotation mirrors the paired joint; one Undo/Redo restores it. P5.3 two/three-finger history taps and IK remain intact.

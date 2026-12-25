@@ -7,4 +7,5 @@
 - P5.1 Nomad-ready UV atlas and capture head fix: single-tile GNM repack with original UV option, UV guide PNG, anatomical head frame correction; awaiting device PASS.
 - P5.2 Live manual pose symmetry: bilateral FK/IK joint edit, reset, visibility, one Undo, independent off; original GNM UV layout restored as default with optional atlas. Device PASS pending.
 - P5.3: two-finger Undo and three-finger Redo on canvas, shared history owner; preserve navigation and posing. Device PASS pending.
+- P5.4: visible grey outer screen-space rotation ring, camera-normal FK and retained RGB/free-centre controls. Device PASS pending.
 - Later optional GNM Predictor workflow (Cris requested 25 Dec 11:31): audit official weights, licence, architecture and head-from-photo/video capabilities. Prototype on-device or optional local inference, profile actual iPad memory/latency, validate generated head topology, identity/expression compatibility and head/body seam/rig alignment before integrating; do not replace the existing GNM Body rig or claim a full-body predictor.

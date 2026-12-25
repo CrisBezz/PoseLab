@@ -1,6 +1,6 @@
 """Pass real Chromium multi-touch contacts through the viewport, not dispatched JS events."""
 from playwright.sync_api import sync_playwright
-from pathlib import Path
+from browser_save import save_text
 import hashlib,json,os,sys
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -20,15 +20,13 @@ with sync_playwright() as p:
    touch('touchMove',[(x+(u-x)*k/5,y+(v-y)*k/5) for (x,y),(u,v) in zip(a,z)]);page.wait_for_timeout(20)
   touch('touchEnd',[])
  def click(id):page.locator('#'+id).click()
- def save():
-  with page.expect_download() as d:click('save')
-  return json.loads(Path(d.value.path()).read_text())
+ def save(real=False):return json.loads(save_text(page,real=real))
  def shot():
   page.wait_for_timeout(250)
   return hashlib.sha256(page.locator('#canvas canvas').screenshot()).hexdigest()
  def disabled(id):return page.locator('#'+id).is_disabled()
  def notice(s):page.wait_for_function('(s)=>document.querySelector("#notice").textContent.includes(s)',arg=s)
- initial=save()
+ initial=save(real=True)
  page.get_by_role('button',name='Wave',exact=True).click();wave=save()
  page.get_by_role('button',name='Stride',exact=True).click();stride=save()
  assert wave!=initial and stride!=wave
@@ -69,7 +67,7 @@ with sync_playwright() as p:
  # Portrait canvas remains functional.
  page.set_viewport_size({'width':834,'height':1194});click('front')
  tap(2);assert save()==wave
- tap(3);assert save()==stride
+ tap(3);assert save(real=True)==stride
  assert not errors,errors
  print('PASS: actual CDP two/three-touch taps one history step; empty/held/moved/cancelled/four-touch guards; viewport-only scope; orbit/pan/pinch motion; FK/IK mode taps; portrait.')
  b.close()

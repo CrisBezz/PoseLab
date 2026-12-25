@@ -33,3 +33,5 @@ P5.2: Symmetry toggle alongside View/Rotate/IK, default off. Mirrors manual FK r
 Develop: node scripts/test-symmetry.mjs; python scripts/smoke-symmetry.py with local server.
 
 P5.3: On the 3D viewport, a quick stationary two-finger tap undoes and a three-finger tap redoes a pose edit. Lift all fingers to commit. Pan/pinch/orbit and long or moved touches never change history; FK/IK drags and capture remain separate. The header buttons work as before.
+
+P5.4: Rotate → outer grey circle rotates parallel to the screen; camera-facing ring remains usable as the viewport orbits. RGB joint-local rings and amber centre free rotation are separate controls. Symmetry mirrors the edit and Undo/Redo restores both sides as before.
