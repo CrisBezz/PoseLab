@@ -1,14 +1,14 @@
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.0';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P9.1';
+import {setupOffline} from './offline-ui.js?v=P9.2';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
 import {OrbitControls} from './vendor/OrbitControls.js?v=P7.1';
 import {TransformControls} from './vendor/TransformControls.js?v=P7.1';
 import {verifiedModel,verifiedPhysique,extendModel,loadTopology} from './model.js?v=P4.0';
-import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P4.0';
+import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P9.2';
 import {validatePhysique,buildMouthControl} from './physique.js?v=P8.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P4.0';
@@ -344,8 +344,14 @@ function saveProject(){
  else download(snapshot(),'PoseLab-character.poselab','application/json');
 }
 async function openProjectFile(file){
- if(!file)return;if(file.size>128*1024*1024)throw Error('Project exceeds size limit.');
- const text=await file.text(),kind=JSON.parse(text).format;if(poseBlendSession)throw Error('Finish the pose blend first.');performanceUI.stop(false);
+ if(!file)return;if(file.size>128*1024*1024)throw Error('Project exceeds 128 MiB size limit.');
+ // iPad Files can report custom extensions as a generic type. The chooser
+ // is unrestricted; the actual project header and existing strict codecs
+ // validate content, never the file label or extension.
+ let text;try{text=await file.text()}catch(e){throw Error('Unable to read the selected file. Download it locally and try again.')}
+ let kind;try{kind=JSON.parse(text)?.format}catch(e){throw Error('Not a readable PoseLab project. Choose a .poselab file saved by PoseLab.')}
+ if(kind!=='PoseLab own'&&kind!=='PoseLab')throw Error('Not a PoseLab project. Choose a .poselab file saved by PoseLab.');
+ if(poseBlendSession)throw Error('Finish the pose blend first.');performanceUI.stop(false);
  if(kind==='PoseLab own'){
   const loaded=deserializeOwnProject(text,solver);
   if(!validatePhysique(solver,loaded.state))throw Error('Saved driver proportions invalid.');

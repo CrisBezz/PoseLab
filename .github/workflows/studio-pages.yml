@@ -56,6 +56,7 @@ jobs:
           python scripts/smoke-own-auto-fit.py
           python scripts/smoke-own-weights.py
           python scripts/smoke-own-photo.py
+          python scripts/smoke-project-picker.py
           python scripts/smoke-uv.py
           python scripts/smoke-symmetry.py
           python scripts/smoke-touch-history.py

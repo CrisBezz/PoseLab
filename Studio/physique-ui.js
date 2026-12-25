@@ -21,7 +21,7 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  const library=group(panel,'My physiques',false),name=el('input');name.type='text';name.maxLength=48;name.placeholder='Name current physique';name.setAttribute('aria-label','Physique name');
  const list=el('select');list.setAttribute('aria-label','Saved physiques');let records=readPresetLibrary();
  const sync=()=>{list.replaceChildren(new Option('Choose saved physique',''));records.forEach((p,i)=>list.append(new Option(p.name,String(i))));apply.disabled=remove.disabled=true};
- const buttons=el('div',null,'preset');const save=el('button','Save current'),apply=el('button','Apply saved'),remove=el('button','Delete saved'),exportButton=el('button','Export physique'),importButton=el('button','Import physique'),file=el('input');file.type='file';file.accept='.posephysique,application/json';file.hidden=true;
+ const buttons=el('div',null,'preset');const save=el('button','Save current'),apply=el('button','Apply saved'),remove=el('button','Delete saved'),exportButton=el('button','Export physique'),importButton=el('button','Import physique'),file=el('input');file.type='file';file.hidden=true; // Custom iPad extensions may have a generic MIME; validate content below.
  buttons.append(save,apply,remove,exportButton,importButton);library.append(name,list,buttons,file);
  const selected=()=>list.value===''?null:records[+list.value];
  list.onchange=()=>{apply.disabled=remove.disabled=!selected()};sync();
@@ -33,7 +33,7 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  apply.onclick=()=>{const p=selected();if(p)transaction(()=>state.identity.set(p.identity))};
  remove.onclick=()=>{const p=selected();if(!p||!confirm('Delete saved physique "'+p.name+'"?'))return;try{const next=records.filter(r=>r!==p);savePresetLibrary(next);records=next;sync();say('Saved physique removed.')}catch(e){say(e.message)}};
  exportButton.onclick=()=>{try{const label=name.value.trim()||'My physique',text=physiqueJSON(label,state.identity),safe=label.replace(/[^a-zA-Z0-9 _-]/g,'_');download(text,safe+'.posephysique','application/json');say('Physique exported.')}catch(e){say(e.message)}};
- importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){const p=parsePhysique(await file.files[0].text());if(transaction(()=>state.identity.set(p.identity)))say('Physique loaded: '+p.name)}}catch(e){say(e.message)}finally{file.value=''}};
+ importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){if(file.files[0].size>65536)throw Error('Physique file is too large.');const p=parsePhysique(await file.files[0].text());if(transaction(()=>state.identity.set(p.identity)))say('Physique loaded: '+p.name)}}catch(e){say(e.message)}finally{file.value=''}};
  library.append(el('p','Saved starts are stored on this device only. Export a physique to carry it between devices.'));
  const measureRows=[];
  function dimSlider(parent,m,factor=100,unit='cm'){

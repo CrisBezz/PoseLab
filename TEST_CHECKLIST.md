@@ -120,3 +120,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P9.1 device acceptance — bound Own reference photo
 - P9.0 Cris PASS bound and poseable 25 Dec 19:27 AEST, but Photo import failure. Open a bound Own project → Photo → Choose photo → select from Photos or Files. The preview should appear immediately and local detection follow. Try same photo again, JPG/PNG, and original device photo if supported. If failure, note exact visible status; HEIC may need JPG conversion on browsers without decode support.
 - Match pose, Undo/Redo, save/reopen, export NOM POSE layer: original imported topology, UVs, fitted joints and weight edits stay intact. A bad replacement must preserve previous valid reference. Prepare P9.1 again for offline.
+
+# P9.2 device acceptance — custom Files picker
+- Tap Open and select existing .poselab from iPad Files without renaming; source rig, pose, topology and weights should reopen exactly. Then Photo → Choose photo → Match pose to complete P9.1 testing. Unsupported files must produce a clear message and leave current project unchanged. Shape → My physiques → Import physique accepts its custom file extension too. Prepare P9.2 again for offline.
