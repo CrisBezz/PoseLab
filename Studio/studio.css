@@ -26,3 +26,21 @@
 #photoEditorStage #photoCanvas{max-width:100%;max-height:100%}
 .photo-editor-tip{margin:0}
 @media(max-width:600px){#photoEditor{width:calc(100% - 12px);height:calc(100% - 12px);padding:8px}.photo-editor-toolbar strong{font-size:15px}.photo-editor-tip{font-size:12px}}
+
+/* P3 camera/video controls remain in the existing compact dock. */
+.capture-controls input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.capture-controls input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.capture-controls .row{font-size:13px}
+.capture-controls .row select{width:auto;max-width:55%}
+.capture-channels{display:flex;flex-wrap:wrap;gap:6px}
+.capture-channels label{display:flex;align-items:center;gap:3px;padding:6px;border:1px solid var(--line);border-radius:7px;min-height:44px;font-size:13px}
+#capturePreview{position:relative;width:100%;margin:8px 0;overflow:hidden;border-radius:9px;background:#11151c}
+#captureVideo{width:100%;height:auto;display:block}
+#captureOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#capturePreview[hidden],#captureRunning[hidden],#faceCaptureOptions[hidden],#videoTimeRow[hidden]{display:none}
+#captureCounts{min-height:32px}
+.capture-controls .preset button{padding:8px}
+
+#captureActions{position:sticky;top:-13px;z-index:2;background:var(--panel);padding:6px 0 8px;border-bottom:1px solid var(--line)}
+#captureActions[hidden]{display:none}
+#captureActions button{font-size:13px;margin-top:0}

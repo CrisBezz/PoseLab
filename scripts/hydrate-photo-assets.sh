@@ -10,4 +10,7 @@ for f in vision_wasm_internal.js vision_wasm_internal.wasm vision_wasm_nosimd_in
 done
 curl -fsSL --retry 3 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task' -o Studio/assets/pose_landmarker_full.task
 curl -fsSL --retry 3 'https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/LICENSE' -o Studio/vendor/mediapipe/LICENSE.txt
+for n in face hand; do
+  curl -fsSL --retry 3 "https://storage.googleapis.com/mediapipe-models/${n}_landmarker/${n}_landmarker/float16/1/${n}_landmarker.task" -o "Studio/assets/${n}_landmarker.task"
+done
 sha256sum -c scripts/photo-assets.sha256

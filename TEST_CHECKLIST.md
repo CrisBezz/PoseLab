@@ -24,3 +24,10 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P2.1 enlarged editor
 - P2.0 user PASS 25 Dec 09:51 AEST; individual subchecks not separately confirmed.
 - [ ] Photo → Edit photo larger. The full image and markers occupy most of the screen, correct aspect ratio. Test portrait and landscape. Drag with Pencil/finger; adjusted count updates. Tap Done; same marker corrections in small preview, no change to model until Match pose. Reopen; edits persist. Match pose, Undo and export still work.
+
+# P3 device acceptance (one consolidated round)
+- [ ] Open Capture; Body selected, Start camera and grant permission (or Choose video, e.g. a full-body clip). Stand where entire body is visible, move arms and legs. Check rig/mesh follows; scan rate displayed is measured, target is not guaranteed.
+- [ ] Pause/scrub a video, adjust smoothing and Freeze pose / keep snapshot. Camera must stop. Undo restores exact previous pose, Redo restores frozen pose. Cancel capture restores to starting character; switch away ends capture.
+- [ ] Hands only: show your palm and curl fingers, rotate wrist. Close framing gives best landmarks. Face only: Head view, look straight and relaxed, Calibrate neutral; smile, blink, turn head, test expression strength. Face motion is approximate, with 13 eye/lower-face PCA channels. No identity reconstruction, tongue capture or exact head depth.
+- [ ] Enable Body + Face + Hands together if distance allows. Use lower target scan rate if needed. Occlusion holds prior pose; no jumps to invented landmarks. Permissions refusal leaves original pose.
+- [ ] Export frozen NOM to Nomad; sculpt geometry retains original quads, UVs and physique. Save/Open .poselab retains character only. P1/P2 controls still available.

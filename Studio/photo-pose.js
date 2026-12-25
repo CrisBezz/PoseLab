@@ -52,11 +52,11 @@ function boundedDirection(upper,lower,max){
  if(transverse.length()<EPS){transverse=V(0,0,1).addScaledVector(upper,-upper.z);if(transverse.length()<EPS)transverse=V(1,0,0).addScaledVector(upper,-upper.x)}
  return {dir:upper.clone().multiplyScalar(Math.cos(max)).addScaledVector(transverse.normalize(),Math.sin(max)),clamped:true};
 }
-export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends=true}={}){
+export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends=true,fastFK=false}={}){
  if(!data||data.points?.length!==33||!Number.isFinite(threshold)||threshold<0||threshold>1)throw Error('Detect photo landmarks first.');
  const state=cloneState(s,source),map=s.jointMap,changed=new Set(),skipped=[],limited=[];
  const reliable=(...ids)=>ids.every(i=>landmarkConfidence(data.points[i])>=threshold&&validPoint(data.points[i].world));
- const p=i=>mpVec(data.points[i]),j=n=>map[n],at=n=>vectorAt(s.worldT,j(n)),evaluate=()=>s.evaluate(state.identity,state.expression,state.rotations,state.translation);
+ const p=i=>mpVec(data.points[i]),j=n=>map[n],at=n=>vectorAt(s.worldT,j(n)),evaluate=()=>s.evaluate(state.identity,state.expression,state.rotations,state.translation,fastFK);
  const reset=n=>{state.rotations.fill(0,j(n)*3,j(n)*3+3);evaluate()};
  function align(n,child,target){
   if(!target||target.length()<EPS)return false;
@@ -104,7 +104,7 @@ export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends
  if(!changed.size){s.evaluate(source.identity,source.expression,source.rotations,source.translation);throw Error('No reliable joints. Lower the confidence threshold or correct landmarks.')}
  let grounded=false;
  if(ground&&reliable(27,28,29,30,31,32)){
-  evaluate();let min=Infinity;for(let i=1;i<s.vOut.length;i+=3)min=Math.min(min,s.vOut[i]);if(Number.isFinite(min)){state.translation[1]-=min;grounded=true;}evaluate();
+  s.evaluate(state.identity,state.expression,state.rotations,state.translation);let min=Infinity;for(let i=1;i<s.vOut.length;i+=3)min=Math.min(min,s.vOut[i]);if(Number.isFinite(min)){state.translation[1]-=min;grounded=true;}evaluate();
  }
  // Return a private candidate; only the caller commits through one history step.
  if(!Object.values(state).every(a=>a.every(Number.isFinite))){s.evaluate(source.identity,source.expression,source.rotations,source.translation);throw Error('Pose fit was invalid; character unchanged.')}

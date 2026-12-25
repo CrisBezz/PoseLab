@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PoseLab face binding audit</title></head>
+<body><p>This developer-only reconstruction derives GNM bindings from the public neutral model, not a person's camera or video. Run at /scripts/generate-face-binding.html on the local HTTP server. The audited JSON is in Studio/assets; GPU raster differences may affect the regenerated result.</p><pre id="status">Loading…</pre><script src="../Studio/vendor/gnm-body.js"></script><script type="module">
+import * as T from '../Studio/vendor/three.module.js';
+import {decode,MODEL_SHA} from '../Studio/model.js';
+const url='../Studio/assets/';
+const parts=await Promise.all(Array.from({length:9},async(_,i)=>{const r=await fetch(url+'model-'+String(i).padStart(2,'0')+'.bin');if(!r.ok)throw Error('Model unavailable');return r.arrayBuffer()}));
+const bytes=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+if(hash!==MODEL_SHA)throw Error('Model checksum mismatch');
+const raw=JSON.parse(new TextDecoder().decode(bytes).split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,''));
+const s=new GNMBodyDemo.GNMBodySolver(raw);
+s.evaluate(new Float32Array(s.numIdentity),new Float32Array(s.numExpression),new Float32Array(s.numControlJoints*3),new Float32Array(3));s.computeNormals();
+const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(s.vOut,3));g.setAttribute('normal',new T.BufferAttribute(s.vNorm,3));g.setIndex(new T.BufferAttribute(s.visibleTriangles,1));
+const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbfa89a,roughness:.65,side:T.DoubleSide})),scene=new T.Scene();scene.background=new T.Color(0x999999);scene.add(mesh);
+scene.add(new T.HemisphereLight(0xf0f6ff,0x6b5148,2.2));let l=new T.DirectionalLight(0xfff3e3,2.5);l.position.set(1,2,3);scene.add(l);
+const cam=new T.OrthographicCamera(-.15,.15,.15,-.15,.01,3);cam.position.set(0,1.595,1);cam.lookAt(0,1.595,0);cam.updateMatrixWorld();
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(768,768);document.body.append(r.domElement);r.render(scene,cam);
+const {FilesetResolver,FaceLandmarker}=await import('../Studio/vendor/mediapipe/vision_bundle.mjs');
+const resolver=await FilesetResolver.forVisionTasks('../Studio/vendor/mediapipe/wasm');
+const face=await FaceLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:url+'face_landmarker.task',delegate:'CPU'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.3,minFacePresenceConfidence:.3});
+const result=face.detect(r.domElement);if(!result.faceLandmarks.length)throw Error('No face detected on neutral GNM');
+const original=await (await fetch(url+'face-binding.json')).json(),ids=Object.keys(original.points).map(Number),ray=new T.Raycaster(),points={};
+for(const i of ids){
+ const p=result.faceLandmarks[0][i];ray.setFromCamera(new T.Vector2(2*p.x-1,1-2*p.y),cam);
+ const hit=ray.intersectObject(mesh)[0];if(!hit)throw Error('Unbound landmark '+i);
+ const ids=[hit.face.a,hit.face.b,hit.face.c],tri=new T.Triangle(...ids.map(j=>new T.Vector3().fromArray(s.vOut,j*3)));points[i]={ids,w:tri.getBarycoord(hit.point,new T.Vector3()).toArray()};
+}
+face.close();const binding={model:original.model,method:original.method,points};const file=new Blob([JSON.stringify(binding)+'\n'],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='face-binding.json';a.textContent='Download regenerated binding';document.body.append(a);document.querySelector('#status').textContent=Object.keys(points).length+' visible landmark triangles bound.';
+</script></body></html>

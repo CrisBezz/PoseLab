@@ -19,6 +19,8 @@ jobs:
       - run: sha256sum -c scripts/photo-assets.sha256
       - run: node scripts/test-studio.mjs
       - run: node scripts/test-photo-pose.mjs
+      - run: node scripts/test-performance.mjs
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - name: Browser smoke
@@ -26,3 +28,4 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke.py
           python scripts/smoke-photo.py
+          python scripts/smoke-performance.py

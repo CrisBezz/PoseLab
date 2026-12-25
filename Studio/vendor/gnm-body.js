@@ -144,12 +144,12 @@
       this.tmpOutR = new Float64Array(9);
     }
 
-    evaluate(identity, expression, rotationsBone, translation) {
+    evaluate(identity, expression, rotationsBone, translation, jointsOnly = false) {
       const V = this.numVertices;
       const J = this.numControlJoints;
       const D = this.numDeformationJoints;
 
-      this.vBind.set(this.templateVertices);
+      if (!jointsOnly) this.vBind.set(this.templateVertices);
       for (let i = 0; i < J * 3; i++) this.jBind[i] = this.templateJoints[i];
 
       if (identity) {
@@ -161,7 +161,7 @@
           const idx = comp.indices;
           const del = comp.deltas;
           const cnt = comp.count;
-          for (let i = 0; i < cnt; i++) {
+          if (!jointsOnly) for (let i = 0; i < cnt; i++) {
             const v3 = idx[i] * 3;
             const d3 = i * 3;
             this.vBind[v3]     += c * del[d3];
@@ -175,7 +175,7 @@
         }
       }
 
-      if (expression) {
+      if (expression && !jointsOnly) {
         for (let k = 0; k < this.numExpression; k++) {
           const c = expression[k];
           if (c === 0) continue;
@@ -246,6 +246,9 @@
         this.worldT[j3 + 2] = this.worldT[p3 + 2] + this.worldR[p9 + 6] * dx + this.worldR[p9 + 7] * dy + this.worldR[p9 + 8] * dz;
       }
 
+      // PoseLab: capture can evaluate only the identical FK prefix, leaving
+      // vertex/skin buffers untouched until a candidate is rendered.
+      if (jointsOnly) return this.worldT;
       if (!hasPose) { this.vOut.set(this.vBind); return this.vOut; }
       // Build 88 deformation joint transforms (with swing-twist!)
       for (let d = 0; d < D; d++) {
