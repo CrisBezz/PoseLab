@@ -1,4 +1,4 @@
-import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL,yawSilhouette,fitCalibrated} from '../Studio/physique-fit.js';import {extractMask,maskFeatures,validateEditedMask,detectSideDirection} from '../Studio/physique-mask.js';import {paintMaskStroke} from '../Studio/physique-mask-editor.js';
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL,yawSilhouette,fitCalibrated,ROWS} from '../Studio/physique-fit.js';import {extractMask,maskFeatures,validateEditedMask,detectSideDirection} from '../Studio/physique-mask.js';import {paintMaskStroke} from '../Studio/physique-mask-editor.js';
 globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
 const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),e=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,e));
 const W=640,H=640;
@@ -162,3 +162,17 @@ assert.equal(detectSideDirection(validateEditedMask(mirrored,W,H)),'left');
 const noFoot={...sideMask,mask:new Uint8Array(W*H)};assert.equal(detectSideDirection(noFoot),null);
 const offSample={format:'PoseLab sample turnaround',pose:'standing',height:multiSample.height,front:png(offRaster[0]).toString('base64'),side:png(offRaster[1]).toString('base64'),extra:[{angle:45,image:png(offRaster[2]).toString('base64')},{angle:-45,image:png(offRaster[3]).toString('base64')}]};
 const offPath='Studio/assets/physique-reference-offset.json';if(process.argv.includes('--write-sample'))fs.writeFileSync(offPath,JSON.stringify(offSample)+'\n');else{verifySample(offPath,offSample);const saved=JSON.parse(fs.readFileSync(offPath,'utf8'));assert.deepEqual(saved.extra.map(x=>x.angle),offSample.extra.map(x=>x.angle));for(let i=0;i<2;i++){const extract=b64=>{const data=Buffer.from(b64,'base64'),parts=[];for(let p=8;p<data.length;){const n=data.readUInt32BE(p);if(data.toString('ascii',p+4,p+8)==='IDAT')parts.push(data.subarray(p+8,p+8+n));p+=12+n}return inflateSync(Buffer.concat(parts))};const a=extract(saved.extra[i].image),b=extract(offSample.extra[i].image);let diff=0;assert.equal(a.length,b.length);for(let j=0;j<a.length;j++)if(a[j]!==b[j])diff++;assert(diff<a.length*.001)}}
+
+import {frontRegionConstraints,projectedRegionFeatures,validRegionConstraints} from '../Studio/physique-regions.js';
+
+
+// Separated limb/torso intervals provide additional independently visible
+// constraints beyond the old silhouette's outer bounds and total row area.
+const detailedRegions=frontRegionConstraints(extractMask(multiRaster[0],W,H),ROWS);
+assert(detailedRegions.length>=30&&validRegionConstraints(detailedRegions,ROWS));
+const detailedFit=fitCalibrated(s,[...multiPhotos.slice(0,2).flat(),multiHeight],'standing',null,8,()=>{},[],false,detailedRegions),detailedMetrics=metrics(detailedFit);
+const regionTruth=detailedRegions.flatMap(x=>[x.lo,x.hi]);multiState.identity.set(two.identity);standingReferencePose(s,multiState.rotations,two.referenceStance);let vTwo=s.evaluate(multiState.identity,multiState.expression,multiState.rotations,multiState.translation).slice();
+const twoRegionRMS=error(projectedRegionFeatures(s,vTwo,detailedRegions,0,yawSilhouette),regionTruth);
+console.log('Detailed anatomical interval %',twoRegionRMS*100,detailedFit.regionRMS*100,'held-out %',twoMetrics.held*100,detailedMetrics.held*100,'neutral vertex mm',twoMetrics.rest*1000,detailedMetrics.rest*1000);
+assert(detailedFit.regionRMS<twoRegionRMS*.8&&detailedMetrics.rest<twoMetrics.rest*.8&&detailedMetrics.held<twoMetrics.held);
+assert(!validRegionConstraints([{row:200,group:'bogus',lo:0,hi:1}],ROWS));

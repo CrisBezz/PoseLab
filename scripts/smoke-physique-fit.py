@@ -219,6 +219,19 @@ with sync_playwright() as p:
   page.locator('#matchPhoto').click();matched=json.loads(save_text(page));assert matched['identity']==photo_fit['identity'] and matched['rotations']!=photo_fit['rotations']
   page.locator('#undo').click();assert json.loads(save_text(page))==photo_fit
  page.locator('#undo').click();assert json.loads(save_text(page))==original
+ # Region constraints are actual separated front intervals, not extra
+ # hand-picked points. Same model with explicit detailed-fit checkbox.
+ open_fit();page.get_by_role('button',name='Try four-view sample').click()
+ page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ page.locator('.physique-fit-card').nth(2).get_by_role('button',name='Remove view 3').click()
+ page.locator('.physique-fit-card').nth(3).get_by_role('button',name='Remove view 4').click()
+ assert page.get_by_label('Fit anatomical limb gaps').is_enabled()
+ page.get_by_label('Fit anatomical limb gaps').check()
+ page.locator('.physique-fit-card').first.get_by_role('button',name='View overlay').click()
+ run_fit();assert 'Anatomical interval error' in page.locator('.fit-status').inner_text()
+ page.get_by_role('button',name='Apply fitted physique').click()
+ detailed_fit=json.loads(save_text(page));assert detailed_fit['identity']!=original['identity'] and detailed_fit['rotations']==original['rotations']
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
  assert not errors,errors
  print('Real browser P14: sample and actual native Photos/Files, worker fit, precise state/pose preservation, one Undo/Redo and Cancel passed.')
  b.close()

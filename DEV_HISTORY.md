@@ -177,3 +177,7 @@
 
 ## 2026-12-26 — P15.2 shape/pose workflow
 - Explicit Apply shape + reference stance (one transaction, restore unobserved head/hand/finger details, reset old pins, ground) or Apply shape → Photo pose (same local front pixels, existing detector, no implicit pose mutation; Match separate history). Existing shape-only behavior retained. Actual direct handoff detected landmarks and Match changed pose while maintaining fitted identity. Native PHYSIQUE/BODY POSE preserved, full local browser/real Photo/strict offline gates. Device acceptance pending. Extreme giant thickness prototype not shipped: residual improvement 4.13→2.75% accompanied unacceptable visual/triangle distortions.
+
+
+## 2026-12-26 — P16.0 anatomy-aware silhouette intervals
+- Optional visible separated front limb/torso interval constraints matched against actual GNM skin ownership projection, default off and min evidence threshold. Controlled independent reference held-out 120° RMS .255→.166%, true neutral 3D vertex RMS 3.86→2.30mm. Supplied moderate alpha/shaded residuals improved; pair fit consistency slightly worse, hence optional. Extreme giant improved 4.13→3.58% overall but remains safely refused. No arbitrary vertex warp. Browser and offline gates include optional detailed fit.

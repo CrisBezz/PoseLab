@@ -47,3 +47,5 @@
 - P15.1: optional bounded camera yaw refinement and automatic profile direction with explicit uncertainty/override. Measured independent off-angle improvement; no perspective or exact yaw claim. Next streamline taking fitted shape into posing and investigate artist morph expansion separately.
 
 - P15.2: explicit shape-only, shape+estimated reference stance, or hand off front image to Photo pose. Independent native layers and history; no arbitrary pose claim. Experimental artist thickness expansion rejected for geometry quality; pursue anatomy-aware constraints and compatible artist targets.
+
+- P16.0: anatomical silhouette interval fit optional when front mask has clear limb gaps; controlled 3D/held-out improvement, no claim of extreme stylised reconstruction. Investigate exact GNM artist-sculpt round trip and retained indexed skin weights for intentionally customised body shapes.

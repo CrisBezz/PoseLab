@@ -218,3 +218,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P15.2 end-to-end physique and pose
 - Start in Wave; Fit relaxed standing sample. Apply shape + reference stance, observe physique and approximate standing limbs; one Undo restores original shape and pose, Redo restores both. Export NOM with PHYSIQUE and BODY POSE; same original UVs/layer endpoints.
 - Repeat, Apply shape → Photo pose. Front source appears in Photo panel automatically, body remains in previous pose until Match pose. Inspect/edit detected landmarks, Match and check shape is unchanged. Separate Undo for pose and shape. Poor detector gives clear message, no false pose. Reprepare offline P15.2.
+
+
+# P16.0 anatomical intervals
+- Load mismatched-physique four-view sample, remove optional views to compare two-view, enable Fit anatomical limb gaps (if enough evidence). Front overlay shows colored intervals, Fit displays anatomical interval error, then Apply. Pose unchanged, Undo/Redo and native PHYSIQUE layer. For original cutouts/shaded pics optional detail fit may improve region correspondence; default off is preserved. Extreme Giant may still refuse, do not force. Reprepare offline P16.0.
