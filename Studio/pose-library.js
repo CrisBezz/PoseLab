@@ -63,3 +63,34 @@ export function applyHandPreset(s,state,side,key){
   const right=s.jointMap[s.jointNames[j].replace('left_','right_')];state.rotations.set(target.subarray(right*3,right*3+3),right*3)
  }}
 }
+
+// One portable archive for all named poses. Same exact validation as a single
+// preset, no physique, geometry, camera or capture media in the archive.
+export const MAX_POSE_ARCHIVE=1024*1024;
+export function poseArchive(rows){
+ const poses=validateArchiveRows(rows);
+ return JSON.stringify({format:'PoseLab pose library',version:1,rig:POSE_RIG,poses});
+}
+function validateArchiveRows(rows){
+ if(!Array.isArray(rows)||rows.length>MAX_POSES)throw Error('Invalid pose library size.');
+ const clean=rows.map(p=>makePose(p.name,p));
+ if(new Set(clean.map(p=>p.name.toLowerCase())).size!==clean.length)throw Error('Pose library contains duplicate names.');
+ return clean;
+}
+export function parsePoseArchive(text){
+ if(typeof text!=='string'||text.length>MAX_POSE_ARCHIVE)throw Error('Pose library file is too large.');
+ const data=JSON.parse(text);
+ if(data?.format!=='PoseLab pose library'||data.version!==1||data.rig!==POSE_RIG)throw Error('Unsupported PoseLab pose library.');
+ return validateArchiveRows(data.poses);
+}
+export function mergePoseArchive(existing,incoming){
+ const rows=validateArchiveRows(existing),added=[];
+ for(const p of validateArchiveRows(incoming)){
+  const old=rows.find(o=>o.name.toLowerCase()===p.name.toLowerCase());
+  if(old){
+   if(old.rotations.some((x,i)=>x!==p.rotations[i])||old.translation.some((x,i)=>x!==p.translation[i]))throw Error('Name conflict: '+p.name+'. Rename or remove that saved pose before importing.');
+  }else{rows.push(p);added.push(p)}
+ }
+ if(rows.length>MAX_POSES)throw Error('Not enough room for this library. Import cancelled.');
+ return {rows,added:added.length};
+}

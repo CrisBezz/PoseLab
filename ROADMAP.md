@@ -18,8 +18,9 @@
 - P9.1 Photo reference reliability: direct native picker, valid raster-byte/MIME recognition, stable panel input, local decode and preview, explicit errors and previous reference retained; device acceptance pending.
 - P9.2 custom-extension Files picker: unrestricted project and physique selection; strict existing file content/size validation; user PASS 25 Dec 21:34 AEST.
 - P9.3 mirror weight painting: reciprocal bind-space vertex pairs with confidence gate, simultaneous actual paired control edits, live dual heatmap/brush and independent toggle; Cris PASS 25 Dec 22:20 AEST.
-- P10.0 Pose composition: selectable body regions for saved pose apply/blend, flip current pose, copy either side to counterpart, reset region. Device acceptance pending.
-- P10.1 Interchange: baked posed GLB, indexed UV seams and actual normals; native NOM/OBJ exports unchanged. Device acceptance pending.
+- P10.0 Pose composition: selectable body regions for saved pose apply/blend, flip current pose, copy either side to counterpart, reset region. Cumulative P10.3 iPad PASS 26 Dec 10:16 AEST.
+- P10.1 Interchange: baked posed GLB, indexed UV seams and actual normals; native NOM/OBJ exports unchanged. Cumulative P10.3 iPad PASS 26 Dec 10:16 AEST.
 - P10.2 Rig interchange: export real editable FK rig with inverse binds and full skin weights, current or source pose, optional four-weight compatibility. External Blender proof; device acceptance pending.
-- P10.3 Artist reference sheets: actual orthographic front/side/rear/three-quarter at equal scale, light/dark, original wire and skeletal overlays and high-res PNG. Device acceptance pending.
+- P10.3 Artist reference sheets: actual orthographic front/side/rear/three-quarter at equal scale, light/dark, original wire and skeletal overlays and high-res PNG. User PASS 26 Dec 10:16 AEST; protected.
+- P11.0 Visual pose library and portable collection: real GNM previews, search/paging, rename, whole-library backup and atomic merge. Device acceptance pending.
 - Later optional GNM Predictor workflow (Cris requested 25 Dec 11:31): audit official weights, licence, architecture and head-from-photo/video capabilities. Prototype on-device or optional local inference, profile actual iPad memory/latency, validate generated head topology, identity/expression compatibility and head/body seam/rig alignment before integrating; do not replace the existing GNM Body rig or claim a full-body predictor.

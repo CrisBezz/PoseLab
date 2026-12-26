@@ -113,3 +113,7 @@
 
 ## 2026-12-25 — P10.3 artist reference sheet
 - Isolated clay renderer on existing context produces four labelled actual orthographic views at a common scale; live preview, light/dark, original wire and actual joint overlays, 2048×2560 PNG. Canonical and Own source/posed, no model or camera mutation, true offline export.
+
+## 2026-12-26 — P11.0 visual pose collection
+- Cris PASS P10.3 cumulative overnight bundle at 10:16 AEST; all four hosted runs green.
+- Searchable, paginated, actual neutral GNM thumbnail gallery through existing solver/renderer; selected cards never apply a pose until explicit Apply/Blend. Rename, complete portable posepack backup, validated atomic duplicate-aware merge. Existing pose codec, region application, project state and solver retained.

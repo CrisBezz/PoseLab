@@ -144,3 +144,9 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P10.3 Artist reference sheet
 - Pose a character, Export → Reference sheet · PNG. Inspect four same-scale orthographic views; set light/dark, mesh edges and skeleton. Save PNG; 2048×2560, no changes to model or viewport when Done. Repeat with posed Own character. In prepared offline P10.3, repeat without internet.
+
+# P11.0 Visual pose collection
+- P10.3 cumulative user PASS 26 Dec 10:16 AEST.
+- Pose → My poses: save Wave and Stride with names. Browse poses visually; search, tap a card, and ensure character is unchanged until Apply or Blend. Test region selection, Undo and bound Own character.
+- Rename selected via name field. Backup all poses to Files; Import pose library, confirm identical names/poses are skipped, new poses merge, a conflicting same-name pose refuses without replacing others. Existing individual pose files remain available.
+- Prepare P11.0 offline; same gallery and library backup/import without connection.

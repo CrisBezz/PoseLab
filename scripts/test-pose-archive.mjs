@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {makePose,poseArchive,parsePoseArchive,mergePoseArchive,MAX_POSES} from '../Studio/pose-library.js';
+const a=makePose('Wave',{rotations:new Float32Array(192),translation:new Float32Array(3)});
+const b=makePose('Stride',{rotations:new Float32Array(192).fill(.3),translation:[.1,0,0]});
+assert.deepEqual(parsePoseArchive(poseArchive([a,b])),[a,b]);
+assert.deepEqual(mergePoseArchive([a],[a,b]),{rows:[a,b],added:1});
+assert.deepEqual(mergePoseArchive([a],[{...a,name:'wave'}]),{rows:[a],added:0});
+assert.throws(()=>mergePoseArchive([a],[{...b,name:'wave'}]),/Name conflict/);
+assert.throws(()=>parsePoseArchive(poseArchive([a,{...b,name:'wave'}])),/duplicate/);
+assert.throws(()=>parsePoseArchive(JSON.stringify({...JSON.parse(poseArchive([a])),poses:[{...a,rotations:[1]}]})),/Invalid/);
+assert.throws(()=>mergePoseArchive(Array.from({length:MAX_POSES},(_,i)=>({...a,name:'Pose '+i})),[b]),/Not enough room/);
+assert.throws(()=>parsePoseArchive('x'.repeat(1024*1024+1)),/too large/);
+assert.deepEqual(a.translation,[0,0,0]);
+console.log('Pose pack: exact portable arrays, unique names, duplicate skip and atomic conflict/cap refusals.');
