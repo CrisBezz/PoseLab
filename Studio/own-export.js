@@ -13,7 +13,7 @@ export function ownOBJ(mesh,v){
   lines.push('f '+face.join(' '));
  }return enc.encode(lines.join('\n')+'\n');
 }
-export function ownNOM(mesh,v,{layer=false,layerName="POSE"}={}){
+export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null}={}){
  if(v.length!==mesh.positions.length||!v.every(Number.isFinite))throw Error('Invalid posed mesh.');
  if(mesh.partialUV)throw Error('NOM requires a complete UV map or no UVs. OBJ retains partial UVs without loss.');
  let offset=0,parts=[];
@@ -35,6 +35,17 @@ export function ownNOM(mesh,v,{layer=false,layerName="POSE"}={}){
   // NOM v7 stores evaluated vertices alongside current-factor offsets.
   // At factor 0 Nomad subtracts the full delta to recover source vertices.
  }
+ if(sculptLayers!==null){
+  if(layer||!Array.isArray(sculptLayers)||sculptLayers.length>8)throw Error('Invalid distinct sculpt layers.');
+  for(const {name,from,to} of sculptLayers){
+   if(typeof name!=='string'||!name.trim()||name.length>64||/[\u0000-\u001f]/.test(name)||from?.length!==v.length||to?.length!==v.length||!from.every(Number.isFinite)||!to.every(Number.isFinite))throw Error('Invalid sculpt layer endpoints.');
+   const offsets=Float32Array.from(to,(x,i)=>Math.fround(x)-Math.fround(from[i]));
+   if(!offsets.some(x=>x!==0))continue;
+   native.layers.push({name,factor:1,factor_offset:1,visible:true,visible_offset:true,offsets:field(offsets,'f32vec3',3,4,'setFloat32')});
+  }
+  if(native.layers.length)native.active_layer=native.layers.length-1;
+ }
+
  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<v.length;i++){let k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}
  const project={meshes:[native],materials:[{version:1,material_type:'opaque',color:[.64,.64,.64],opacity:1,roughness:.6,metalness:0,smooth_shading:1}],scene:[{name:mesh.name,mesh:0,matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],selected:true,selected_main:true,children:[]}],settings:{camera_pivot:lo.map((x,i)=>(x+hi[i])/2),camera_rotation:[0,0,0,1],camera_translation:[0,0,1.5*Math.hypot(...lo.map((x,i)=>hi[i]-x))]}};
  const json=enc.encode(JSON.stringify(project)),binAt=align4(72+json.length),size=binAt+offset,out=new Uint8Array(size),h=new DataView(out.buffer);

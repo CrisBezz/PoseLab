@@ -51,6 +51,9 @@ with sync_playwright() as p:
  assert page.locator('#photoList button').count()==4
  fit();print(page.locator('#quality').text_content(),flush=True)
  page.locator('#threeQuarter').click()
+ if os.environ.get('POSEL_REAL_HEAD_PACK'):
+  with page.expect_download() as out:page.locator('#sendBody').click()
+  pack=out.value.path().read_bytes();assert json.loads(pack)['format']=='PoseLab fitted head mesh';pathlib.Path(os.environ['POSEL_REAL_HEAD_PACK']).write_bytes(pack)
  page.locator('#strength').fill('0');neutral_obj=download('saveOBJ').decode()
  page.locator('#strength').fill('1');obj=download('saveOBJ').decode()
  assert obj.count('\nv ')==17821 and obj.count('\nf ')==17662 and obj!=neutral_obj

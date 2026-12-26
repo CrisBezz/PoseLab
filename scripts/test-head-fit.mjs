@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {readHeadModel,evaluateHead,headMesh,V,MODEL_SHA,META_SHA} from '../HeadStudio/head-model.js';
 import {fitHead,landmarks,projectPoints} from '../HeadStudio/head-fit.js';
 import {createHash} from 'node:crypto';
+import {makeHeadPack} from '../Studio/head-transfer.js';
 import {expressionNOM} from '../HeadStudio/head-export.js';
 const dir=process.env.GNM_HEAD_ASSETS||'/tmp/headAssets',bytes=fs.readFileSync(dir+'/gnm_head.npz'),metadata=fs.readFileSync(dir+'/metadata.json');
 assert.equal(createHash('sha256').update(bytes).digest('hex'),MODEL_SHA);assert.equal(createHash('sha256').update(metadata).digest('hex'),META_SHA);
@@ -34,6 +35,7 @@ assert.equal(layer.name,'EXPRESSION');assert.equal(layer.factor,1);assert.equal(
 const neutral=evaluateHead(m,r.id,null,.76),matched=evaluateHead(m,r.id,r.expressions[0],.76,1);let error=0,maxDelta=0;
 for(let i=0;i<matched.length;i++){const v=dv.getFloat32(ba+native.vertices.offset+i*4,true),d=dv.getFloat32(ba+layer.offsets.offset+i*4,true);assert.equal(v,matched[i]);error=Math.max(error,Math.abs(v-d-neutral[i]));maxDelta=Math.max(maxDelta,Math.abs(d));}
 assert(error<2e-7&&maxDelta>1e-4);assert.throws(()=>expressionNOM(m,headMesh(m),r.id,Array(m.ne).fill(0),1),/no measurable/);
+if(process.env.POSEL_HEAD_PACK_FIXTURE)fs.writeFileSync(process.env.POSEL_HEAD_PACK_FIXTURE,JSON.stringify(makeHeadPack(m.base,evaluateHead(m,r.id,null,1),evaluateHead(m,r.id,r.expressions[0],1,1),m.quads,m.uvs)));
 if(process.env.POSEL_HEAD_LAYER_FIXTURE){const f=process.env.POSEL_HEAD_LAYER_FIXTURE;fs.writeFileSync(f,layerBytes);fs.writeFileSync(f+'.source',Buffer.from(neutral.buffer));fs.writeFileSync(f+'.matched',Buffer.from(matched.buffer));}
 console.log('P12.1 expression layer neutral maximum error',error,'m; maximum matched delta',maxDelta,'m.');
 console.log('P12 actual GNM geometry / shared identity / pose proof PASS');
