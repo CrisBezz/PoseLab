@@ -59,3 +59,5 @@
 - P19.0: exact full triangle silhouette comparison (before/after, all views, rejected fit included) gives honest evidence beyond sampled rows. Next streamline loading artist turnaround sheets and explore bounded shape basis improvements only with held-out geometry tests.
 
 - P20.0: artist turnaround sheets can be split locally into the same calibrated reference slots. Measured actual touch/fit workflow; no promise of arbitrary stylised automatic reconstruction.
+
+- P21.0: Head Studio artist multi-view sheet splitter, enlarged direct crop alignment and individual remove. Next: explicit reusable head reference set and per-view fitted landmark diagnostics, then strengthen indexed sculpt round trip.

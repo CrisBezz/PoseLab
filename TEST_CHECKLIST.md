@@ -247,3 +247,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P20.0 turnaround sheets
 - Open Shape → Match physique from photos → Sheet · Files/Photos. Draw around each full figure, Assign crop to Front, Side and optional Views 3/4; select a slot to replace/remove it. Cancel leaves prior fit and references untouched. Use selected references; inspect extracted masks, set extra angles and direction, Fit, Review full silhouette, Apply shape; one Undo restores earlier character. Reprepare P20 offline and repeat from Files.
 - Supplied four-view PNG: top left Front, top right Side (facing right), bottom left View 3 = 42°, bottom right View 4 = -48°; height 171.2 cm. Crop each quadrant leaving background.
+
+# P21.0 Head Studio artist references
+- Head Studio → Load Head Studio → Head turnaround sheet · Photos or Files. Crop each full head including forehead and chin; Assign crop then Use selected references. Up to five of same character. Open Align crop larger, drag the square and change size; Cancel preserves current fit, Use crop requires re-fit. Remove just selected photo if unsuitable; fit again. Export verified editable expression NOM and send head to Body. Body P20 sheet splitter remains unchanged; reprepare offline P21.

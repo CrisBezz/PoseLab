@@ -10,3 +10,14 @@
 #headLoading{position:absolute;inset:0;background:#171b23f2;z-index:5;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px}
 #headLoading img{margin-bottom:12px}#headLoading strong{font-size:18px}#headLoading p{max-width:360px;margin:8px}
 #headLoading progress{width:min(260px,68vw);height:12px;accent-color:var(--accent);margin:8px 0}
+
+.head-edit-buttons{display:flex;gap:5px}.head-edit-buttons button{flex:1;font-size:12px}
+.head-crop-dialog,.turnaround-sheet-dialog{width:96%;max-width:1150px;max-height:94dvh;overflow:auto;padding:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px}
+.head-crop-dialog::backdrop,.turnaround-sheet-dialog::backdrop{background:#000a}
+.head-crop-tools,.turnaround-sheet-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.head-crop-tools label{flex:1 1 230px;display:flex;align-items:center;gap:8px;font-size:14px}.head-crop-tools input{flex:1;width:100%;accent-color:var(--accent)}
+.turnaround-sheet-controls select,.turnaround-sheet-controls button{flex:1 1 135px;min-height:42px}
+.turnaround-sheet-controls select{color:var(--text);background:#282f39;border:1px solid var(--line);border-radius:8px;padding:8px;font:14px system-ui}
+.sheet-info{font-size:13px;color:var(--muted);margin:8px 0}
+.head-crop-stage,.sheet-stage{display:flex;justify-content:center;align-items:center;background:#121a22;overflow:hidden;border-radius:8px}
+.head-crop-stage canvas,.sheet-stage canvas{display:block;max-width:100%;max-height:65dvh;width:auto;height:auto;touch-action:none;user-select:none;cursor:crosshair}

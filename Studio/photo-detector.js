@@ -41,7 +41,8 @@ export function photoType(bytes){
  }
  return null;
 }
-export async function decodePhoto(file){
+export async function decodePhoto(file,maxSide=1600){
+ if(!Number.isInteger(maxSide)||maxSide<448||maxSide>2048)throw Error('Invalid photo decode size.');
  if(!file||!file.size)throw Error('No photo data received. Choose the photo again.');
  if(file.size>PHOTO_LIMIT)throw Error('Photo exceeds 48 MB. Save a smaller JPG or PNG and try again.');
  // Copy the bytes while the native file input still retains its selection.
@@ -63,7 +64,7 @@ export async function decodePhoto(file){
    image.src=url;
   });
   if(!image.naturalWidth||!image.naturalHeight)throw Error('Unable to read the photo dimensions.');
-  const scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+  const scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Not enough memory to prepare the photo. Try a smaller JPG.');
   ctx.drawImage(image,0,0,canvas.width,canvas.height);return canvas;

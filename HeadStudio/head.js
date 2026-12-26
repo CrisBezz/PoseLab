@@ -1,6 +1,8 @@
 import * as T from '../Studio/vendor/three.module.js';
 import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
-import {decodePhoto,MEDIAPIPE_ROOT} from '../Studio/photo-detector.js?v=P9.1';
+import {decodePhoto,MEDIAPIPE_ROOT} from '../Studio/photo-detector.js?v=P21.0';
+import {openTurnaroundSheet} from '../Studio/turnaround-sheet-ui.js?v=P21.0';
+import {openHeadCrop} from './head-crop-ui.js?v=P21.0';
 import {checkedBytes} from '../Studio/performance-detector.js?v=P3.0';
 import {ownOBJ,ownNOM} from '../Studio/own-export.js?v=P12.1';
 import {download,downloadNomad} from '../Studio/export.js?v=P6.0';
@@ -21,7 +23,7 @@ function assetProgress(label){
 }
 const WASM_ROOT='https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/';
 let m=null,engine=null,TensorClass=null,faceDetector=null,views=[],selected=-1,fitted=null,worker=null,busy=false,serial=0,loadedExpressionIndex=0,scene,camera,renderer,orbit,display,mesh,latest;
-function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;}
+function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;}
 function createScene(){
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x303943);$('canvas').append(renderer.domElement);
  scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.005,10);orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.16;orbit.maxDistance=3;scene.add(new T.HemisphereLight(0xeaf1ff,0x776d66,1.5));
@@ -87,12 +89,13 @@ function refreshPhotos(){
  $('cropControls').hidden=selected<0;const v=views[selected];if(v){$('cropTitle').textContent='Photo '+(selected+1)+' / '+views.length+' · '+v.name;$('cropSize').value=v.size;$('cropX').value=v.x;$('cropY').value=v.y;drawCrop()}
  $('fit').disabled=busy||!views.length;
 }
+function invalidateFit(){fitted=null;$('result').hidden=true;updateHead()}
 function drawCrop(){
  const v=views[selected];if(!v)return;const ctx=$('preview').getContext('2d');ctx.drawImage(crop(v),0,0);
  if(v.detected){const {points,variance}=v.detected;ctx.fillStyle='#5aea99';for(let i=0;i<729;i++)if(variance[i]<100){ctx.beginPath();ctx.arc(points[i*2],points[i*2+1],1.45,0,Math.PI*2);ctx.fill()}}
  if(fitted?.points[selected]&&v.detected){const points=fitted.points[selected],w=v.detected.variance;ctx.fillStyle='#ffc473';for(let i=0;i<m.n;i++)if(w[m.active[i]]<100){ctx.beginPath();ctx.arc(points[i*2],points[i*2+1],1.3,0,Math.PI*2);ctx.fill()}}
 }
-async function addPhotos(files,{sample=false}={}){
+async function addPhotos(files,{sample=false,decoded=false}={}){
  if(!m||busy)return;
  const replacingSample=!sample&&views.length>0&&views.every(v=>v.sample);
  const remaining=Math.max(0,5-(replacingSample?0:views.length));
@@ -106,7 +109,7 @@ async function addPhotos(files,{sample=false}={}){
     // decoder has finished copying its File bytes. Some iPad file providers
     // invalidate the temporary selection if input.value is cleared early.
     msg('Reading '+(f.name||'photo')+'…');
-    const canvas=await decodePhoto(f),v={image:canvas,name:f.name||'Photo',x:.5,y:.5,size:Math.min(1,Math.min(canvas.width,canvas.height)/Math.max(canvas.width,canvas.height)),detected:null,sample};
+    const canvas=decoded?f.canvas:await decodePhoto(f),v={image:canvas,name:f.name||'Photo',x:.5,y:.5,size:Math.min(1,Math.min(canvas.width,canvas.height)/Math.max(canvas.width,canvas.height)),detected:null,sample};
     msg('Preparing '+v.name+'…');await autoCrop(canvas,v);if(replacingSample&&!added)views=[];views.push(v);added++;
    }catch(e){failures.push((f.name||'Photo')+': '+e.message)}
   }
@@ -145,9 +148,24 @@ for(const id of ['photos','photoFiles'])$(id).onchange=async e=>{
  // Clear only once decode/import finishes, permitting same-file reselection.
  try{await addPhotos(files)}finally{input.value=''}
 };
+for(const id of ['headSheetPhotos','headSheetFiles'])$(id).onchange=async e=>{
+ const input=e.currentTarget,file=input.files?.[0];if(!file||!m||busy){input.value='';return}
+ const replacingSample=views.length>0&&views.every(v=>v.sample),remaining=5-(replacingSample?0:views.length);
+ if(!remaining){input.value='';msg('Maximum five photos. Remove a photo before adding a sheet.');return}
+ const prior=$('status').textContent;let applied=false;busyUI(true);
+ try{msg('Reading local head turnaround sheet…');const canvas=await decodePhoto(file,2048),pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+  const names=Array.from({length:remaining},(_,i)=>'Head '+(i+1));
+  openTurnaroundSheet({pixels,names,maxSize:1600,heading:'Split head turnaround sheet',instructions:'Drag around each full head and some surrounding background. Assign up to five views of the same character; hair and accessories are not reconstructed. Only assigned crops will be added.',onClose:()=>{busyUI(false);if(!applied)msg(prior)},onApply:items=>{
+   const photos=items.sort((a,b)=>a.index-b.index).map(({index,pixels})=>{const c=document.createElement('canvas');c.width=pixels.width;c.height=pixels.height;c.getContext('2d').putImageData(pixels,0,0);return {canvas:c,name:'Sheet · '+names[index]}});
+   applied=true;queueMicrotask(()=>addPhotos(photos,{decoded:true}));
+  }});
+ }catch(err){busyUI(false);msg(err.message)}finally{input.value=''}
+};
+$('largeCrop').onclick=()=>{const v=views[selected];if(!v||busy)return;busyUI(true);openHeadCrop({view:v,onClose:()=>busyUI(false),onApply:draft=>{if(v.x!==draft.x||v.y!==draft.y||v.size!==draft.size){Object.assign(v,draft);v.detected=null;if(fitted)invalidateFit();refreshPhotos();msg('Head crop updated. Fit shared head when ready.')}}})};
+$('removePhoto').onclick=()=>{if(busy||selected<0)return;views.splice(selected,1);selected=Math.min(selected,views.length-1);invalidateFit();refreshPhotos();msg(views.length?views.length+' photo(s) ready. Fit shared head when ready.':'No photos selected.')};
 $('sample').onclick=async()=>{if(busy)return;if(views.length){msg('Clear photos before trying the separate Google sample.');return}busyUI(true);try{const r=await fetch('https://raw.githubusercontent.com/google/GNM/69a73d4e70c0daacdb2af9e71cc8e52260868781/gnm/prediction/fitter/sample_data/same_person_images/set_01/image_01.jpg');if(!r.ok)throw Error('Sample photo unavailable.');const file=new File([await r.blob()],'Google synthetic sample.jpg',{type:'image/jpeg'});busyUI(false);await addPhotos([file],{sample:true})}catch(e){busyUI(false);msg(e.message)}};
 $('clear').onclick=()=>{views=[];selected=-1;fitted=null;$('result').hidden=true;refreshPhotos();updateHead();msg('Photos cleared.')};
-for(const [id,key] of [['cropSize','size'],['cropX','x'],['cropY','y']])$(id).oninput=e=>{const v=views[selected];if(!v)return;v[key]=+e.target.value;v.detected=null;if(fitted){fitted=null;$('result').hidden=true;updateHead()}drawCrop()};
+for(const [id,key] of [['cropSize','size'],['cropX','x'],['cropY','y']])$(id).oninput=e=>{const v=views[selected];if(!v)return;v[key]=+e.target.value;v.detected=null;if(fitted)invalidateFit();drawCrop()};
 $('fit').onclick=fit;$('cancelFit').onclick=()=>{serial++;worker?.terminate();worker=null;busyUI(false);msg('Fit cancelled; existing head unchanged.')};
 $('strength').oninput=updateHead;$('expression').onchange=updateHead;$('expressionStrength').oninput=updateHead;$('expressionRef').onchange=e=>{loadedExpressionIndex=+e.target.value;updateHead()};
 $('front').onclick=()=>frame(0);$('side').onclick=()=>frame(Math.PI/2);$('threeQuarter').onclick=()=>frame(Math.PI/5);

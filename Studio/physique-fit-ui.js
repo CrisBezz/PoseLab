@@ -4,7 +4,7 @@ import {frontRegionConstraints} from './physique-regions.js?v=P18.0';
 import {openMaskEditor} from './physique-mask-editor.js?v=P18.0';
 import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P18.0';
 import {openComparison} from './physique-compare-ui.js?v=P19.0';
-import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P20.0';
+import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P21.0';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 async function imagePixels(file,maxSide=768){
  if(!file||file.size>32*1024*1024)throw Error('Choose a photo up to 32 MiB.');

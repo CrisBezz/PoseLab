@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
-import os, json, pathlib, struct
+import os, json, pathlib, struct, io
+from PIL import Image
 assets=pathlib.Path(os.environ.get('GNM_HEAD_ASSETS','/tmp/headAssets'))
 runtime=pathlib.Path(os.environ.get('GNM_LITERT_RUNTIME','/tmp/headRuntime/node_modules/@litertjs/core/wasm'))
 def native(raw,unified=False):
@@ -100,6 +101,41 @@ with sync_playwright() as p:
  page.set_viewport_size({'width':834,'height':1194})
  choose('photos',str(assets/'image_01.jpg'),'image/*');wait_ready(1);fit()
  print('Single photo:',page.locator('#quality').text_content(),flush=True)
+ # Large source crop: cancel is non-destructive even after a real fit.
+ previous=download('saveNOM');page.get_by_role('button',name='Align crop larger').click()
+ editor=page.locator('.head-crop-dialog');editor.wait_for();c=editor.get_by_label('Drag the head crop square')
+ r=c.bounding_box();cdp=page.context.new_cdp_session(page)
+ def drag(x,y,u,v):
+  def touch(ty,pts):cdp.send('Input.dispatchTouchEvent',{'type':ty,'touchPoints':[{'x':a,'y':b,'id':0} for a,b in pts]})
+  touch('touchStart',[(x,y)]);touch('touchMove',[(u,v)]);touch('touchEnd',[])
+ drag(r['x']+r['width']*.5,r['y']+r['height']*.5,r['x']+r['width']*.56,r['y']+r['height']*.55)
+ editor.get_by_role('button',name='Cancel',exact=True).click();assert download('saveNOM')==previous
+ page.get_by_role('button',name='Align crop larger').click()
+ editor=page.locator('.head-crop-dialog');editor.get_by_label('Large head crop size').fill('0.75');editor.get_by_role('button',name='Use crop').click()
+ assert page.locator('#cropSize').input_value()=='0.75' and not page.locator('#result').is_visible()
+ # Crop a single multi-view sheet using actual mobile pointer events. These
+ # are genuine official same-person source images, not fake landmark output.
+ page.get_by_role('button',name='Clear photos').click();page.set_viewport_size({'width':1194,'height':834})
+ im=[Image.open(assets/f'image_{i:02d}.jpg').convert('RGB') for i in (1,2)]
+ side=max(max(x.size) for x in im);sheet=Image.new('RGB',(side*2,side),(90,90,90))
+ for i,x in enumerate(im):sheet.paste(x,(i*side+(side-x.width)//2,(side-x.height)//2))
+ data=io.BytesIO();sheet.save(data,format='PNG')
+ page.wait_for_timeout(350);page.locator('#headSheetFiles').scroll_into_view_if_needed();page.wait_for_timeout(200)
+ choose('headSheetFiles',{'name':'head-sheet.png','mimeType':'application/octet-stream','buffer':data.getvalue()},None)
+ editor=page.locator('.turnaround-sheet-dialog');editor.wait_for();c=editor.get_by_label('Draw a reference crop on the turnaround sheet');r=c.bounding_box()
+ for i in (0,1):
+  drag(r['x']+r['width']*(i*.5+.004),r['y']+r['height']*.004,r['x']+r['width']*(i*.5+.496),r['y']+r['height']*.996)
+  editor.get_by_role('button',name='Assign crop').click()
+ editor.get_by_role('button',name='Use selected references').click();wait_ready(2)
+ assert page.locator('#photoList button').count()==2
+ fit();print('Two head sheet crops:',page.locator('#quality').text_content(),flush=True)
+ assert len(json.loads(download('saveHead'))['expressions'])==2
+ page.get_by_role('button',name='Remove this photo').click();wait_ready(1)
+ assert not page.locator('#result').is_visible() and page.locator('#photoList button').count()==1
+ fit()
+ assert len(json.loads(download('saveHead'))['expressions'])==1
+ print('P21 sheet, large crop touch cancel/apply and selected-view removal PASS',flush=True)
+
  assert not errors,errors
  print('P12.1 actual native Photos + Files, generic MIME, staged loading, genuine NOM EXPRESSION layer 0/100, exact UV/quads, save/reopen/non-destructive error PASS',flush=True)
  b.close()

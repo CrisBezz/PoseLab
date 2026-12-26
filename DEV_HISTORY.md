@@ -202,3 +202,6 @@
 
 ## 2026-12-26 — P20.0 artist turnaround sheet splitter
 - Source-pixel crop editor for a single multi-figure sheet, touch/Pencil rectangle, assign/reassign/remove Front/Side/two extras, commit only selected views, cancel atomic. RGBA transfer and existing mask/fit path; true four-view sample from one PNG fitted from 1.37% to 0.16% sampled stature residual, native pose unchanged, offline crop tested. Local input only.
+
+## 2026-12-26 — P21.0 Head Studio reference preparation
+- P20 iPad PASS at 18:19 AEST. Shared artist sheet crop owner extended to configurable 1–5 head slots; no duplicate fitter. Enlarged direct crop alignment with apply/cancel and individual photo removal, unchanged GLR/GNM/UV/native layer pipeline.
