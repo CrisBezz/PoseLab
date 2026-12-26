@@ -208,3 +208,6 @@
 
 ## 2026-12-26 — P22.0 reusable head reference set and landmark review
 - Explicit bounded PNG reference pack separate from model parameters; validated local restore and exact refit, bad file atomic. Large per-view detected vs fitted landmark overlay, confidence-filtered residual vectors and reprojection RMS. Genuine Google two-view test after sheet crop: exact reference JSON reopen and identical NOM refit. Head-only; Body unchanged.
+
+## 2026-12-26 — P23.0 artist index order recovery
+- Strict original topology and UV gate retained. Explicit cancellable Worker proves UV atlas and directed neighbourhood refinement, then exact full bijection for source vertex/face/UV order. Reordered actual native NOM with every vertex/face/UV ID shuffled and rotated corners restores all 37,105 vertices, 37,000 quads, 38,655 UVs without geometry edits; changed UV/reversed winding rejected. Actual browser untouched native base, altered UV refusal, reindex, indexed bind/pose/export/reopen, GNM head assembly independent native endpoint proof. Physical Nomad save control still required.

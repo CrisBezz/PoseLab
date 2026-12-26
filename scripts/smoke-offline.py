@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P21.0/' in page.url,page.url
+  assert '/offline/P23.0/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -163,7 +163,13 @@ with tempfile.TemporaryDirectory() as d:
 
   # Exact GNM sculpt topology, joint fitting, bind and independent layers
   # remain available from the sealed release, including generated local sample.
-  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownIndexedExample')
+  page.get_by_role('button',name='Own',exact=True).click()
+  if os.environ.get('POSEL_REORDER_NATIVE'):
+   page.locator('#ownFile').set_input_files(os.environ['POSEL_REORDER_NATIVE'])
+   page.wait_for_selector('#ownRestoreOrder',state='visible',timeout=60000)
+   click(page,'ownRestoreOrder');status(page,'ownStatus','Original GNM indexing restored',60000)
+   print('Offline exact indexed-order worker PASS',flush=True)
+  else:click(page,'ownIndexedExample')
   page.wait_for_selector('#ownIndexedTools',state='visible',timeout=60000)
   click(page,'ownIndexedFit');status(page,'ownStatus','Indexed skeleton fitted',60000)
   click(page,'ownIndexedBind');status(page,'ownStatus','Exact original GNM vertex weights bound',60000)
@@ -218,7 +224,7 @@ with tempfile.TemporaryDirectory() as d:
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
-  page.close();page=open_page(root+'offline/P21.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P23.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
   # Change only skin weights, not driver pose/mesh, and prove the local
   # revision signature captures the new in-place binding arrays.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
@@ -229,7 +235,7 @@ with tempfile.TemporaryDirectory() as d:
   painted=save_text(page);before=json.loads(source);after=json.loads(painted)
   assert before['mesh']==after['mesh'] and before['driver']==after['driver'] and before['binding']['weights']!=after['binding']['weights']
   click(page,'workspace');wait_draft(page,painted)
-  page.close();page=open_page(root+'offline/P21.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
+  page.close();page=open_page(root+'offline/P23.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
   print('Offline edited weights recovery PASS',flush=True)
   # Native Photo picker on the actual bound, painted Own rig: generic MIME
   # bytes must decode and match with the origin genuinely disconnected.

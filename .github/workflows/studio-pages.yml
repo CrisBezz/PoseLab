@@ -35,6 +35,7 @@ jobs:
       - run: node scripts/test-turnaround-sheet.mjs
       - run: POSEL_PHYSIQUE_NATIVE=/tmp/physique-native.nom node scripts/test-physique-native.mjs
       - run: POSEL_ARTIST_NATIVE=/tmp/artist-roundtrip.nom node scripts/test-indexed-artist.mjs
+      - run: POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom node scripts/test-indexed-order.mjs
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs
       - run: POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node scripts/test-uv-head.mjs
       - run: node scripts/prepare-starter-poses.mjs --check
@@ -69,7 +70,7 @@ jobs:
           python scripts/smoke-reference-set.py
           python scripts/smoke-turnaround-sheet.py
           python scripts/smoke-own.py
-          python scripts/smoke-indexed-artist.py
+          POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom python scripts/smoke-indexed-artist.py
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py
           python scripts/smoke-own-weights.py
@@ -90,4 +91,4 @@ jobs:
           python scripts/smoke-rigged-glb.py
           python scripts/smoke-reference-sheet.py
           POSEL_DENSE_FIXTURE=/tmp/poselab-dense.glb python scripts/smoke-dense-own.py
-          python scripts/smoke-offline.py
+          POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom python scripts/smoke-offline.py

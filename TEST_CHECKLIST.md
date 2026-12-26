@@ -253,3 +253,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P22.0 Head Studio reference packs and fit review
 - Head Studio fit from two or more head views. Review fitted landmarks: select each view, inspect detected green vs amber projection and before/after RMS. Back keeps fit. Save head references (.poseheadrefs), Clear, Open saved head references, inspect identical crops, Fit again. Invalid reference pack should leave fitted head untouched. Save fitted head parameters remains separate; no source photos embedded there. Existing NOM expression and Body handoff still work.
+
+# P23.0 artist index order recovery
+- Export NOM · neutral artist sculpt base. In Nomad use Keep topology if offered, save unedited NOM copy before sculpting. Import that copy via Own. If already exact, indexed buttons appear; if counts match but order changed, Restore exact GNM indexing may appear. Tap and inspect successful strict verification; otherwise keep file untouched and report reason. Then Move-brush on a copy without remeshing or UV editing, import, restore if offered, fit joints, bind and pose. Test independent native PHYSIQUE/BODY POSE. Actual proof fixture deliberately reorders source arrays; it is not a Nomad app save.

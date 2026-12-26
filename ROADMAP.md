@@ -63,3 +63,5 @@
 - P21.0: Head Studio artist multi-view sheet splitter, enlarged direct crop alignment and individual remove. Next: explicit reusable head reference set and per-view fitted landmark diagnostics, then strengthen indexed sculpt round trip.
 
 - P22.0: Head Studio private reusable reference sets and per-view actual fitted landmark residual review. Next investigate explicit exact canonical reindex reconstruction for reordered indexed artist files, only if a complete topology/UV correspondence is provable.
+
+- P23.0: explicit verified indexed artist array-order recovery, worker exact UV/oriented topology uniqueness, refusal for true edits or ambiguity. Original pose/physique layer gate unchanged. Next artist morph interpolation with a live source-topology preview and one-step commit; no arbitrary geometry warping.
