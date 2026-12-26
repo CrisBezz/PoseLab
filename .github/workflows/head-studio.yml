@@ -16,7 +16,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python scripts/hydrate-head-test-assets.py
-      - run: node scripts/test-head-fit.mjs
+      - run: POSEL_HEAD_LAYER_FIXTURE=/tmp/head-layer.nom node scripts/test-head-fit.mjs
+      - run: pip install numpy
+      - name: Independent native head EXPRESSION layer reader
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
+          python scripts/check-head-layer.py /tmp/nom_file.py /tmp/head-layer.nom
       - run: mkdir -p /tmp/headRuntime && npm install --prefix /tmp/headRuntime --no-audit --no-fund @litertjs/core@2.6.0
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium

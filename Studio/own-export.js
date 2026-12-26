@@ -13,7 +13,7 @@ export function ownOBJ(mesh,v){
   lines.push('f '+face.join(' '));
  }return enc.encode(lines.join('\n')+'\n');
 }
-export function ownNOM(mesh,v,{layer=false}={}){
+export function ownNOM(mesh,v,{layer=false,layerName="POSE"}={}){
  if(v.length!==mesh.positions.length||!v.every(Number.isFinite))throw Error('Invalid posed mesh.');
  if(mesh.partialUV)throw Error('NOM requires a complete UV map or no UVs. OBJ retains partial UVs without loss.');
  let offset=0,parts=[];
@@ -28,9 +28,10 @@ export function ownNOM(mesh,v,{layer=false}={}){
  const native={mesh_type:'mesh',count_vertex:v.length/3,count_face:count,count_uv:mesh.completeUV?mesh.uvs.length/2:0,vertices:field(v,'f32vec3',3,4,'setFloat32'),faces:field(faces,'i32vec4',4,4,'setInt32'),faces_group:field(mesh.faceGroups,'u16',1,2,'setUint16'),groups:mesh.groups.map(name=>({name,color:[.65,.65,.65]})),material:0,layers:[]};
  if(mesh.completeUV){const uv=mesh.uvs.map((x,i)=>i%2?1-x:x);native.uvs=field(uv,'f32vec2',2,4,'setFloat32');native.faces_uv=field(facesUV,'i32vec4',4,4,'setInt32')}
  if(layer){
+  if(typeof layerName!=="string"||!layerName.trim()||layerName.length>64||/[\u0000-\u001f]/.test(layerName))throw Error("Invalid sculpt layer name.");
   const offsets=Float32Array.from(v,(x,i)=>Math.fround(x)-Math.fround(mesh.positions[i]));
   if(!offsets.some(x=>x!==0))throw Error('Make a pose change first; a zero-offset sculpt layer has no effect.');
-  native.active_layer=0;native.layers=[{name:'POSE',factor:1,factor_offset:1,visible:true,visible_offset:true,offsets:field(offsets,'f32vec3',3,4,'setFloat32')}];
+  native.active_layer=0;native.layers=[{name:layerName,factor:1,factor_offset:1,visible:true,visible_offset:true,offsets:field(offsets,'f32vec3',3,4,'setFloat32')}];
   // NOM v7 stores evaluated vertices alongside current-factor offsets.
   // At factor 0 Nomad subtracts the full delta to recover source vertices.
  }

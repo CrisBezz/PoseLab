@@ -4,16 +4,27 @@ export const MODEL_URL='https://huggingface.co/google/gnm-v4/resolve/8d61589a34a
 export const GLR_ROOT='https://huggingface.co/google/glr-v4/resolve/e7139c988ea7c1c6f0fc481fc0a5d7198f0f217a/v4_0/tflite/glr_head_small/';
 export const MODEL_SHA='89bfb586614cf9baf7afbbe552877d6e96ea9d1877117fb8d01ebca0b0a2fc44',GLR_SHA='3bc19356b095dd4973e9781c771eb0838787f7dc5c3e1544b56c7670d01cb174',META_SHA='6e3426d4e9d84eeef0fc6fd29b00ed01ce7ea57d7da85e729a00c16bf41102b2';
 export const V=17821,Q=17662,ID=100,EX_IDS=[...Array.from({length:12},(_,i)=>i),...Array.from({length:12},(_,i)=>100+i),...Array.from({length:32},(_,i)=>200+i)];
-export async function verifiedAsset(url,sha,size,max=120*1024*1024){
+export async function verifiedAsset(url,sha,size,max=120*1024*1024,progress=()=>{}){
+ if(!Number.isSafeInteger(size)||size<1||size>max)throw Error('Unexpected head asset size');
  let cache;try{cache=await caches.open('poselab-head-p12-assets-v1')}catch{}
  let response=cache&&await cache.match(url),fromCache=!!response;
  if(!response)response=await fetch(url,{mode:'cors',credentials:'omit'});
  if(!response.ok)throw Error('Head asset download failed: '+response.status);
- const bytes=await response.arrayBuffer();if(bytes.byteLength!==size||bytes.byteLength>max)throw Error('Unexpected head asset size');
- const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
- if(digest!==sha){if(fromCache)await cache.delete(url);throw Error('Head asset checksum mismatch. Retry installation.')}
- if(cache&&!fromCache){try{await cache.put(url,new Response(bytes,{headers:{'content-type':'application/octet-stream'}}))}catch{}}
- return new Uint8Array(bytes);
+ let bytes;
+ try{
+  progress({loaded:0,total:size,cached:fromCache,stage:'read'});
+  if(response.body?.getReader){
+   const reader=response.body.getReader();let at=0;bytes=new Uint8Array(size);
+   try{while(true){const {done,value}=await reader.read();if(done)break;if(at+value.length>size){await reader.cancel();throw Error('Unexpected head asset size')}bytes.set(value,at);at+=value.length;progress({loaded:at,total:size,cached:fromCache,stage:'read'})}}
+   finally{reader.releaseLock()}
+   if(at!==size)throw Error('Unexpected head asset size');
+  }else{bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length!==size)throw Error('Unexpected head asset size')}
+  progress({loaded:size,total:size,cached:fromCache,stage:'verify'});
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(digest!==sha)throw Error('Head asset checksum mismatch. Retry installation.');
+ }catch(e){if(fromCache)try{await cache.delete(url)}catch{}throw e}
+ if(cache&&!fromCache){progress({loaded:size,total:size,cached:false,stage:'cache'});try{await cache.put(url,new Response(bytes,{headers:{'content-type':'application/octet-stream'}}))}catch{}}
+ return bytes;
 }
 function zipDirectory(data){
  const d=new DataView(data.buffer,data.byteOffset,data.byteLength);let end=-1;
@@ -66,11 +77,12 @@ export async function readHeadModel(data,meta){
  if(!base.every(Number.isFinite)||!quads.every(x=>x>=0&&x<V)||!triangles.every(x=>x>=0&&x<V)||!uvs.every(Number.isFinite))throw Error('Invalid verified GNM geometry.');
  return {base,identity,expression,quads,uvs,triangles,indices,active,centre,landmarkBase,landmarkId,landmarkEx,ni:ID,ne:EX_IDS.length,n};
 }
-export function evaluateHead(m,id,ex=null,strength=1){
+export function evaluateHead(m,id,ex=null,strength=1,expressionStrength=strength){
+ if(!Number.isFinite(strength)||strength<0||strength>1||!Number.isFinite(expressionStrength)||expressionStrength<0||expressionStrength>1)throw Error("Invalid head strength.");
  if(id.length!==m.ni||!id.every(x=>Number.isFinite(x)&&Math.abs(x)<=3.001)||ex&&(ex.length!==m.ne||!ex.every(x=>Number.isFinite(x)&&Math.abs(x)<=3.001)))throw Error('Invalid head coefficients');
  const out=m.base.slice(),stride=out.length;
  for(let k=0;k<id.length;k++){const c=id[k]*strength;if(c)for(let i=0;i<stride;i++)out[i]+=m.identity[k*stride+i]*c}
- if(ex)for(let k=0;k<ex.length;k++){const c=ex[k]*strength;if(c)for(let i=0;i<stride;i++)out[i]+=m.expression[k*stride+i]*c}
+ if(ex)for(let k=0;k<ex.length;k++){const c=ex[k]*expressionStrength;if(c)for(let i=0;i<stride;i++)out[i]+=m.expression[k*stride+i]*c}
  return out;
 }
 export function headMesh(m){return {name:'GNM Head',positions:m.base,faceIndices:m.quads,faceOffsets:Int32Array.from({length:Q+1},(_,i)=>i*4),uvIndices:Int32Array.from({length:Q*4},(_,i)=>i),uvs:m.uvs,faceGroups:new Uint16Array(Q),groups:['GNM Head'],completeUV:true,partialUV:false}}
