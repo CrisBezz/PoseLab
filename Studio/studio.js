@@ -1,6 +1,6 @@
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
-import {openPhysiqueFit} from './physique-fit-ui.js?v=P14.2';
-import {bodyHeight} from './physique-fit.js?v=P14.2';
+import {openPhysiqueFit} from './physique-fit-ui.js?v=P14.3';
+import {bodyHeight} from './physique-fit.js?v=P14.3';
 import {buildHeadAttachPanel} from './head-attach-ui.js?v=P13.1';
 import {parseHeadPack,readHeadHandoff} from './head-transfer.js?v=P13.1';
 import {defaultHeadSettings,validateHeadSettings,splitCanonical,subsetBody,bodySurfaceIndices,bodyWireIndices,headTriangles,mappedBinding,posedAttachment,unifiedVertices,originalHeadVertices} from './head-assembly.js?v=P14.1';
@@ -13,7 +13,7 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P14.2';
+import {setupOffline} from './offline-ui.js?v=P14.3';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';

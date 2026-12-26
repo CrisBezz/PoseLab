@@ -189,3 +189,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Shape → Match physique from photos → Try relaxed standing sample. Fit: inspect amber/green outline and estimated-reference-stance notice. Expect ~2.78%→.17% silhouette error when starting Neutral. Apply; working pose (e.g. Wave) stays, only physique changes. Undo/Redo, PHYSIQUE + BODY POSE NOM export.
 - Try corresponding relaxed upright front/side images using Auto standing. Real extreme stylised proportions may be outside the GNM basis; if poor fit, no Apply. Not arbitrary seated/dynamic image or exact sculpt reconstruction.
 - Prepared P14.2 offline: repeat relaxed sample, download native PHYSIQUE.
+
+
+# P14.3 cutout turnaround acceptance
+- Shape → Match physique from photos, start Neutral, load supplied transparent PNG front and side via Photos/Files. Both should show full silhouettes and tightly trimmed transparent PNG ready notice. Auto standing; Side image direction = Facing left; height as desired (170cm test). Fit and compare amber initial/green fitted outline; Apply should enable for supplied pair. Undo/Redo and export PHYSIQUE in Nomad. Actual device visual assessment required.
+- Repeat with prior relaxed sample; opaque clipped input still refuses. Reprepare P14.3 offline.

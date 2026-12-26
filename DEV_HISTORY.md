@@ -153,3 +153,7 @@
 ## 2026-12-26 — P14.2 relaxed standing calibration
 - Experimental Auto standing solves five symmetric reference-only stance parameters jointly with authentic GNM physique, stronger neutral stature target. Existing fixed A/T unchanged; user current pose not replaced. Independent raster proof for non-A/T relaxed reference: observed 2.78→.17%, oblique 2.58→.39%, neutral vertex 25.09→6.66mm, height residual .10 cm. Added separate relaxed sample.
 - Actual extreme stylised reference remains out of supported identity/stance range, refused. Disposable full 100 body modes experiment gave 4.02→3.98% residual and no reason to ship extra 68 modes; no user image data committed. This needs a different artist-specific basis/inference, not arbitrary warping.
+
+
+## 2026-12-26 — P14.3 transparent turnaround repair
+- User reported supplied PNG cutouts refused. Front clipped by old full-margin guard; narrow side failed corner-only alpha detection. Real exterior-alpha evidence now selects alpha independently of corner occupancy; tight alpha bounds allowed with review warning, opaque cropped refusal retained. Default Auto standing. Exact private two-view fit from Neutral at assumed 170cm and facing left: 2.93% → 0.93% silhouette RMS, height residual 0.12cm. Original JPEG/grey-background issue remains separate. Regression tests synthetic cropped alpha and unchanged opaque sample results. No private images in repo. iPad testing pending.

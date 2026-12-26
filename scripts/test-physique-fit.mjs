@@ -44,6 +44,25 @@ for(const p of e.presets.filter(p=>['feminine','stocky','athletic'].includes(p.k
  if(p.key==='stocky')sample={format:'PoseLab sample turnaround',pose,height:Math.round(bodyHeight(target)*1000)/10,front:png(front).toString('base64'),side:png(side).toString('base64')};
 }
 const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,W,H),/No clear/);
+
+ // A tight transparent cutout must reconstruct exactly the same mask features
+ // even with no empty margin. A narrow profile occupies several corner patches.
+ function tightCutout(pixels,w,h){const m=extractMask(pixels,w,h),out=new Uint8Array(m.width*m.height*4);for(let y=0;y<m.height;y++)for(let x=0;x<m.width;x++){const i=(y+m.y0)*w+x+m.x0,k=(y*m.width+x)*4;out.set(pixels.subarray(i*4,i*4+3),k);out[k+3]=m.mask[i]?255:0}return {m,out}}
+ const tightStart=newState(s);applyPreset(s,tightStart.rotations,'apose');
+ const tightTarget=s.evaluate(tightStart.identity,tightStart.expression,tightStart.rotations,tightStart.translation).slice();
+ for(const axis of [0,2]){
+  const {m,out}=tightCutout(render(tightTarget,axis),W,H);
+  const cut=extractMask(out,m.width,m.height);
+  assert(cut.alpha&&cut.tight);assert.deepEqual(maskFeatures(cut),maskFeatures(m));
+ }
+ // A narrow alpha-cutout with opaque corner patches: current algorithm must use
+ // exterior transparency, not require most corner samples to be transparent.
+ const narrowW=87,narrowH=579,narrow=new Uint8Array(narrowW*narrowH*4);
+ for(let y=0;y<narrowH;y++){let left=y<80?8:y>535?0:23,right=y<80?83:y>535?86:69;if(y===0){left=29;right=65}for(let x=left;x<=right;x++)narrow[(y*narrowW+x)*4+3]=255}
+ const ns=extractMask(narrow,narrowW,narrowH);assert(ns.alpha&&ns.tight&&ns.height===narrowH);
+ const opaqueCut=narrow.slice();for(let i=0;i<opaqueCut.length;i+=4){opaqueCut[i]=opaqueCut[i+1]=opaqueCut[i+2]=opaqueCut[i+3]?220:20;opaqueCut[i+3]=255}
+ assert.throws(()=>extractMask(opaqueCut,narrowW,narrowH),/boundary|uniform/);
+
 function verifySample(asset,sample){
  const text=JSON.stringify(sample)+'\n';if(process.argv.includes('--write-sample'))fs.writeFileSync(asset,text);else{
  const saved=JSON.parse(fs.readFileSync(asset,'utf8'));assert.equal(saved.format,sample.format);assert.equal(saved.height,sample.height);assert.equal(saved.pose,sample.pose);

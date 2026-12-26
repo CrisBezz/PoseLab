@@ -1,5 +1,5 @@
-import {extractMask,maskFeatures} from './physique-mask.js?v=P14.2';
-import {ROWS} from './physique-fit.js?v=P14.2';
+import {extractMask,maskFeatures} from './physique-mask.js?v=P14.3';
+import {ROWS} from './physique-fit.js?v=P14.3';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 async function imagePixels(file){
  if(!file||file.size>32*1024*1024)throw Error('Choose a photo up to 32 MiB.');
@@ -7,10 +7,10 @@ async function imagePixels(file){
  try{const w=image.width||image.naturalWidth,h=image.height||image.naturalHeight,scale=Math.min(1,768/Math.max(w,h));const c=el('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(image,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height)}finally{cleanup()}
 }
 export function openPhysiqueFit(api){
- const dialog=el('dialog',null,'physique-fit-dialog'),title=el('h2','Match physique · beta');dialog.append(title,el('p','Choose two complete, same-character standing turnarounds against a single plain background (or transparent PNG). Prefer T- or A-pose for clean turnarounds, or Auto standing for a relaxed upright stance. Fit physique first, pose separately. No photos leave this device.'));
+ const dialog=el('dialog',null,'physique-fit-dialog'),title=el('h2','Match physique · beta');dialog.append(title,el('p','Choose two complete, same-character standing turnarounds against a single plain background (or transparent PNG). Transparent cutouts may be tightly trimmed; check that the whole figure is present. Auto standing suits relaxed upright images; select T- or A-pose for exact matching turnarounds. Fit physique first, pose separately. No photos leave this device.'));
  const grid=el('div',null,'physique-fit-grid'),views=[],status=el('p');status.setAttribute('role','status');status.className='fit-status';let worker=null,result=null,busy=false,closed=false,generation=0,pendingLoads=0;
  const controls=el('div',null,'physique-fit-controls');
- const pose=el('select');pose.setAttribute('aria-label','Reference pose');pose.append(new Option('T-pose (arms horizontal)','tpose'),new Option('A-pose (arms angled down)','apose'),new Option('Auto standing (estimate symmetric stance)','standing'));
+ const pose=el('select');pose.setAttribute('aria-label','Reference pose');pose.append(new Option('T-pose (arms horizontal)','tpose'),new Option('A-pose (arms angled down)','apose'),new Option('Auto standing (estimate symmetric stance)','standing'));pose.value='standing';
  const side=el('select');side.setAttribute('aria-label','Side reference direction');side.append(new Option('Facing right','right'),new Option('Facing left','left'));
  const height=el('input');height.type='number';height.min=60;height.max=260;height.step=.1;height.value=api.height.toFixed(1);height.setAttribute('aria-label','Character height (cm)');
  const tolerance=el('input');tolerance.type='range';tolerance.min=12;tolerance.max=105;tolerance.value=38;tolerance.setAttribute('aria-label','Background tolerance');
@@ -30,7 +30,7 @@ export function openPhysiqueFit(api){
    for(const [arr,color] of [[base,'#f0b16b'],[feat,'#84e6ac']]){ctx.fillStyle=color;for(let i=0;i<ROWS.length;i++){const yy=oy+(m.y1+1-ROWS[i]*m.height)*scale;for(const edge of [arr[i*3],arr[i*3+1]]){const xx=ox+(mid+(flip?-edge:edge)*m.height)*scale;ctx.beginPath();ctx.arc(xx,yy,1.8,0,Math.PI*2);ctx.fill()}}}
   }
  }
- function remask(v){v.mask=null;v.showPhoto=false;if(v.toggle){v.toggle.textContent='View photo';v.toggle.disabled=!v.pixels}if(v.pixels)try{v.mask=extractMask(v.pixels.data,v.pixels.width,v.pixels.height,+tolerance.value);v.info.textContent='Silhouette ready · inspect the edges.'}catch(e){v.info.textContent=e.message}draw(v)}
+ function remask(v){v.mask=null;v.showPhoto=false;if(v.toggle){v.toggle.textContent='View photo';v.toggle.disabled=!v.pixels}if(v.pixels)try{v.mask=extractMask(v.pixels.data,v.pixels.width,v.pixels.height,+tolerance.value);v.info.textContent=v.mask.alpha&&v.mask.tight?'Silhouette ready · tightly trimmed transparent PNG. Check the whole figure is present.':'Silhouette ready · inspect the edges.'}catch(e){v.info.textContent=e.message}draw(v)}
  for(const [index,name] of ['Front','Side'].entries()){
   const card=el('section',null,'physique-fit-card'),canvas=el('canvas'),info=el('p','Choose a complete '+name.toLowerCase()+' view.'),v={index,canvas,info,pixels:null,mask:null,serial:0};
   canvas.setAttribute('aria-label',name+' extracted silhouette');const picks=el('div',null,'fit-picks'),toggle=el('button','View photo');toggle.disabled=true;toggle.onclick=()=>{v.showPhoto=!v.showPhoto;toggle.textContent=v.showPhoto?'View silhouette':'View photo';draw(v)};v.toggle=toggle;card.append(el('h3',name+' reference'),canvas,toggle,picks);
@@ -50,7 +50,7 @@ export function openPhysiqueFit(api){
   const target=[...maskFeatures(views[0].mask),...maskFeatures(views[1].mask,side.value==='left'),cm/100*.7];
   invalidate();setBusy(true);setStatus('Preparing local GNM fit…');progress.removeAttribute('value');let token=++generation;
   function done(){worker?.terminate();worker=null;setBusy(false)}
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P14.2',import.meta.url),{type:'module'});
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P14.3',import.meta.url),{type:'module'});
   worker.onmessage=e=>{if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
    done();if(d.error){setStatus(d.error);return}if(!d.result){setStatus('No fit result returned.');return}
    result=d.result;for(const v of views){v.showPhoto=false;v.toggle.textContent='View photo';draw(v)}const before=result.shapeRMSBefore,after=result.shapeRMSAfter,valid=Number.isFinite(after)&&after<.025&&result.heightError<.075&&(after<before*.95||before<.008);

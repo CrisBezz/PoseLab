@@ -1,5 +1,6 @@
 from playwright.sync_api import sync_playwright
-import json,os,pathlib,struct,base64,tempfile
+import json,os,pathlib,struct,base64,tempfile,io
+from PIL import Image
 from browser_save import save_text
 sample=json.loads(pathlib.Path('Studio/assets/physique-reference-sample.json').read_text())
 with sync_playwright() as p:
@@ -31,8 +32,22 @@ with sync_playwright() as p:
   with page.expect_file_chooser() as fc:inp.tap(position={'x':20,'y':12})
   fc.value.set_files({'name':v+'.png','mimeType':mime,'buffer':base64.b64decode(sample[v])})
   page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.startsWith('Silhouette ready')",arg=0 if v=='front' else 1,timeout=30000)
- page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit();page.get_by_role('button',name='Apply fitted physique').click()
+ page.get_by_label('Reference pose').select_option(sample['pose']);page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit();page.get_by_role('button',name='Apply fitted physique').click()
  fromfiles=json.loads(save_text(page));assert fromfiles==fitted
+ # Real tightly trimmed alpha cutouts: crop the independent rendered sample to
+ # the complete figure, keeping the exact silhouette and no surrounding margin.
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit()
+ for v in ['front','side']:
+  photo=Image.open(io.BytesIO(base64.b64decode(sample[v]))).convert('RGBA')
+  alpha=Image.new('L',photo.size)
+  alpha.putdata([255 if sum((a-b)**2 for a,b in zip(px[:3],(238,236,229)))>=38**2 else 0 for px in photo.getdata()])
+  photo.putalpha(alpha);photo=photo.crop(alpha.getbbox());buf=io.BytesIO();photo.save(buf,format='PNG')
+  inp=page.get_by_label(v.capitalize()+' Files',exact=True)
+  inp.set_input_files({'name':v+'.png','mimeType':'application/octet-stream','buffer':buf.getvalue()})
+  page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('tightly trimmed transparent PNG')",arg=0 if v=='front' else 1,timeout=30000)
+ page.get_by_label('Reference pose').select_option(sample['pose']);page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit()
+ page.get_by_role('button',name='Apply fitted physique').click();assert json.loads(save_text(page))==fitted
  # Actual fitted reference shape exported as native PHYSIQUE + BODY POSE; original topology unchanged.
  page.locator('#export').click();page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
  with page.expect_download() as out:page.locator('#nom').click()
@@ -51,6 +66,17 @@ with sync_playwright() as p:
  fitted=relaxed
  # Cancel leaves exact current state; sample loading alone never mutates.
  open_fit();sample_fit();page.get_by_role('button',name='Fit physique',exact=True).click();page.get_by_role('button',name='Cancel fit').click();assert json.loads(save_text(page))==fitted
+ # Optional private local device-reported case, never checked into repo.
+ if os.environ.get('POSEL_PRIVATE_FRONT') and os.environ.get('POSEL_PRIVATE_SIDE'):
+  page.locator('#undo').click();open_fit()
+  for i,v in enumerate(['front','side']):
+   page.get_by_label(v.capitalize()+' Files',exact=True).set_input_files(os.environ['POSEL_PRIVATE_'+v.upper()])
+   page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('tightly trimmed transparent PNG')",arg=i,timeout=30000)
+  page.get_by_label('Reference pose').select_option('standing')
+  page.get_by_label('Side reference direction').select_option('left')
+  page.get_by_label('Character height (cm)').fill('170');run_fit()
+  page.get_by_role('button',name='Apply fitted physique').click()
+  private_fit=json.loads(save_text(page));assert private_fit['rotations']==original['rotations'] and private_fit['identity']!=original['identity']
  assert not errors,errors
  print('Real browser P14: sample and actual native Photos/Files, worker fit, precise state/pose preservation, one Undo/Redo and Cancel passed.')
  b.close()
