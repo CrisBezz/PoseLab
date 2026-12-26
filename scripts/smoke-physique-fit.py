@@ -1,0 +1,40 @@
+from playwright.sync_api import sync_playwright
+import json,os,pathlib,struct,base64,tempfile
+from browser_save import save_text
+sample=json.loads(pathlib.Path('Studio/assets/physique-reference-sample.json').read_text())
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+ page=b.new_page(viewport={'width':1194,'height':834},has_touch=True,is_mobile=True,device_scale_factor=1,accept_downloads=True)
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto('http://127.0.0.1:8765/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
+ page.get_by_role('button',name='Wave',exact=True).click();original=json.loads(save_text(page))
+ def open_fit():
+  page.locator('[data-tab=shape]').click();page.get_by_role('button',name='Match physique from photos · beta').click()
+ def sample_fit():
+  page.get_by_role('button',name='Try sample turnaround').click();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ def run_fit():
+  page.get_by_role('button',name='Fit physique',exact=True).click()
+  page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Silhouette error')",timeout=90000)
+  print(page.locator('.fit-status').inner_text(),flush=True)
+  assert page.get_by_role('button',name='Apply fitted physique').is_enabled()
+ open_fit();sample_fit();run_fit()
+ if os.environ.get('POSEL_PHYSIQUE_SCREENSHOT'):page.screenshot(path='/tmp/p14-fit-dialog.png')
+ page.get_by_role('button',name='Apply fitted physique').click();fitted=json.loads(save_text(page))
+ assert fitted['identity']!=original['identity'] and fitted['rotations']==original['rotations'] and fitted['expression']==original['expression']
+ assert fitted['identity'][24:42]==original['identity'][24:42] and fitted['identity'][82:]==original['identity'][82:]
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ page.locator('#redo').click();assert json.loads(save_text(page))==fitted
+ # Actual file chooser controls for native Photos and generic MIME Files.
+ page.locator('#undo').click();open_fit()
+ for v,source,mime in [('front','Photos','image/png'),('side','Files','application/octet-stream')]:
+  inp=page.get_by_label(v.capitalize()+' '+source,exact=True)
+  with page.expect_file_chooser() as fc:inp.tap(position={'x':20,'y':12})
+  fc.value.set_files({'name':v+'.png','mimeType':mime,'buffer':base64.b64decode(sample[v])})
+  page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.startsWith('Silhouette ready')",arg=0 if v=='front' else 1,timeout=30000)
+ page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit();page.get_by_role('button',name='Apply fitted physique').click()
+ fromfiles=json.loads(save_text(page));assert fromfiles==fitted
+ # Cancel leaves exact current state; sample loading alone never mutates.
+ open_fit();sample_fit();page.get_by_role('button',name='Fit physique',exact=True).click();page.get_by_role('button',name='Cancel fit').click();assert json.loads(save_text(page))==fitted
+ assert not errors,errors
+ print('Real browser P14: sample and actual native Photos/Files, worker fit, precise state/pose preservation, one Undo/Redo and Cancel passed.')
+ b.close()

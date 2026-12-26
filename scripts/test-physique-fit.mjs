@@ -1,0 +1,54 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight} from '../Studio/physique-fit.js';import {extractMask,maskFeatures} from '../Studio/physique-mask.js';
+globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
+const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),e=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,e));
+const W=640,H=640;
+// Independent projected triangle rasterizer (not fitting scanline features).
+function render(v,axis){
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<v.length;i+=3){x0=Math.min(x0,v[i+axis]);x1=Math.max(x1,v[i+axis]);y0=Math.min(y0,v[i+1]);y1=Math.max(y1,v[i+1])}
+ const scale=Math.min((W-36)/(x1-x0),(H-36)/(y1-y0)),xmid=(x0+x1)/2,ymid=(y0+y1)/2;
+ const projected=new Float64Array(v.length);for(let i=0;i<v.length;i+=3){projected[i]=W/2+(v[i+axis]-xmid)*scale;projected[i+1]=H/2-(v[i+1]-ymid)*scale;projected[i+2]=axis===0?v[i+2]:-v[i]}
+ const pixels=new Uint8Array(W*H*4),zbuf=new Float32Array(W*H).fill(-Infinity);
+ for(let i=0;i<pixels.length;i+=4)pixels.set([238,236,229,255],i);
+ const edge=(ax,ay,bx,by,x,y)=>(x-ax)*(by-ay)-(y-ay)*(bx-ax);
+ const tri=s.visibleTriangles;
+ for(let j=0;j<tri.length;j+=3){
+  const a=tri[j]*3,b=tri[j+1]*3,c=tri[j+2]*3,ax=projected[a],ay=projected[a+1],bx=projected[b],by=projected[b+1],cx=projected[c],cy=projected[c+1],den=edge(ax,ay,bx,by,cx,cy);
+  if(Math.abs(den)<1e-7)continue;
+  const dx=v[b]-v[a],dy=v[b+1]-v[a+1],dz=v[b+2]-v[a+2],ex=v[c]-v[a],ey=v[c+1]-v[a+1],ez=v[c+2]-v[a+2];let nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex;const norm=Math.hypot(nx,ny,nz)||1;nx/=norm;ny/=norm;nz/=norm;
+  const shade=Math.round(103+56*Math.abs(.3*nx+.5*ny+.8*nz));
+  for(let y=Math.max(0,Math.floor(Math.min(ay,by,cy)));y<=Math.min(H-1,Math.ceil(Math.max(ay,by,cy)));y++)for(let x=Math.max(0,Math.floor(Math.min(ax,bx,cx)));x<=Math.min(W-1,Math.ceil(Math.max(ax,bx,cx)));x++){
+   const u=edge(bx,by,cx,cy,x+.5,y+.5)/den,w=edge(cx,cy,ax,ay,x+.5,y+.5)/den,t=1-u-w;if(u<0||w<0||t<0)continue;
+   const z=u*projected[a+2]+w*projected[b+2]+t*projected[c+2],k=y*W+x;if(z>zbuf[k]){zbuf[k]=z;pixels.set([shade,shade-10,shade-17,255],k*4)}
+  }
+ }
+ return pixels;
+}
+const crc=buf=>{let v=0xffffffff;for(const b of buf){v^=b;for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0)}return (v^0xffffffff)>>>0};
+function png(p){const chunk=(key,data)=>{const name=Buffer.from(key),head=Buffer.alloc(4),tail=Buffer.alloc(4);head.writeUInt32BE(data.length);tail.writeUInt32BE(crc(Buffer.concat([name,data])));return Buffer.concat([head,name,data,tail])};const ih=Buffer.alloc(13);ih.writeUInt32BE(W,0);ih.writeUInt32BE(H,4);ih[8]=8;ih[9]=6;const rows=Buffer.alloc(H*(1+W*4));for(let i=0;i<H;i++)rows.set(p.subarray(i*W*4,(i+1)*W*4),i*(1+W*4)+1);return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',deflateSync(rows)),chunk('IEND',Buffer.alloc(0))])}
+const held=(v)=>{const a=v.slice();for(let i=0;i<v.length;i+=3)a[i]=Math.cos(.62)*v[i]+Math.sin(.62)*v[i+2];return silhouette(a,s.visibleTriangles,0)};
+const error=(a,b)=>Math.sqrt(a.reduce((z,x,i)=>z+(x-b[i])**2,0)/a.length);
+let state=newState(s);const samplePose='tpose';let sample=null;
+for(const p of e.presets.filter(p=>['feminine','stocky','athletic'].includes(p.key))){
+ const pose=p.key==='athletic'?'apose':samplePose;applyPreset(s,state.rotations,pose);state.identity.fill(0);
+ const base=s.evaluate(state.identity,state.expression,state.rotations,state.translation).slice();
+ const id=p.identity.slice();id[10]+=.3;id[16]+=.25;id[19]-=.4;id[62]+=.35;state.identity.set(id);
+ const target=s.evaluate(state.identity,state.expression,state.rotations,state.translation).slice();
+ const front=render(target,0),side=render(target,2),fm=extractMask(front,W,H),sm=extractMask(side,W,H);
+ const targetFeature=[...maskFeatures(fm),...maskFeatures(sm),bodyHeight(target)*.7];
+ let start=Date.now(),r=fit(s,targetFeature,pose,null,6);
+ const fitted=s.evaluate(r.identity,state.expression,state.rotations,state.translation).slice();
+ const before3=error(held(base),held(target)),after3=error(held(fitted),held(target)),vBefore=error(base,target)*Math.sqrt(3),vAfter=error(fitted,target)*Math.sqrt(3);
+ console.log(p.key,pose,'silhouette raster %',r.shapeRMSBefore*100,r.shapeRMSAfter*100,'heldout 3/4 %',before3*100,after3*100,'vertex mm',vBefore*1000,vAfter*1000,'fit ms',Date.now()-start);
+ assert(r.shapeRMSAfter<r.shapeRMSBefore*.6);assert(after3<before3*.7);assert(vAfter<vBefore*1.05);assert(r.heightError<.045);
+ assert(r.identity.slice(24,42).every(x=>x===0));assert(r.identity.slice(82).every(x=>x===0));
+ if(p.key==='stocky')sample={format:'PoseLab sample turnaround',pose,height:Math.round(bodyHeight(target)*1000)/10,front:png(front).toString('base64'),side:png(side).toString('base64')};
+}
+const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,W,H),/No clear/);
+const asset='Studio/assets/physique-reference-sample.json',text=JSON.stringify(sample)+'\n';
+if(process.argv.includes('--write-sample'))fs.writeFileSync(asset,text);else{
+ const saved=JSON.parse(fs.readFileSync(asset,'utf8'));assert.equal(saved.format,sample.format);assert.equal(saved.height,sample.height);assert.equal(saved.pose,sample.pose);
+ const unpack=base64=>{const data=Buffer.from(base64,'base64'),parts=[];for(let at=8;at<data.length;){let n=data.readUInt32BE(at);if(data.toString('ascii',at+4,at+8)==='IDAT')parts.push(data.subarray(at+8,at+8+n));at+=12+n}return inflateSync(Buffer.concat(parts))};
+ for(const k of ['front','side']){const x=unpack(saved[k]),y=unpack(sample[k]);assert.equal(x.length,y.length);let different=0;for(let i=0;i<x.length;i++)if(x[i]!==y[i])different++;assert(different<x.length*.001,'sample raster mismatch')}
+}
+if(process.env.POSEL_PHYSIQUE_SAMPLE_DIR){fs.mkdirSync(process.env.POSEL_PHYSIQUE_SAMPLE_DIR,{recursive:true});for(const v of ['front','side'])fs.writeFileSync(process.env.POSEL_PHYSIQUE_SAMPLE_DIR+'/'+v+'.png',Buffer.from(sample[v],'base64'))}
+console.log('Independent rasterized GNM A/T reference photo proof; held-out 3/4 view and per-vertex errors, actual coefficients only.');

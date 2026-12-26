@@ -174,3 +174,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P13.1 single shared-UV body and local handoff
 - In Head Studio fit photo(s), tap Send fitted head to Body. In existing Body tab, pose a character and choose Head attach → Use latest Head Studio result. Confirm pose remains. Export → Head and body topology → Single GNM mesh · shared UVs; Original GNM UVs or Single atlas. Nomad: one quad body/head object, BODY POSE 0/100 and EXPRESSION 0/100. Confirm no neck split. Separate body+head still available.
 - Clear local handoff in Head Studio then try on Body; current attachment remains, new import refuses, portable .poseheadmesh still works. Save .poselab project for permanent backup.
+
+# P14.0 calibrated physique matching beta
+- Body Studio → Shape → Match physique from photos → Try sample turnaround → Fit physique. Inspect amber initial vs green fitted silhouette (sample expected 2.30%→.19% approx). Apply, compare actual body, Undo/Redo; existing body pose unchanged.
+- Try two cropped complete front/side same-character standing T- or A-pose views with plain contrasting background, correct direction and desired height. Check silhouette masks, adjust background tolerance, then fit and review. Bad/cropped or out-of-range references must refuse; use closer starting physique/manual controls. Then Photo → Match pose on another posed reference.
+- Fit worker cancel leaves existing shape intact. No reference photos are uploaded or saved to project. Save project and export normal NOM; all original topology/UVs retained. Native PHYSIQUE layer is P14.1.

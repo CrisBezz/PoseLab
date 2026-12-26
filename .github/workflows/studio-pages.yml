@@ -29,6 +29,7 @@ jobs:
       - run: node scripts/test-photo-pose.mjs
       - run: node scripts/test-performance.mjs
       - run: node scripts/test-physique.mjs
+      - run: node scripts/test-physique-fit.mjs
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs
       - run: POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node scripts/test-uv-head.mjs
       - run: node scripts/prepare-starter-poses.mjs --check
@@ -57,6 +58,7 @@ jobs:
           python scripts/smoke-photo.py
           python scripts/smoke-performance.py
           python scripts/smoke-physique.py
+          python scripts/smoke-physique-fit.py
           python scripts/smoke-own.py
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py
