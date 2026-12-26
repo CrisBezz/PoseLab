@@ -1,6 +1,6 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync} from 'node:zlib';
 import {parseHeadPack,headMap,headSeam} from '../Studio/head-transfer.js';
-import {splitCanonical,subsetBody,posedAttachment,defaultHeadSettings,mappedBinding,seamError,unifiedVertices} from '../Studio/head-assembly.js';
+import {splitCanonical,subsetBody,posedAttachment,defaultHeadSettings,mappedBinding,seamError,unifiedVertices,originalHeadVertices} from '../Studio/head-assembly.js';
 import {ownNOM} from '../Studio/own-export.js';
 import {canonicalMesh} from '../Studio/posed-glb.js';
 import {assemblyNOM} from '../Studio/assembly-nom.js';
@@ -35,3 +35,9 @@ for(let i=0;i<top.uvs.length;i++)assert.equal(uv.getFloat32(ub+um.uvs.offset+i*4
 for(let i=0;i<final.length;i++){const x=uv.getFloat32(ub+um.vertices.offset+i*4,true),e=uv.getFloat32(ub+um.layers[1].offsets.offset+i*4,true),p=uv.getFloat32(ub+um.layers[0].offsets.offset+i*4,true);assert.equal(x,final[i]);assert(Math.abs(x-e-p-base[i])<2e-7);assert(Math.abs(x-e-pose[i])<2e-7)}
 if(process.env.POSEL_ASSEMBLY_FIXTURE){const f=process.env.POSEL_ASSEMBLY_FIXTURE+'.unified';fs.writeFileSync(f,unified);for(const [n,a] of [['base',base],['pose',pose],['expression',final]])fs.writeFileSync(f+'.'+n,Buffer.from(a.buffer));}
 console.log('Unified GNM: 37,105 original vertices / 37,000 original quads / 38,655 exact original UVs and both native layer endpoints.');
+
+const original=s.evaluate(new Float32Array(96),state.expression,new Float32Array(192),new Float32Array(3)).slice();
+assert.deepEqual(unifiedVertices(original,originalHeadVertices(original)),original);
+const three=ownNOM({...canonicalMesh(top),positions:original},final,{sculptLayers:[{name:'PHYSIQUE',from:original,to:base},{name:'BODY POSE',from:base,to:pose},{name:'EXPRESSION',from:pose,to:final}]});
+if(process.env.POSEL_ASSEMBLY_FIXTURE){const f=process.env.POSEL_ASSEMBLY_FIXTURE+'.three';fs.writeFileSync(f,three);for(const [n,a] of [['base',original],['shape',base],['pose',pose],['expression',final]])fs.writeFileSync(f+'.'+n,Buffer.from(a.buffer))}
+console.log('Unified canonical GNM three independent native layers, directly verified original head map.');

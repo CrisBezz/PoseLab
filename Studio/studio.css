@@ -157,3 +157,6 @@
 .physique-fit-controls{grid-template-columns:1fr;gap:6px}
 .physique-fit-controls select,.physique-fit-controls input{height:40px;min-height:40px}
 @media(max-width:760px){.physique-fit-main{grid-template-columns:1fr}.physique-fit-controls{grid-template-columns:1fr 1fr}.physique-fit-card canvas{max-height:240px}}
+
+#nomPhysiqueRow[hidden],#nomPhysiqueHint[hidden],#assemblyModeRow[hidden]{display:none}
+#exportDialog{max-height:92dvh;overflow:auto}

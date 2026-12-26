@@ -20,3 +20,13 @@ assert np.array_equal(a('unified.expression'),u.vertices)
 err=max(np.max(np.abs(u.vertices-u.layers[1]['offsets']-a('unified.pose'))),np.max(np.abs(u.vertices-u.layers[1]['offsets']-u.layers[0]['offsets']-a('unified.base'))))
 assert err<2e-7
 print('Independent Nomad Link: unified native GNM, exact layer endpoint recovery',err)
+
+three=mod.geometry(mod.NomFile(pathlib.Path(str(f)+'.three')),0)
+assert three.valid() and (three.count_vertex,three.count_face)==(37105,37000)
+assert [x['config']['name'] for x in three.layers]==['PHYSIQUE','BODY POSE','EXPRESSION']
+assert np.array_equal(a('three.expression'),three.vertices)
+x=three.vertices.copy();err=0
+for l,k in zip(reversed(three.layers),['three.pose','three.shape','three.base']):
+ x-=l['offsets'];err=max(err,np.max(np.abs(x-a(k))))
+assert err<2e-7
+print('Independent Nomad Link: all three native GNM sculpt layers, exact endpoints',err)

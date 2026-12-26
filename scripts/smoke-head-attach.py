@@ -22,10 +22,11 @@ with sync_playwright() as p:
   with page.expect_file_chooser() as fc:chooser.tap(position={'x':22,'y':20})
   fc.value.set_files({'name':'head.poseheadmesh','mimeType':'application/octet-stream','buffer':pack.read_bytes()})
   page.get_by_label('Expression preview').wait_for(timeout=30000)
- def nom(unified=False,atlas=False):
+ def nom(unified=False,atlas=False,physique=False):
   click('export');assert page.locator('#nomLayer').is_checked() and page.locator('#obj').is_disabled()
   if unified:page.locator('#assemblyMode').select_option('unified')
   if atlas:page.locator('#uvMode').select_option('atlas')
+  if physique:page.locator('#nomPhysique').check()
   assert page.locator('#nom').is_enabled(),page.locator('#nomShareStatus').text_content()
   with page.expect_download() as out:click('nom')
   raw=out.value.path().read_bytes();click('closeExport');return raw
@@ -41,6 +42,11 @@ with sync_playwright() as p:
  um=u['meshes'][0];assert (um['count_vertex'],um['count_face'],um['count_uv'])==(37105,37000,38655) and [l['name'] for l in um['layers']]==['BODY POSE','EXPRESSION']
  atlas=nom(unified=True,atlas=True);am,af=native(atlas);assert am['meshes'][0]['count_uv']==38984
  assert uf(um,'vertices')==af(am['meshes'][0],'vertices') and uf(um,'faces')==af(am['meshes'][0],'faces')
+ three=nom(unified=True,physique=True);t,tf=native(three);tm=t['meshes'][0]
+ assert [l['name'] for l in tm['layers']]==['PHYSIQUE','BODY POSE','EXPRESSION'] and tf(tm,'vertices')==uf(um,'vertices') and tf(tm,'faces_uv')==uf(um,'faces_uv')
+ sep=nom(physique=True);sp,sf=native(sep);assert [l['name'] for l in sp['meshes'][1]['layers']]==['PHYSIQUE','BODY POSE','EXPRESSION']
+ # Initial neutral body has exactly zero PHYSIQUE offsets; only its nonzero pose layer remains.
+ assert [l['name'] for l in sp['meshes'][0]['layers']]==['BODY POSE']
  if os.environ.get('P13_SCREENSHOTS'):page.screenshot(path='/tmp/p13-canonical.png')
  with page.expect_download() as out:click('save')
  saved=out.value.path().read_bytes();j=json.loads(saved);assert j['format']=='PoseLab assembly' and j['placement']['scale']==1.1

@@ -33,6 +33,13 @@ with sync_playwright() as p:
   page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.startsWith('Silhouette ready')",arg=0 if v=='front' else 1,timeout=30000)
  page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit();page.get_by_role('button',name='Apply fitted physique').click()
  fromfiles=json.loads(save_text(page));assert fromfiles==fitted
+ # Actual fitted reference shape exported as native PHYSIQUE + BODY POSE; original topology unchanged.
+ page.locator('#export').click();page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
+ with page.expect_download() as out:page.locator('#nom').click()
+ raw=out.value.path().read_bytes();size,ja,jl,ba,bl=struct.unpack_from('<5Q',raw,16);m=json.loads(raw[ja:ja+jl])['meshes'][0]
+ assert size==len(raw) and (m['count_vertex'],m['count_face'],m['count_uv'])==(37105,37000,38655)
+ assert [l['name'] for l in m['layers']]==['PHYSIQUE','BODY POSE']
+ page.locator('#closeExport').click();assert json.loads(save_text(page))==fitted
  # Cancel leaves exact current state; sample loading alone never mutates.
  open_fit();sample_fit();page.get_by_role('button',name='Fit physique',exact=True).click();page.get_by_role('button',name='Cancel fit').click();assert json.loads(save_text(page))==fitted
  assert not errors,errors

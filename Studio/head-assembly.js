@@ -57,3 +57,8 @@ export function unifiedVertices(body,head){
  if(body.length!==37105*3||head.length!==HEAD_V*3)throw Error('Invalid canonical assembly array lengths.');
  const out=body.slice();for(let i=0;i<HEAD_V;i++)out.set(head.subarray(i*3,i*3+3),headMap[i]*3);return out;
 }
+
+export function originalHeadVertices(body){
+ if(body.length!==37105*3)throw Error('Invalid original GNM body geometry.');
+ const out=new Float32Array(HEAD_V*3);for(let i=0;i<HEAD_V;i++)out.set(body.subarray(headMap[i]*3,headMap[i]*3+3),i*3);return out;
+}
