@@ -232,3 +232,9 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P17.1 artist body + Head Studio
 - From bound indexed artist sample/sculpt, Head Studio fit and Send fitted head to Body. Head attach → Use latest result (or Files pack); exact indexed sculpt automatically replaces original head patch without headless confirmation. Adjust scale/offset/expression and pose. Verify neck seam in close view; remove restores previous artist head. Save/open full project.
 - Export assembled NOM and enable PHYSIQUE: one original 37,105 vertex / 37,000 quad / 38,655 UV mesh, independent PHYSIQUE, BODY POSE, EXPRESSION sliders. At zero all original aligned neutral GNM; increase PHYSIQUE to artist body and neutral matched head, BODY POSE to current pose, EXPRESSION to captured head expression. Existing generic headless Own and canonical split/unified remain. Reprepare P17.1 offline, import saved head pack.
+
+
+# P18.0 reusable photo references
+- Shape → Match physique from photos. Load front/side and optional views, edit a mask, set angle/height and fit options. Save references (.poserefs) to Files. Clear dialog or reload; Open references, inspect exact masks/images/settings. Fit and Apply without redoing calibration; existing pose stays when using shape-only.
+- Invalid/truncated .poserefs refuses without replacing existing references; character Save still does not include private photos. Reprepare P18.0 offline, save/open .poserefs in airplane mode and Fit.
+- In Body View/Rotate/IK and Own weight paint, verify two-/three-finger taps Undo/Redo and held or moved touches do not, including on a dense model.

@@ -1,7 +1,8 @@
-import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P17.1';
-import {ROWS} from './physique-fit.js?v=P17.1';
-import {frontRegionConstraints} from './physique-regions.js?v=P17.1';
-import {openMaskEditor} from './physique-mask-editor.js?v=P17.1';
+import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P18.0';
+import {ROWS} from './physique-fit.js?v=P18.0';
+import {frontRegionConstraints} from './physique-regions.js?v=P18.0';
+import {openMaskEditor} from './physique-mask-editor.js?v=P18.0';
+import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P18.0';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 async function imagePixels(file){
  if(!file||file.size>32*1024*1024)throw Error('Choose a photo up to 32 MiB.');
@@ -21,9 +22,10 @@ export function openPhysiqueFit(api){
  const height=el('input');height.type='number';height.min=60;height.max=260;height.step=.1;height.value=api.height.toFixed(1);height.setAttribute('aria-label','Character height (cm)');
  const sample=el('button','Try sample turnaround'),relaxed=el('button','Try relaxed standing sample'),multiSample=el('button','Try four-view sample'),offsetSample=el('button','Try angled camera sample'),addView=el('button','+ Add reference view');const fitButton=el('button','Fit physique','accent'),apply=el('button','Apply fitted physique','accent'),applyStance=el('button','Apply shape + reference stance'),applyPhoto=el('button','Apply shape → Photo pose'),close=el('button','Close'),progress=el('progress');progress.hidden=true;progress.max=1;apply.disabled=applyStance.disabled=applyPhoto.disabled=true;fitButton.disabled=true;
  const setStatus=t=>status.textContent=t;
+ const referenceActions=el('div',null,'fit-reference-actions'),saveRefs=el('button','Save references'),openRefs=el('input'),openRefsLabel=el('label','Open references','fit-pick');openRefs.type='file';openRefs.setAttribute('aria-label','Open reference set');openRefsLabel.append(openRefs);saveRefs.disabled=true;referenceActions.append(saveRefs,openRefsLabel);
  function invalidate(){result=null;apply.disabled=applyStance.disabled=applyPhoto.disabled=true;refreshSideHint();updateRegionHint();for(const v of views)draw(v);fitButton.disabled=busy||pendingLoads>0||!activeViews().every(v=>v.mask)}
  function label(t,c){const l=el('label',t);l.append(c);return l}
- const cameraLabel=label('Refine camera angles ±15°',cameraRefine);cameraLabel.className='fit-camera-toggle';const regionLabel=label('Fit anatomical limb gaps',regionRefine);regionLabel.className='fit-camera-toggle';controls.append(label('Reference pose',pose),label('Side image direction',side),sideHint,label('Character height (cm)',height),cameraLabel,el('small','Optional: estimate slight yaw offsets for approximate orthographic views. Not perspective recovery.','fit-side-hint'),regionLabel,regionHint);const layout=el('div',null,'physique-fit-main'),settings=el('section',null,'physique-fit-settings'),samples=el('div',null,'fit-samples');samples.append(sample,relaxed,multiSample,offsetSample);settings.append(samples,addView,controls,status,progress,fitButton,apply,applyStance,applyPhoto,close);layout.append(grid,settings);dialog.append(layout);
+ const cameraLabel=label('Refine camera angles ±15°',cameraRefine);cameraLabel.className='fit-camera-toggle';const regionLabel=label('Fit anatomical limb gaps',regionRefine);regionLabel.className='fit-camera-toggle';controls.append(label('Reference pose',pose),label('Side image direction',side),sideHint,label('Character height (cm)',height),cameraLabel,el('small','Optional: estimate slight yaw offsets for approximate orthographic views. Not perspective recovery.','fit-side-hint'),regionLabel,regionHint);const layout=el('div',null,'physique-fit-main'),settings=el('section',null,'physique-fit-settings'),samples=el('div',null,'fit-samples');samples.append(sample,relaxed,multiSample,offsetSample);settings.append(samples,referenceActions,addView,controls,status,progress,fitButton,apply,applyStance,applyPhoto,close);layout.append(grid,settings);dialog.append(layout);
  function draw(v){
   const c=v.canvas,ctx=c.getContext('2d');c.width=280;c.height=320;ctx.fillStyle='#111820';ctx.fillRect(0,0,c.width,c.height);
   if(!v.pixels)return;
@@ -51,11 +53,17 @@ export function openPhysiqueFit(api){
   }
  }
  function setPreview(v,view){v.preview=view;v.toggle.textContent=view==='mask'?'View overlay':view==='overlay'?'View photo':'View silhouette';draw(v)}
+ function describeMask(v){
+  if(v.manual)return 'Silhouette ready · manually corrected. Check the full outline.';
+  if(v.mask.alpha&&v.mask.tight)return 'Silhouette ready · tightly trimmed transparent PNG. Check the whole figure is present.';
+  if(v.mask.method==='light'||v.mask.method==='dark')return 'Silhouette ready · '+v.mask.method+' figure on shaded background. Check the overlay.';
+  return 'Silhouette ready · inspect the edges.';
+ }
  function remask(v){
   v.mask=null;v.manual=false;v.toggle.disabled=true;v.edit.disabled=!v.pixels;v.autoReset.hidden=true;v.tolerance.disabled=v.mode.disabled=!v.pixels;
   if(v.pixels)try{
    v.mask=extractMask(v.pixels.data,v.pixels.width,v.pixels.height,+v.tolerance.value,v.mode.value);
-   v.info.textContent=v.mask.alpha&&v.mask.tight?'Silhouette ready · tightly trimmed transparent PNG. Check the whole figure is present.':v.mask.method==='light'||v.mask.method==='dark'?'Silhouette ready · '+v.mask.method+' figure on shaded background. Check the overlay.':'Silhouette ready · inspect the edges.';
+   v.info.textContent=describeMask(v);
    v.toggle.disabled=false;
    if(v.mask.alpha)v.tolerance.disabled=v.mode.disabled=true;
   }catch(e){v.info.textContent=e.message}
@@ -85,9 +93,39 @@ export function openPhysiqueFit(api){
   card.append(tuning,info);grid.append(card);views.push(v);draw(v);
  }
  function clearExtra(v){v.enabled=false;v.card.hidden=true;v.pixels=null;v.mask=null;v.manual=false;v.serial++;v.info.textContent='Choose an extra turnaround view.';v.mode.value='auto';v.tolerance.value=38;v.angles.value=v.index===2?'45':'-45';v.yaw.value=v.angles.value;v.angleText.textContent='Camera angle '+v.yaw.value+'°';remask(v)}
- function syncAdd(){addView.disabled=busy||pendingLoads>0||activeViews().length>=4;addView.textContent=activeViews().length>=4?'Four reference slots':'＋ Add reference view'}
+ function syncAdd(){saveRefs.disabled=busy||pendingLoads>0||!activeViews().some(v=>v.pixels);openRefs.disabled=busy||pendingLoads>0;addView.disabled=busy||pendingLoads>0||activeViews().length>=4;addView.textContent=activeViews().length>=4?'Four reference slots':'＋ Add reference view'}
+ function settingsForReferences(){return {pose:pose.value,side:side.value,height:+height.value,refineCamera:cameraRefine.checked,regionRefine:regionRefine.checked}}
+ function recordsForReferences(){return activeViews().map(v=>({index:v.index,pixels:v.pixels,mask:v.mask,manual:!!v.manual,mode:v.mode.value,tolerance:+v.tolerance.value,...(v.index>=2?{angle:+v.yaw.value}:{})}))}
+ function restoreButtons(wasReady){setBusy(false);if(wasReady&&result){apply.disabled=applyStance.disabled=applyPhoto.disabled=false}}
+ saveRefs.onclick=async()=>{
+  if(busy||pendingLoads||!activeViews().some(v=>v.pixels))return;
+  const ready=!apply.disabled;setBusy(true);setStatus('Packing your private reference images and masks locally…');
+  try{const blob=await encodeReferenceSet(settingsForReferences(),recordsForReferences());if(closed)return;api.downloadReferences(blob);setStatus('Reference set saved to Files. Photos, masks and angles retained; your character project is separate.')}
+  catch(e){if(!closed)setStatus(e.message)}
+  finally{if(!closed)restoreButtons(ready)}
+ };
+ openRefs.onchange=async()=>{
+  const file=openRefs.files?.[0];if(!file||busy||pendingLoads)return;
+  const ready=!apply.disabled;setBusy(true);setStatus('Reading saved reference set…');
+  try{
+   const pack=await readReferenceSet(file);if(closed)return;
+   // The entire file has validated before any reference is replaced.
+   for(const v of views){if(v.index>=2)clearExtra(v);else{v.pixels=null;remask(v);v.info.textContent='Choose a complete reference.'}}
+   pose.value=pack.config.pose;side.value=pack.config.side;height.value=pack.config.height;cameraRefine.checked=pack.config.refineCamera;regionRefine.checked=pack.config.regionRefine;
+   for(const item of pack.views){
+    const v=views[item.index];v.enabled=true;v.card.hidden=false;v.pixels=item.pixels?new ImageData(item.pixels.data,item.pixels.width,item.pixels.height):null;
+    v.mode.value=item.mode;v.tolerance.value=item.tolerance;v.manual=item.manual;v.mask=item.mask;
+    if(v.index>=2){v.yaw.value=item.angle;v.angles.value='custom';v.angleText.textContent='Camera angle '+v.yaw.value+'°'}
+    v.edit.disabled=!v.pixels;v.toggle.disabled=!v.mask;v.autoReset.hidden=!v.manual;
+    v.info.textContent=v.mask?describeMask(v):v.pixels?'Reference loaded; choose a background method or edit silhouette to make a mask.':'Choose a reference image.';
+    setPreview(v,v.manual?'overlay':'mask');
+   }
+   invalidate();setStatus('Reference set restored, including masks and calibration. Fit again when ready.');
+  }catch(e){if(!closed)setStatus(e.message+' Previous references kept.')}
+  finally{if(!closed){openRefs.value='';restoreButtons(ready)}}
+ };
  addView.onclick=()=>{if(busy||pendingLoads)return;const v=views.find(v=>!v.enabled);if(!v)return;v.enabled=true;v.card.hidden=false;syncAdd();invalidate();setStatus('Choose the additional complete view and its approximate camera angle.')};
-  async function loadSample(name){if(busy||closed||pendingLoads)return;for(const v of views.slice(2))clearExtra(v);syncAdd();pendingLoads++;invalidate();sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=true;const tokens=views.map(v=>++v.serial);try{const r=await fetch(new URL('./assets/'+name,import.meta.url));if(!r.ok)throw Error('Sample turnaround unavailable.');const p=await r.json();if(p.format!=='PoseLab sample turnaround')throw Error('Invalid sample turnaround.');const extra=p.extra??[];if(!Array.isArray(extra)||extra.length>2||!extra.every(x=>Number.isFinite(x.angle)&&x.angle>=-180&&x.angle<=180&&typeof x.image==='string'))throw Error('Invalid calibrated sample views.');const decoded=await Promise.all([p.front,p.side,...extra.map(x=>x.image)].map(async src=>{const bytes=Uint8Array.from(atob(src),c=>c.charCodeAt(0));return imagePixels(new Blob([bytes],{type:'image/png'}))}));if(closed||views.some((v,i)=>v.serial!==tokens[i]))return;pose.value=p.pose;side.value='auto';cameraRefine.checked=name==='physique-reference-offset.json';regionRefine.checked=false;height.value=p.height;for(let i=0;i<decoded.length;i++){const v=views[i];v.enabled=true;v.card.hidden=false;v.pixels=decoded[i];v.tolerance.value=38;v.mode.value='auto';if(i>=2){v.yaw.value=extra[i-2].angle;v.angles.value='custom';v.angleText.textContent='Camera angle '+v.yaw.value+'°'}remask(v)}invalidate();setStatus('Sample: independently rendered original GNM figure with a different physique. Fit it, then try your own turnarounds.')}catch(e){if(!closed)setStatus(e.message)}finally{pendingLoads--;sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=busy||pendingLoads>0;syncAdd();fitButton.disabled=busy||pendingLoads>0||!activeViews().every(v=>v.mask)}}
+  async function loadSample(name){if(busy||closed||pendingLoads)return;for(const v of views.slice(2))clearExtra(v);syncAdd();pendingLoads++;syncAdd();invalidate();sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=true;const tokens=views.map(v=>++v.serial);try{const r=await fetch(new URL('./assets/'+name,import.meta.url));if(!r.ok)throw Error('Sample turnaround unavailable.');const p=await r.json();if(p.format!=='PoseLab sample turnaround')throw Error('Invalid sample turnaround.');const extra=p.extra??[];if(!Array.isArray(extra)||extra.length>2||!extra.every(x=>Number.isFinite(x.angle)&&x.angle>=-180&&x.angle<=180&&typeof x.image==='string'))throw Error('Invalid calibrated sample views.');const decoded=await Promise.all([p.front,p.side,...extra.map(x=>x.image)].map(async src=>{const bytes=Uint8Array.from(atob(src),c=>c.charCodeAt(0));return imagePixels(new Blob([bytes],{type:'image/png'}))}));if(closed||views.some((v,i)=>v.serial!==tokens[i]))return;pose.value=p.pose;side.value='auto';cameraRefine.checked=name==='physique-reference-offset.json';regionRefine.checked=false;height.value=p.height;for(let i=0;i<decoded.length;i++){const v=views[i];v.enabled=true;v.card.hidden=false;v.pixels=decoded[i];v.tolerance.value=38;v.mode.value='auto';if(i>=2){v.yaw.value=extra[i-2].angle;v.angles.value='custom';v.angleText.textContent='Camera angle '+v.yaw.value+'°'}remask(v)}invalidate();setStatus('Sample: independently rendered original GNM figure with a different physique. Fit it, then try your own turnarounds.')}catch(e){if(!closed)setStatus(e.message)}finally{pendingLoads--;sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=busy||pendingLoads>0;syncAdd();fitButton.disabled=busy||pendingLoads>0||!activeViews().every(v=>v.mask)}}
  sample.onclick=()=>loadSample('physique-reference-sample.json');relaxed.onclick=()=>loadSample('physique-reference-relaxed.json');multiSample.onclick=()=>loadSample('physique-reference-multi.json');offsetSample.onclick=()=>loadSample('physique-reference-offset.json');
  for(const c of [pose,side,height,cameraRefine,regionRefine])c.onchange=()=>{invalidate();setStatus('Reference settings changed. Fit again.')};
  function setBusy(on){busy=on;sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=on;for(const c of dialog.querySelectorAll('input,select'))c.disabled=on;for(const v of views){v.mode.disabled=v.tolerance.disabled=on||!v.pixels||!!v.mask?.alpha||!!v.manual;v.edit.disabled=on||!v.pixels;v.autoReset.disabled=on;if(v.remove)v.remove.disabled=on;}syncAdd();updateRegionHint();fitButton.disabled=on||pendingLoads>0||!activeViews().every(v=>v.mask);progress.hidden=!on;close.textContent=on?'Cancel fit':'Close';apply.disabled=applyStance.disabled=applyPhoto.disabled=true}
@@ -100,7 +138,7 @@ export function openPhysiqueFit(api){
   const anatomical=regionRefine.checked&&constraints().length>=12?constraints():[],extra=activeViews().slice(2),extraAngles=extra.map(v=>+v.yaw.value),target=[...maskFeatures(views[0].mask),...maskFeatures(views[1].mask,direction==='left'),...extra.flatMap(v=>maskFeatures(v.mask)),cm/100*.7];
   invalidate();setBusy(true);setStatus('Preparing local GNM fit…');progress.removeAttribute('value');let token=++generation;
   function done(){worker?.terminate();worker=null;setBusy(false)}
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P17.1',import.meta.url),{type:'module'});
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P18.0',import.meta.url),{type:'module'});
   worker.onmessage=e=>{if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
    done();if(d.error){setStatus(d.error);return}if(!d.result){setStatus('No fit result returned.');return}
    result=d.result;for(const v of views)setPreview(v,'mask');const before=result.shapeRMSBefore,after=result.shapeRMSAfter,valid=Number.isFinite(after)&&after<.025&&(!result.viewRMSAfter||result.viewRMSAfter.every(x=>x<.035))&&(result.regionRMS===null||result.regionRMS===undefined||result.regionRMS<.027)&&result.heightError<.075&&(after<before*.95||before<.008);

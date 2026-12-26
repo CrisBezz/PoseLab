@@ -189,3 +189,8 @@
 
 ## 2026-12-26 — P17.1 indexed artist head assembly
 - Exact indexed artist body + genuine matched Head Studio head: same original vertex IDs, no double head, exact 110 artist neck seam through actual Own binding, one native source-coordinate mesh and PHYSIQUE/BODY POSE/EXPRESSION. Remove restores prior file bytes, project restores head and rig. Actual genuine GNM and Google photo-fit browser packs, independent Nomad Link all three layer endpoints 1.49e-8m, legacy canonical and headless Own browser, strict disconnected offline. No arbitrary mesh head surgery or exact photo likeness claim.
+
+
+## 2026-12-26 — P18.0 portable reference sets
+- Explicit local .poserefs file to reuse source photos, corrected masks and camera/fit settings without storing photos in a character project. Four-view compressed and JSON codec tests, malformed and oversized data guarded; browser exact JSON roundtrip, real fit and previous pose, strict disconnected offline save/reopen passed. No new solver or cloud service. Device acceptance pending.
+- Touch-history renderer-latency regression: genuine CDP 60ms chord with 600ms delayed pointerup processing failed before; native pointer timestamps fix the short chord while preserving all existing gesture guards, including held chords.

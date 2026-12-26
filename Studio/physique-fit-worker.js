@@ -1,5 +1,5 @@
 import {verifiedModel,verifiedPhysique,extendModel} from './model.js';
-import {fitCalibrated} from './physique-fit.js?v=P17.1';
+import {fitCalibrated} from './physique-fit.js?v=P18.0';
 import './vendor/gnm-body.js';
 self.onmessage=async e=>{
  try{

@@ -53,3 +53,5 @@
 - P17.0: exact original-GNM-topology artist sculpt roundtrip, neutral NOM base, local correspondence skeleton fit and exact original weights, compatible artist PHYSIQUE + BODY POSE layers. Strong controlled proof; allows user-authored extreme shapes while photo fit research remains separate. No arbitrary topology transfer or exact photo reconstruction claim.
 
 - P17.1: fitted Head Studio replacement on indexed artist sculpt, exact shared UV topology, true artist seam, source-native three layers. Canonical and unrelated headless paths remain. Next portable multi-view reference set reuse, continued photo-fitting research; extreme automatic reconstruction remains unproven.
+
+- P18.0: portable local reference packs (photos, masks, calibration and fit settings); no automatic photo persistence. Continue evidence-driven physique matching; artist-specific topology-preserving basis is a separate research problem. Do not force extreme silhouettes outside supported basis.
