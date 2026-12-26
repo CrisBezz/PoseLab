@@ -36,4 +36,6 @@
 
 - P14.2: optional calibrated relaxed upright symmetric stance alongside fixed A/T, separate reference-only rotations discarded on identity Apply; controlled raster and held-out proof, relaxed sample. Extreme stylised reference still refused. Adding all 68 omitted GNM body modes barely improves extreme residual; defer larger basis. Consider custom compatible artist-authored stylised targets, calibrated 3+ views and landmarks, and true per-view pose/camera as separate measured gates.
 
-- P14.3: repair tight transparent PNG input and narrow side alpha detection; exact supplied cutouts fit after repair. Next, improve opaque soft-shadow background masking and per-view controls/correction; no arbitrary stylised fitting guarantee.
+- P14.3: repair tight transparent PNG input and narrow side alpha detection; exact supplied cutouts fit after repair. Cris PASS 26 Dec 16:15 AEST.
+
+- P14.4: opaque soft-shadow background estimation and sign-based masking, independent per-view controls and overlay; actual original grey-background pair now fits close to transparent-cutout result. Future optional touch-up brush and calibrated landmark/camera/artist morph improvements.

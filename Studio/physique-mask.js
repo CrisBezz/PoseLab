@@ -1,7 +1,7 @@
 // Controlled single-figure silhouette segmentation against uniform background.
 // No ML guessing or uploads; expose mask for inspection.
-import {ROWS} from './physique-fit.js?v=P14.3';
-export function extractMask(rgba,w,h,threshold=38){
+import {ROWS} from './physique-fit.js?v=P14.4';
+export function extractMask(rgba,w,h,threshold=38,mode='auto'){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<64||h<64||w*h>1024*1024||rgba.length!==w*h*4)throw Error('Choose a full-body reference, at least 64 pixels wide and tall.');
  const corners=[];for(const [x,y] of [[1,1],[w-8,1],[1,h-8],[w-8,h-8]])for(let j=0;j<7;j++)for(let i=0;i<7;i++){let k=((y+j)*w+x+i)*4;corners.push([rgba[k],rgba[k+1],rgba[k+2],rgba[k+3]])}
  // Tight cutouts can occupy most corner patches (especially a profile).
@@ -11,9 +11,53 @@ export function extractMask(rgba,w,h,threshold=38){
  const alpha=transparent>=w*h*.02&&borderTransparent>=border*.15;
  const bg=[0,1,2].map(ch=>corners.map(c=>c[ch]).sort((a,b)=>a-b)[Math.floor(corners.length/2)]);
  const dist=(r,g,b)=>Math.hypot(r-bg[0],g-bg[1],b-bg[2]);
- if(!alpha&&corners.filter(c=>dist(...c)>Math.max(32,threshold*1.3)).length>corners.length*.2)throw Error('Background is not uniform. Crop to one full figure on a plain background or use a transparent PNG.');
- const mask=new Uint8Array(w*h),seen=new Uint8Array(w*h),q=new Int32Array(w*h);
- for(let i=0;i<mask.length;i++)mask[i]=rgba[i*4+3]>100&&(alpha||dist(rgba[i*4],rgba[i*4+1],rgba[i*4+2])>=threshold)?1:0;
+ // The alpha path is authoritative and unaffected by opaque-background controls.
+ if(alpha){const mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=rgba[i*4+3]>100?1:0;return finishMask(mask,w,h,true,'alpha')}
+ if(!['auto','plain','light','dark'].includes(mode))throw Error('Unknown silhouette extraction mode.');
+ // Use local luminance background only for a coherent shaded backdrop.
+ // Uniform plain images stay on the exact legacy colour-distance path.
+ if(mode!=='plain'){
+  const estimated=localBackground(rgba,w,h);
+  const dominant=estimated.positive>=.025*w*h&&estimated.positive>estimated.negative*4?'light':estimated.negative>=.025*w*h&&estimated.negative>estimated.positive*4?'dark':null;
+  const selected=mode==='auto'?(estimated.range>=3&&estimated.coherent?dominant:null):mode;
+  if(selected){
+   const sign=selected==='light'?1:-1,cut=Math.max(3,threshold/5.4),m=new Uint8Array(w*h);
+   for(let i=0;i<m.length;i++)m[i]=rgba[i*4+3]>100&&estimated.delta[i]*sign>=cut?1:0;
+   // Bridge short shading breaks, such as the narrow neck of a clay render,
+   // without filling the open limb spaces. A bounded diamond closing.
+   const radius=Math.max(1,Math.min(6,Math.round(h*.0076)));
+   return finishMask(closeSmallGaps(m,w,h,radius),w,h,false,selected);
+  }
+ }
+ if(corners.filter(c=>dist(...c)>Math.max(32,threshold*1.3)).length>corners.length*.2)throw Error('Background is not uniform. Try Light/Dark figure on shaded background or use a transparent PNG.');
+ const mask=new Uint8Array(w*h);
+ for(let i=0;i<mask.length;i++)mask[i]=rgba[i*4+3]>100&&dist(rgba[i*4],rgba[i*4+1],rgba[i*4+2])>=threshold?1:0;
+ return finishMask(mask,w,h,false,'plain');
+}
+const median=a=>{a.sort((a,b)=>a-b);return a[a.length>>1]};
+function localBackground(rgba,w,h){
+ const lum=new Float32Array(w*h),left=new Float32Array(h),right=new Float32Array(h),edge=Math.max(3,Math.min(8,Math.round(w*.025)));
+ for(let i=0;i<lum.length;i++)lum[i]=(rgba[i*4]+rgba[i*4+1]+rgba[i*4+2])/3;
+ for(let y=0;y<h;y++){left[y]=median(Array.from(lum.subarray(y*w,y*w+edge)));right[y]=median(Array.from(lum.subarray((y+1)*w-edge,(y+1)*w)))}
+ const delta=new Float32Array(w*h),samples=Array.from(left).concat(Array.from(right)).sort((a,b)=>a-b),percent=p=>samples[Math.floor(p*(samples.length-1))];
+ let positive=0,negative=0,rough=0;
+ for(let y=0;y<h;y++){
+  const a=median(Array.from(left.subarray(Math.max(0,y-2),Math.min(h,y+3)))),b=median(Array.from(right.subarray(Math.max(0,y-2),Math.min(h,y+3))));
+  if(y>0&&(Math.abs(left[y]-left[y-1])>18||Math.abs(right[y]-right[y-1])>18))rough++;
+  for(let x=0;x<w;x++){const i=y*w+x,d=lum[i]-(a+(b-a)*x/(w-1));delta[i]=d;if(d>15)positive++;else if(d< -15)negative++}
+ }
+ return {delta,positive,negative,range:percent(.98)-percent(.02),coherent:rough<h*.03&&percent(.98)-percent(.02)<85};
+}
+function closeSmallGaps(src,w,h,radius){
+ let a=src,b=new Uint8Array(src.length);
+ for(const dilate of [true,false])for(let pass=0;pass<radius;pass++){
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,n=a[i],l=x?a[i-1]:n,r=x<w-1?a[i+1]:n,t=y?a[i-w]:n,d=y<h-1?a[i+w]:n;b[i]=dilate?(n|l|r|t|d):(n&l&r&t&d)}
+  [a,b]=[b,a];
+ }
+ return a;
+}
+function finishMask(mask,w,h,alpha,method){
+ const seen=new Uint8Array(w*h),q=new Int32Array(w*h);
  const components=[];let maxSize=0,largest=null;
  function flood(start,value,mark){let read=0,end=1;q[0]=start;mark[start]=1;while(read<end){const p=q[read++],x=p%w,y=(p/w)|0;
   for(const k of [x>0?p-1:-1,x<w-1?p+1:-1,y>0?p-w:-1,y<h-1?p+w:-1])if(k>=0&&!mark[k]&&mask[k]===value){mark[k]=1;q[end++]=k}}
@@ -31,7 +75,7 @@ export function extractMask(rgba,w,h,threshold=38){
  const tight=x0<1||y0<1||x1>=w-1||y1>=h-1;
  if(tight&&!alpha)throw Error('Silhouette touches the image boundary. Include the complete head, hands and feet with some surrounding background.');
  if(height<h*.4||width/height<.075||width/height>1.4||count/(height*width)<.09||count/(height*width)>.83)throw Error('Silhouette does not look like one full standing figure. Check the mask and crop.');
- return {mask,w,h,x0,x1,y0,y1,height,width,alpha,tight};
+ return {mask,w,h,x0,x1,y0,y1,height,width,alpha,tight,method};
 }
 export function maskFeatures(m,flip=false){
  const center=(m.x0+m.x1+1)/2,out=[];

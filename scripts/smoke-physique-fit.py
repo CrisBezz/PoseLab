@@ -48,6 +48,35 @@ with sync_playwright() as p:
   page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('tightly trimmed transparent PNG')",arg=0 if v=='front' else 1,timeout=30000)
  page.get_by_label('Reference pose').select_option(sample['pose']);page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit()
  page.get_by_role('button',name='Apply fitted physique').click();assert json.loads(save_text(page))==fitted
+ # Two synthetic shaded studio images on the same underlying sample;
+ # automatic per-view sign, independent tolerance, and diagnostic overlay.
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit()
+ for i,v in enumerate(['front','side']):
+  photo=Image.open(io.BytesIO(base64.b64decode(sample[v]))).convert('RGB');w,h=photo.size
+  sign=1 if i==0 else -1
+  data=[]
+  for k,px in enumerate(photo.getdata()):
+   y,x=divmod(k,w);bg=100+20*y/(h-1)+6*x/(w-1)
+   fg=sum((a-b)**2 for a,b in zip(px,(238,236,229)))>=38**2
+   shade=round(bg+sign*60) if fg else round(bg)
+   data.append((shade,shade,shade))
+  photo.putdata(data);buf=io.BytesIO();photo.save(buf,format='PNG')
+  page.get_by_label(v.capitalize()+' Files',exact=True).set_input_files({'name':v+'.png','mimeType':'image/png','buffer':buf.getvalue()})
+  page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('figure on shaded background')",arg=i,timeout=30000)
+  assert page.get_by_label(v.capitalize()+' background method').input_value()=='auto'
+ card=page.locator('.physique-fit-card').first
+ card.get_by_role('button',name='View overlay').click();assert card.get_by_role('button',name='View photo').is_visible()
+ card.get_by_role('button',name='View photo').click();card.get_by_role('button',name='View silhouette').click()
+ page.get_by_label('Front background tolerance').fill('49');assert page.get_by_label('Side background tolerance').input_value()=='38'
+ page.get_by_label('Front background tolerance').fill('38')
+ page.get_by_label('Side background method').select_option('dark')
+ page.get_by_label('Reference pose').select_option(sample['pose']);page.get_by_label('Character height (cm)').fill(str(sample['height']));run_fit()
+ page.get_by_role('button',name='Apply fitted physique').click()
+ shaded_fit=json.loads(save_text(page));assert shaded_fit['rotations']==original['rotations'] and shaded_fit['identity']!=original['identity']
+ page.locator('#undo').click();page.locator('#redo').click()
+ # Restore the exact earlier sample shape for the existing native gate.
+ page.locator('#undo').click();open_fit();sample_fit();run_fit();page.get_by_role('button',name='Apply fitted physique').click();assert json.loads(save_text(page))==fitted
  # Actual fitted reference shape exported as native PHYSIQUE + BODY POSE; original topology unchanged.
  page.locator('#export').click();page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
  with page.expect_download() as out:page.locator('#nom').click()
@@ -77,6 +106,15 @@ with sync_playwright() as p:
   page.get_by_label('Character height (cm)').fill('170');run_fit()
   page.get_by_role('button',name='Apply fitted physique').click()
   private_fit=json.loads(save_text(page));assert private_fit['rotations']==original['rotations'] and private_fit['identity']!=original['identity']
+ if os.environ.get('POSEL_PRIVATE_SHADED_FRONT') and os.environ.get('POSEL_PRIVATE_SHADED_SIDE'):
+  page.locator('#undo').click();open_fit()
+  for i,v in enumerate(['front','side']):
+   page.get_by_label(v.capitalize()+' Files',exact=True).set_input_files(os.environ['POSEL_PRIVATE_SHADED_'+v.upper()])
+   page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('light figure on shaded background')",arg=i,timeout=30000)
+  page.get_by_label('Side reference direction').select_option('left');page.get_by_label('Character height (cm)').fill('170');run_fit()
+  assert '1.07%' in page.locator('.fit-status').inner_text()
+  page.get_by_role('button',name='Apply fitted physique').click()
+  private_shaded=json.loads(save_text(page));assert private_shaded['rotations']==original['rotations'] and private_shaded['identity']!=original['identity']
  assert not errors,errors
  print('Real browser P14: sample and actual native Photos/Files, worker fit, precise state/pose preservation, one Undo/Redo and Cancel passed.')
  b.close()

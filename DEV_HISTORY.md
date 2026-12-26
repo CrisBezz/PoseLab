@@ -157,3 +157,7 @@
 
 ## 2026-12-26 — P14.3 transparent turnaround repair
 - User reported supplied PNG cutouts refused. Front clipped by old full-margin guard; narrow side failed corner-only alpha detection. Real exterior-alpha evidence now selects alpha independently of corner occupancy; tight alpha bounds allowed with review warning, opaque cropped refusal retained. Default Auto standing. Exact private two-view fit from Neutral at assumed 170cm and facing left: 2.93% → 0.93% silhouette RMS, height residual 0.12cm. Original JPEG/grey-background issue remains separate. Regression tests synthetic cropped alpha and unchanged opaque sample results. No private images in repo. iPad testing pending.
+
+
+## 2026-12-26 — P14.4 opaque shaded backgrounds
+- Cris PASS P14.3 at 16:15. Auto local background estimation, signed light/dark figure threshold, bounded closing; explicit per-view methods/tolerance, overlay/photo/mask cycle; original alpha/plain behavior protected. Actual grey-background supplied images: front mask overlap vs matching alpha cutout .810→.937, side .902→.947 (best small translation). Actual GNM fit 3.07→1.07% height RMS; shape differs from alpha-fit by 3.62mm vertex RMS instead of plain-mask 20.38mm (not ground-truth 3D accuracy). Synthetic light/dark soft gradient references, opaque/alpha regression; no private source images published. iPad acceptance pending.

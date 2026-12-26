@@ -194,3 +194,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P14.3 cutout turnaround acceptance
 - Shape → Match physique from photos, start Neutral, load supplied transparent PNG front and side via Photos/Files. Both should show full silhouettes and tightly trimmed transparent PNG ready notice. Auto standing; Side image direction = Facing left; height as desired (170cm test). Fit and compare amber initial/green fitted outline; Apply should enable for supplied pair. Undo/Redo and export PHYSIQUE in Nomad. Actual device visual assessment required.
 - Repeat with prior relaxed sample; opaque clipped input still refuses. Reprepare P14.3 offline.
+
+
+# P14.4 shaded-turnaround device acceptance
+- Shape → Match physique from photos, Neutral. Load original grey-background front and side (no cutout). Both Auto, complete head/feet and limb gaps visible. Tap View overlay to inspect actual extracted edges, then View photo or View silhouette. Front/side tolerance and Light/Dark/Plain methods independently edit the appropriate view. For supplied image side facing left, Auto standing, 170cm; Fit and Apply (expected ~1.07% residual).
+- Repeat with already accepted tight transparent PNGs: alpha remains authoritative; controls disabled. Try sample and relaxed sample. Existing pose, Undo/Redo and PHYSIQUE native export unchanged. Reprepare P14.4 offline.

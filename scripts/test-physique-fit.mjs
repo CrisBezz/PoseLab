@@ -63,6 +63,30 @@ const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,
  const opaqueCut=narrow.slice();for(let i=0;i<opaqueCut.length;i+=4){opaqueCut[i]=opaqueCut[i+1]=opaqueCut[i+2]=opaqueCut[i+3]?220:20;opaqueCut[i+3]=255}
  assert.throws(()=>extractMask(opaqueCut,narrowW,narrowH),/boundary|uniform/);
 
+ // Independent shaded-background fixtures from genuine rendered topology.
+ // A thin low-contrast neck band and opposite-sign floor shadow must not
+ // disconnect the head or merge the cast shadow into the body.
+ for(const axis of [0,2]){
+  const original=render(tightTarget,axis),truth=extractMask(original,W,H,38,'plain');
+  assert.equal(extractMask(original,W,H).method,'plain');
+  for(const sign of [1,-1]){
+   const shaded=new Uint8Array(original.length);
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,k=i*4,bg=100+20*y/(H-1)+6*x/(W-1);
+    let shade=truth.mask[i]?bg+sign*(48+17*Math.sin(x*.025)):bg;
+    if(truth.mask[i]&&Math.abs(y-(truth.y0+Math.round(truth.height*.13)))<3)shade=bg;
+    if(!truth.mask[i]&&y>=truth.y1-2&&y<=truth.y1+9&&x>W*.32&&x<W*.68)shade=bg-sign*17;
+    shaded.set([shade,shade,shade,255],k);
+   }
+   const m=extractMask(shaded,W,H);
+   assert.equal(m.method,sign===1?'light':'dark');assert.equal(m.y0,truth.y0);
+   let union=0,overlap=0;for(let i=0;i<m.mask.length;i++){union+=m.mask[i]|truth.mask[i];overlap+=m.mask[i]&truth.mask[i]}
+   assert(overlap/union>.97,'shaded mask IoU '+overlap/union);
+   assert.deepEqual(m.mask,extractMask(shaded,W,H,38,sign===1?'light':'dark').mask);
+  }
+ }
+
+
 function verifySample(asset,sample){
  const text=JSON.stringify(sample)+'\n';if(process.argv.includes('--write-sample'))fs.writeFileSync(asset,text);else{
  const saved=JSON.parse(fs.readFileSync(asset,'utf8'));assert.equal(saved.format,sample.format);assert.equal(saved.height,sample.height);assert.equal(saved.pose,sample.pose);
