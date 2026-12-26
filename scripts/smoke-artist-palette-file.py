@@ -30,6 +30,41 @@ with sync_playwright() as p:
  assert 'Base 25%' in page.locator('#ownArtistWeights').inner_text()
  page.locator('#ownArtistApply').click();actual=json.loads(save_text(page));assert actual==expected
  page.locator('#undo').click();assert json.loads(save_text(page))==original
+ page.locator('#redo').click();page.locator('#ownIndexedFit').click();page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Indexed skeleton fitted')",timeout=60000)
+ page.locator('#ownIndexedBind').click();page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Exact original GNM vertex weights bound')")
+ page.locator('[data-tab=pose]').click();page.get_by_role('button',name='Wave',exact=True).click();posed=json.loads(save_text(page));assert posed['version']==3 and posed['artistMix']['a']==30 and posed['artistMix']['b']==45
+ def layers(raw):
+  _,ja,jl,ba,_=struct.unpack_from('<5Q',raw,16);m=json.loads(raw[ja:ja+jl])['meshes'][0];return [l['name'] for l in m['layers']],m,ba
+ def export_components():
+  page.locator('#export').click();assert page.locator('#nomArtistMix').is_visible();page.locator('#nomPhysique').check();page.locator('#nomArtistMix').check();assert not page.locator('#nomPhysique').is_checked() and page.locator('#nomLayer').is_checked()
+  with page.expect_download() as dl:page.locator('#nom').click()
+  raw=dl.value.path().read_bytes();assert layers(raw)[0]==['ARTIST A 30%','ARTIST B 45%','BODY POSE'];page.locator('#closeExport').click();return raw
+ posed_raw=export_components()
+ with page.expect_download() as dl:page.locator('#save').click()
+ project=dl.value.path().read_bytes();page.get_by_role('button',name='Stride',exact=True).click()
+ page.locator('#projectFile').set_input_files({'name':'components.poselab','mimeType':'application/octet-stream','buffer':project})
+ page.wait_for_function("document.querySelector('#ownBound')&&!document.querySelector('#ownBound').hidden",timeout=60000)
+ page.wait_for_timeout(400);assert json.loads(save_text(page))==posed
+ assert export_components()==posed_raw
+ if os.environ.get('POSEL_REAL_HEAD_PACK'):
+  page.locator('[data-tab=attach]').click()
+  page.get_by_label('Open fitted head mesh').set_input_files(os.environ['POSEL_REAL_HEAD_PACK'])
+  page.get_by_label('Expression preview').wait_for(timeout=30000)
+  page.locator('#export').click()
+  assert not page.locator('#nomArtistMix').is_visible()
+  page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
+  with page.expect_download() as dl:page.locator('#nom').click()
+  assert layers(dl.value.path().read_bytes())[0]==['PHYSIQUE','BODY POSE','EXPRESSION']
+  page.locator('#closeExport').click()
+  with page.expect_download() as dl:page.locator('#save').click()
+  assembled=dl.value.path().read_bytes()
+  page.get_by_role('button',name='Remove attached head').click()
+  page.locator('#projectFile').set_input_files({'name':'assembled.poselab','mimeType':'application/octet-stream','buffer':assembled})
+  page.get_by_label('Expression preview').wait_for(timeout=30000)
+  page.get_by_role('button',name='Remove attached head').click()
+  assert export_components()==posed_raw
+  print('Head assembly + PHYSIQUE/BODY POSE/EXPRESSION and source component reopen PASS',flush=True)
+ print('Bound artist A/B + BODY POSE native layers and exact v3 project reopen PASS',flush=True)
  assert not errors,errors
  print('Portable palette exact compressed restore, different source, invalid refusal, blend and undo PASS',flush=True)
  b.close()

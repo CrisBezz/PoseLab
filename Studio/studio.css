@@ -158,7 +158,7 @@
 .physique-fit-controls select,.physique-fit-controls input{height:40px;min-height:40px}
 @media(max-width:760px){.physique-fit-main{grid-template-columns:1fr}.physique-fit-controls{grid-template-columns:1fr 1fr}.physique-fit-card canvas{max-height:240px}}
 
-#nomPhysiqueRow[hidden],#nomPhysiqueHint[hidden],#assemblyModeRow[hidden]{display:none}
+#nomArtistMixRow[hidden],#nomArtistMixHint[hidden],#nomPhysiqueRow[hidden],#nomPhysiqueHint[hidden],#assemblyModeRow[hidden]{display:none}
 #exportDialog{max-height:92dvh;overflow:auto}
 
 .fit-samples{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fit-samples button{font-size:13px;line-height:1.3;padding:8px;min-height:48px}

@@ -1,7 +1,7 @@
 // Explicit portable palette: original unbound project (source topology,
 // alignment/driver) and independently validated native NOM target endpoints.
 // No photos or browser storage; bounded local file codec.
-import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P8.0';
+import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P32.0';
 import {ownNOM} from './own-export.js?v=P13.1';
 import {parseOwnNOM} from './own-mesh.js?v=P6.1';
 import {indexedCompatibility} from './indexed-artist.js?v=P24.0';

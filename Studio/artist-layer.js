@@ -12,3 +12,20 @@ export function artistMixNOM(mesh,palette,top){
  if(b>0)layers.push({name:'ARTIST B '+Math.round(b*100)+'%',from:mid,to:final});
  return ownNOM({...mesh,name:'PoseLab Artist Mix',positions:base},final,{sculptLayers:layers});
 }
+
+// Store the committed contributions in the existing Own project, not as
+// mutable preview state. This permits independent layers after later posing.
+export function committedArtistMix(mesh,palette){
+ const a=Math.round(palette.strength*100),b=Math.round(palette.thirdStrength*100);
+ if(a+b===0)return null;
+ const base=palette.base.slice(),mid=mixArtistPositions(base,mesh.positions,null,palette.strength,0);
+ return {base,mid,a,b};
+}
+export function posedArtistMixNOM(own,posed,top,poseLayer){
+ const m=own.artistMix;if(!m||!indexedCompatibility(own.mesh,top)||!own.binding)throw Error('Bind an exact indexed artist mix before exporting its separate contributions.');
+ const sculpt=own.mesh.positions,layers=[];
+ if(m.a)layers.push({name:'ARTIST A '+m.a+'%',from:m.base,to:m.mid});
+ if(m.b)layers.push({name:'ARTIST B '+m.b+'%',from:m.mid,to:sculpt});
+ if(poseLayer)layers.push({name:'BODY POSE',from:sculpt,to:posed});
+ return ownNOM({...own.mesh,positions:m.base},poseLayer?posed:sculpt,{sculptLayers:layers});
+}

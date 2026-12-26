@@ -235,3 +235,6 @@
 
 ## 2026-12-26 — P31.0 artist camera yaw refinement
 - Explicit optional bounded orthographic ±15° per-view registration, alternating weight search and camera estimate, guards against row/per-view or full-mask regressions. Actual off-angle two-weight browser fixed fit refused at 65.3% side coverage; refined recovered exact 35/25 and both 100% rounded overlaps. Independent known held-out mesh exact; fixed geometry error improved.
+
+## 2026-12-26 — P32.0 persistent posed artist components
+- Artist palette commitment retains chosen contribution geometry through exact binding, history and versioned Own project reopen. Native bound A/B + optional BODY POSE layers; no parallel rig or topology change. Endpoint proof, native independent reader, actual browser byte-identical project re-export and offline verified; attached-head export retains separate established mode.

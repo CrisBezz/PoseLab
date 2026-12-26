@@ -81,3 +81,5 @@
 - P30.0: direct native palette mix export with independent chosen-contribution artist layers. Optional orthographic camera refinement for artist fitting next, only with controlled off-angle/held-out proof.
 
 - P31.0: optional artist camera yaw refinement with independent held-out proof, explicit orthographic limits. Next retain selected artist contribution layers after committing/binding, with compatible native posed export.
+
+- P32.0: preserve selected artist contribution layers through commit/bind/project reopen and export independent native posed components. Next device-validation round checks the P27–P32 palette, calibrated fit and layered export together; prioritize any device defects over new features.

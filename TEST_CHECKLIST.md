@@ -280,3 +280,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P31.0 artist camera calibration
 - In the three-sculpt photo fit dialog, Try offset camera artist sample. Compare with Refine camera angles off (may refuse), then on. Controlled reference angles 12° and 79°; expected 35% and 25% with near 100% full-mask overlap. Worker takes longer than fixed-angle fit. Use fitted strength or Cancel; actual photos still need comparable upright stance, no perspective guarantee.
+
+# P32.0 posed artist palette components
+- Open portable palette, set 30/45, Use blended sculpt → Fit indexed skeleton → Bind exact GNM topology → Pose → Wave. Export → Editable artist A/B contributions; BODY POSE enabled. Nomad: both ARTIST sliders 100% restore chosen sculpt, zero removes each contribution; BODY POSE 0% unposes, 100% restores pose. Save/reopen .poselab, export same native layers. While fitted head attached, use PHYSIQUE/BODY POSE/EXPRESSION instead. Detaching head restores component export. Reprepare Body offline P32; Head P22 unchanged.

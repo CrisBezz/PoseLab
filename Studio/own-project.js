@@ -9,17 +9,25 @@ const encode=a=>{const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);
 function decode(s,T,max){if(typeof s!=='string'||s.length>Math.ceil(max*T.BYTES_PER_ELEMENT/3)*4+4)throw Error('Oversized custom project array.');const raw=atob(s);if(raw.length%T.BYTES_PER_ELEMENT||raw.length/T.BYTES_PER_ELEMENT>max)throw Error('Invalid custom project array.');const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new T(bytes.buffer)}
 export function serializeOwnProject(own,state){
  const m=own.mesh,b=own.binding,report=b?.report;
- return JSON.stringify({format:'PoseLab own',version:own.fitOffsets?2:1,...(own.fitOffsets?{fitOffsets:Array.from(own.fitOffsets)}:{}),basis:'gnm-p4-physique-v1',driver:JSON.parse(serialize(state)),
+ const mix=own.artistMix;return JSON.stringify({format:'PoseLab own',version:mix?3:own.fitOffsets?2:1,...(mix?{artistMix:{base:encode(mix.base),mid:encode(mix.mid),a:mix.a,b:mix.b}}:{}),...(own.fitOffsets?{fitOffsets:Array.from(own.fitOffsets)}:{}),basis:'gnm-p4-physique-v1',driver:JSON.parse(serialize(state)),
   mesh:{name:m.name,format:m.format,positions:encode(m.positions),uvs:encode(m.uvs),faceOffsets:encode(m.faceOffsets),faceIndices:encode(m.faceIndices),uvIndices:encode(m.uvIndices),faceGroups:encode(m.faceGroups),groups:m.groups,warnings:m.warnings},
   alignment:own.alignment,bindPose:own.bindPose?JSON.parse(own.bindPose):null,
   binding:b?{joints:encode(b.joints),weights:encode(b.weights),rotations:encode(b.rotations),translations:encode(b.translations),report,...(own.fitOffsets?{fitKey:JSON.stringify(Array.from(own.fitOffsets))}:{})}:null});
 }
 export function deserializeOwnProject(text,solver){
  if(text.length>LIMITS.projectBytes)throw Error('Custom project is too large.');
- const p=JSON.parse(text);if(p.format!=='PoseLab own'||![1,2].includes(p.version)||p.basis!=='gnm-p4-physique-v1'||!p.mesh||!p.driver)throw Error('Unsupported own-character project.');
+ const p=JSON.parse(text);if(p.format!=='PoseLab own'||![1,2,3].includes(p.version)||p.basis!=='gnm-p4-physique-v1'||!p.mesh||!p.driver)throw Error('Unsupported own-character project.');
  const m=p.mesh,mesh=validateOwnMesh({name:m.name,format:m.format,positions:decode(m.positions,Float32Array,LIMITS.vertices*3),uvs:decode(m.uvs,Float32Array,LIMITS.uvs*2),faceOffsets:decode(m.faceOffsets,Uint32Array,LIMITS.faces+1),faceIndices:decode(m.faceIndices,Uint32Array,LIMITS.faces*4),uvIndices:decode(m.uvIndices,Int32Array,LIMITS.faces*4),faceGroups:decode(m.faceGroups,Uint16Array,LIMITS.faces),groups:Array.isArray(m.groups)?m.groups:[],warnings:Array.isArray(m.warnings)?m.warnings.slice(0,8).map(x=>String(x).slice(0,256)):[]});
  const state=newState(solver);deserialize(state,JSON.stringify(p.driver));
- const fitOffsets=normalizeFit(p.fitOffsets);if((p.version===2)!==!!fitOffsets)throw Error('Invalid fitted project version.');
+ const fitOffsets=normalizeFit(p.fitOffsets);if((p.version===1&&!!fitOffsets)||(p.version===2&&!fitOffsets)||(p.version<3&&p.artistMix)||(p.version===3&&!p.artistMix))throw Error('Invalid fitted project version.');
+ let artistMix=null;
+ if(p.version===3){
+  const m=p.artistMix,n=37105*3,a=m.a,b=m.b;
+  if(mesh.positions.length!==n||mesh.faceOffsets.length!==37001||!mesh.completeUV||mesh.uvs.length!==38655*2||!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a+b<1||a+b>100)throw Error('Invalid artist contribution metadata.');
+  const base=decode(m.base,Float32Array,n),mid=decode(m.mid,Float32Array,n);
+  if(base.length!==n||mid.length!==n||!base.every(Number.isFinite)||!mid.every(Number.isFinite)||(!a&&!mid.every((x,i)=>x===base[i]))||(!b&&!mid.every((x,i)=>x===mesh.positions[i])))throw Error('Invalid artist contribution coordinates.');
+  artistMix={base,mid,a,b};
+ }
  const priorFit=solver.fitOffsets;
  const alignment=p.alignment,settings=alignment?.settings;
  if(!settings||!['y','z'].includes(settings.up)||![0,90,180,270].includes(settings.yaw)||!Number.isFinite(settings.relativeScale)||settings.relativeScale<.5||settings.relativeScale>1.5||!Array.isArray(settings.offset)||settings.offset.length!==3||!settings.offset.every(v=>Number.isFinite(v)&&Math.abs(v)<=.5))throw Error('Invalid saved alignment settings.');
@@ -42,5 +50,5 @@ export function deserializeOwnProject(text,solver){
   bindPose=serialize(bindState);
  }
  if(fitOffsets&&!binding){try{configureFit(solver,fitOffsets);solver.evaluate(state.identity,state.expression,state.rotations,state.translation,true);if(!validFit(solver))throw Error('Invalid fitted skeleton.')}finally{configureFit(solver,priorFit)}}
- return {own:{mesh,alignment,rest,binding,bindPose,fitOffsets},state};
+ return {own:{mesh,alignment,rest,binding,bindPose,fitOffsets,...(artistMix?{artistMix}:{})},state};
 }

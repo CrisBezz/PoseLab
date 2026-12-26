@@ -37,3 +37,4 @@ jobs:
           GNM_HEAD_LOCAL=1 POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-studio.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-attach.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-indexed-head.py
+          POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-artist-palette-file.py
