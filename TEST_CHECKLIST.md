@@ -242,3 +242,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P19.0 full outline review
 - Shape → Match physique from photos → Try four-view sample → Fit physique → Review full silhouette. Change Front/Side/View 3/View 4; inspect reference photo, before/after masks and overlap percentages. Green matches, blue undercoverage, amber excess. Compare actual transparent cutouts or Giant. Failed fits can still be reviewed, but Apply stays disabled. Back to fit then Apply / Cancel. Reprepare P19 offline.
+
+
+# P20.0 turnaround sheets
+- Open Shape → Match physique from photos → Sheet · Files/Photos. Draw around each full figure, Assign crop to Front, Side and optional Views 3/4; select a slot to replace/remove it. Cancel leaves prior fit and references untouched. Use selected references; inspect extracted masks, set extra angles and direction, Fit, Review full silhouette, Apply shape; one Undo restores earlier character. Reprepare P20 offline and repeat from Files.
+- Supplied four-view PNG: top left Front, top right Side (facing right), bottom left View 3 = 42°, bottom right View 4 = -48°; height 171.2 cm. Crop each quadrant leaving background.

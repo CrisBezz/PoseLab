@@ -198,3 +198,7 @@
 
 ## 2026-12-26 — P19.0 real full-outline review
 - Project actual initial/fitted GNM triangles into same calibrated views, deterministic binary scanline raster and intersection/union with out-of-crop model pixels counted; large photo/before/after comparison, green overlap/blue missing/amber excess. Controlled four-view overlap ~78–84% → 97–98%; actual moderate alpha improved; extreme Giant still refused but viewable. No change to fit acceptance or solver. Exact square, clipping and reflection tests; actual four-view browser fit/review and private photo proof.
+
+
+## 2026-12-26 — P20.0 artist turnaround sheet splitter
+- Source-pixel crop editor for a single multi-figure sheet, touch/Pencil rectangle, assign/reassign/remove Front/Side/two extras, commit only selected views, cancel atomic. RGBA transfer and existing mask/fit path; true four-view sample from one PNG fitted from 1.37% to 0.16% sampled stature residual, native pose unchanged, offline crop tested. Local input only.

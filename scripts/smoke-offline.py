@@ -3,7 +3,8 @@ local pose/image/worker/export and transactional recovery across browser tabs.""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from browser_save import save_text
-import os,tempfile,urllib.request,json,hashlib,subprocess,re,threading,socket,time
+import os,tempfile,urllib.request,json,hashlib,subprocess,re,threading,socket,time,io,base64
+from PIL import Image
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 # Chromium's per-page offline emulation does not reliably block network fetches
@@ -70,7 +71,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P19.0/' in page.url,page.url
+  assert '/offline/P20.0/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -99,6 +100,21 @@ with tempfile.TemporaryDirectory() as d:
   # Real physique-fit worker and local sample from the fully sealed offline release.
   page.get_by_role('button',name='Shape',exact=True).click();prior=save_text(page)
   page.get_by_role('button',name='Match physique from photos · beta').click()
+  # Split a real artist turnaround sheet with the origin listener disconnected.
+  rs=json.loads((Path(__file__).resolve().parents[1]/'Studio/assets/physique-reference-multi.json').read_text())
+  sheet=Image.new('RGBA',(1280,640))
+  for i,key in enumerate(['front','side']):sheet.paste(Image.open(io.BytesIO(base64.b64decode(rs[key]))).convert('RGBA'),(640*i,0))
+  buf=io.BytesIO();sheet.save(buf,format='PNG')
+  page.get_by_label('Sheet · Files',exact=True).set_input_files({'name':'offline-sheet.png','mimeType':'application/octet-stream','buffer':buf.getvalue()})
+  ed=page.locator('.turnaround-sheet-dialog');ed.wait_for(state='visible');canvas=ed.get_by_label('Draw a reference crop on the turnaround sheet')
+  for i in range(2):
+   box=canvas.bounding_box();x=box['x']+(.5*i+.005)*box['width'];y=box['y']+.005*box['height'];u=box['x']+(.5*i+.495)*box['width'];v=box['y']+.995*box['height']
+   page.mouse.move(x,y);page.mouse.down();page.mouse.move(u,v,steps=5);page.mouse.up()
+   ed.get_by_role('button',name='Assign crop').click()
+  ed.get_by_role('button',name='Use selected references').click()
+  page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Assigned 2 turnaround crops')")
+  assert page.get_by_role('button',name='Fit physique',exact=True).is_enabled()
+  print('Offline turnaround sheet crop PASS',flush=True)
   page.get_by_role('button',name='Try angled camera sample').click()
   page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
   page.get_by_label('Edit front silhouette larger').click()
@@ -202,7 +218,7 @@ with tempfile.TemporaryDirectory() as d:
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
-  page.close();page=open_page(root+'offline/P19.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P20.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
   # Change only skin weights, not driver pose/mesh, and prove the local
   # revision signature captures the new in-place binding arrays.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
@@ -213,7 +229,7 @@ with tempfile.TemporaryDirectory() as d:
   painted=save_text(page);before=json.loads(source);after=json.loads(painted)
   assert before['mesh']==after['mesh'] and before['driver']==after['driver'] and before['binding']['weights']!=after['binding']['weights']
   click(page,'workspace');wait_draft(page,painted)
-  page.close();page=open_page(root+'offline/P19.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
+  page.close();page=open_page(root+'offline/P20.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
   print('Offline edited weights recovery PASS',flush=True)
   # Native Photo picker on the actual bound, painted Own rig: generic MIME
   # bytes must decode and match with the origin genuinely disconnected.

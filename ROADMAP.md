@@ -57,3 +57,5 @@
 - P18.0: portable local reference packs (photos, masks, calibration and fit settings); no automatic photo persistence. Continue evidence-driven physique matching; artist-specific topology-preserving basis is a separate research problem. Do not force extreme silhouettes outside supported basis.
 
 - P19.0: exact full triangle silhouette comparison (before/after, all views, rejected fit included) gives honest evidence beyond sampled rows. Next streamline loading artist turnaround sheets and explore bounded shape basis improvements only with held-out geometry tests.
+
+- P20.0: artist turnaround sheets can be split locally into the same calibrated reference slots. Measured actual touch/fit workflow; no promise of arbitrary stylised automatic reconstruction.

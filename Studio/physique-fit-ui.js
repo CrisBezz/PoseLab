@@ -4,11 +4,12 @@ import {frontRegionConstraints} from './physique-regions.js?v=P18.0';
 import {openMaskEditor} from './physique-mask-editor.js?v=P18.0';
 import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P18.0';
 import {openComparison} from './physique-compare-ui.js?v=P19.0';
+import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P20.0';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
-async function imagePixels(file){
+async function imagePixels(file,maxSide=768){
  if(!file||file.size>32*1024*1024)throw Error('Choose a photo up to 32 MiB.');
  let image,cleanup=()=>{};try{image=await createImageBitmap(file);cleanup=()=>image.close()}catch{const src=URL.createObjectURL(file);cleanup=()=>URL.revokeObjectURL(src);try{image=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('Could not decode this photo. Try JPEG or PNG.'));i.src=src})}catch(e){cleanup();throw e}}
- try{const w=image.width||image.naturalWidth,h=image.height||image.naturalHeight,scale=Math.min(1,768/Math.max(w,h));const c=el('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(image,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height)}finally{cleanup()}
+ try{const w=image.width||image.naturalWidth,h=image.height||image.naturalHeight,scale=Math.min(1,maxSide/Math.max(w,h));const c=el('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(image,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height)}finally{cleanup()}
 }
 export function openPhysiqueFit(api){
  const dialog=el('dialog',null,'physique-fit-dialog'),title=el('h2','Match physique · beta');dialog.append(title,el('p','Choose complete, same-character standing turnarounds at a consistent stance. Front and side are required; add up to two calibrated extra angles. Auto handles transparent PNGs, plain backgrounds and some soft-shaded studio backdrops. Transparent cutouts may be tightly trimmed; check that the whole figure is present. Auto standing suits relaxed upright images; select T- or A-pose for exact matching turnarounds. Fit physique first, pose separately. No photos leave this device.'));
@@ -25,6 +26,16 @@ export function openPhysiqueFit(api){
  const review=el('button','Review full silhouette');review.disabled=true;review.onclick=()=>{if(busy||!result?.comparison||closeComparison)return;closeComparison=openComparison({views:activeViews(),comparisons:result.comparison,onClose:()=>{closeComparison=null}})};
  const setStatus=t=>status.textContent=t;
  const referenceActions=el('div',null,'fit-reference-actions'),saveRefs=el('button','Save references'),openRefs=el('input'),openRefsLabel=el('label','Open references','fit-pick');openRefs.type='file';openRefs.setAttribute('aria-label','Open reference set');openRefsLabel.append(openRefs);saveRefs.disabled=true;referenceActions.append(saveRefs,openRefsLabel);
+ const sheetInputs=[];
+ for(const [label,accept] of [['Sheet · Photos','image/*'],['Sheet · Files',null]]){
+  const l=el('label',label,'fit-pick'),input=el('input');input.type='file';if(accept)input.accept=accept;input.setAttribute('aria-label',label);l.append(input);referenceActions.append(l);sheetInputs.push(input);
+  input.onchange=async()=>{const f=input.files?.[0];if(!f||busy||pendingLoads||closeEditor||closeComparison)return;const ready=!apply.disabled,priorStatus=status.textContent;let applied=false;setBusy(true);setStatus('Opening local turnaround sheet…');
+   try{const pixels=await imagePixels(f,2048);if(closed)return;restoreButtons(ready);setStatus('Choose a crop for each reference view.');
+    closeEditor=openTurnaroundSheet({pixels,onClose:()=>{closeEditor=null;if(!applied&&!closed)setStatus(priorStatus)},onApply:items=>{if(closed)return;applied=true;for(const {index,pixels} of items){const v=views[index];v.enabled=true;v.card.hidden=false;v.pixels=pixels;v.serial++;remask(v)}syncAdd();invalidate();setStatus('Assigned '+items.length+' turnaround crops. Check silhouettes and set side direction or view angles.') }});
+   }catch(e){if(!closed){restoreButtons(ready);setStatus(e.message)}}finally{input.value=''}
+  };
+ }
+
  function invalidate(){result=null;review.disabled=true;apply.disabled=applyStance.disabled=applyPhoto.disabled=true;refreshSideHint();updateRegionHint();for(const v of views)draw(v);fitButton.disabled=busy||pendingLoads>0||!activeViews().every(v=>v.mask)}
  function label(t,c){const l=el('label',t);l.append(c);return l}
  const cameraLabel=label('Refine camera angles ±15°',cameraRefine);cameraLabel.className='fit-camera-toggle';const regionLabel=label('Fit anatomical limb gaps',regionRefine);regionLabel.className='fit-camera-toggle';controls.append(label('Reference pose',pose),label('Side image direction',side),sideHint,label('Character height (cm)',height),cameraLabel,el('small','Optional: estimate slight yaw offsets for approximate orthographic views. Not perspective recovery.','fit-side-hint'),regionLabel,regionHint);const layout=el('div',null,'physique-fit-main'),settings=el('section',null,'physique-fit-settings'),samples=el('div',null,'fit-samples');samples.append(sample,relaxed,multiSample,offsetSample);settings.append(samples,referenceActions,addView,controls,status,progress,fitButton,review,apply,applyStance,applyPhoto,close);layout.append(grid,settings);dialog.append(layout);
@@ -95,7 +106,7 @@ export function openPhysiqueFit(api){
   card.append(tuning,info);grid.append(card);views.push(v);draw(v);
  }
  function clearExtra(v){v.enabled=false;v.card.hidden=true;v.pixels=null;v.mask=null;v.manual=false;v.serial++;v.info.textContent='Choose an extra turnaround view.';v.mode.value='auto';v.tolerance.value=38;v.angles.value=v.index===2?'45':'-45';v.yaw.value=v.angles.value;v.angleText.textContent='Camera angle '+v.yaw.value+'°';remask(v)}
- function syncAdd(){saveRefs.disabled=busy||pendingLoads>0||!activeViews().some(v=>v.pixels);openRefs.disabled=busy||pendingLoads>0;addView.disabled=busy||pendingLoads>0||activeViews().length>=4;addView.textContent=activeViews().length>=4?'Four reference slots':'＋ Add reference view'}
+ function syncAdd(){for(const input of sheetInputs)input.disabled=busy||pendingLoads>0;saveRefs.disabled=busy||pendingLoads>0||!activeViews().some(v=>v.pixels);openRefs.disabled=busy||pendingLoads>0;addView.disabled=busy||pendingLoads>0||activeViews().length>=4;addView.textContent=activeViews().length>=4?'Four reference slots':'＋ Add reference view'}
  function settingsForReferences(){return {pose:pose.value,side:side.value,height:+height.value,refineCamera:cameraRefine.checked,regionRefine:regionRefine.checked}}
  function recordsForReferences(){return activeViews().map(v=>({index:v.index,pixels:v.pixels,mask:v.mask,manual:!!v.manual,mode:v.mode.value,tolerance:+v.tolerance.value,...(v.index>=2?{angle:+v.yaw.value}:{})}))}
  function restoreButtons(wasReady){setBusy(false);if(wasReady&&result){apply.disabled=applyStance.disabled=applyPhoto.disabled=false}}
