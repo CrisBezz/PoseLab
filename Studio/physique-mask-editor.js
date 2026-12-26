@@ -1,6 +1,6 @@
 // Touch-first, local draft-only silhouette painting. No photo or mask is saved
 // to the project. Validation/Apply uses the same feature extraction owner.
-import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P15.0';
+import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P15.1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 export function paintMaskStroke(mask,w,h,a,b,radius,value){
  const r=Math.max(1,radius),dx=b.x-a.x,dy=b.y-a.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,r*.35)));let changed=false;

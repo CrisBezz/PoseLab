@@ -169,3 +169,7 @@
 
 ## 2026-12-26 — P15.0 calibrated 3–4 view matching
 - Optional third/fourth reference with own extraction, mask editing, camera-angle presets and degree slider. Two-view exact legacy, warm front/side solve then refine all known orthographic directions with view-balanced loss and per-view quality guard. Actual GNM independent four-view raster proof: held-out 120° .255→.156% height, neutral vertex RMS 3.86→2.96mm (controlled reference). New four-view sample, native layer/pose retained, browser/strict offline acceptance gates. No camera or arbitrary pose recovery claim.
+
+
+## 2026-12-26 — P15.1 camera calibration and direction
+- Optional bounded ±15° yaw refinement after established front/side starting fit; default off. Direction auto from profile foot extension, uncertainty refuses and manual override. Actual supplied PNG/JPEG left automatic, identical shape results. Independent off-angle four-view target fixed vs refined: silhouette RMS 1.14→.23%, held-out 120° .451→.220%, true neutral vertex RMS 8.82→5.45mm. Actual side 82° estimated 97° (symmetry ambiguity), never exact camera reconstruction. Added angled-camera sample, unchanged pose/UV/native layer, actual browser and sealed offline tests. Device acceptance pending.

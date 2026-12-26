@@ -182,5 +182,8 @@
 @media(max-width:600px){.mask-editor-holder{max-height:50dvh}.mask-editor-bar button,.mask-editor-footer button{min-height:40px;padding:5px 8px}}
 .physique-fit-card[hidden]{display:none}
 .physique-fit-settings>button{margin-top:6px}
-.fit-samples button:nth-child(3){grid-column:1/-1}
+.fit-samples button:nth-child(3){grid-column:auto}
 @media(min-width:761px){.physique-fit-settings{position:sticky;top:0}}
+.fit-side-hint{font-size:12px;color:var(--muted);margin:0}
+.physique-fit-controls .fit-camera-toggle{display:flex;align-items:center;gap:8px;flex-direction:row}
+.physique-fit-controls .fit-camera-toggle input{width:24px;height:24px;min-height:24px;order:-1}

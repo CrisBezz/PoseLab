@@ -208,3 +208,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P15.0 3/4-view matching
 - Shape → Match physique from photos → Try four-view sample. Inspect four masks, angle sliders (42°, −48°), fit progress front/side then refine all views. Per-view residuals expected roughly 0.12–0.20% on controlled sample; Apply and existing pose retained; native PHYSIQUE export.
 - Add reference view manually, load a same-stance 3/4 or rear reference, select correct angle, optional other fourth view. Remove view returns to two-view behavior. Fit after editing any mask or angle. Try mismatched reference and check refusal/diagnostic. Reprepare P15.0 offline.
+
+
+# P15.1 automatic direction and calibrated yaw
+- Original supplied left-facing PNG/JPEG pair: Auto direction estimates left; manual override still available. Front image placed in side slot should report uncertain and request choice.
+- Try angled camera sample, Refine camera angles on; verify four nominal directions and estimated yaw output, residual ~0.23%. Turn refinement off and fit again (shape residual roughly 1.14% when starting Neutral); actual side direction may be ambiguous. Use exact normal four-view sample with refinement off. Fit applies only physique; original pose and native layers retained. Offline P15.1 reprepare.

@@ -153,6 +153,22 @@ with sync_playwright() as p:
  assert page.locator('.physique-fit-card:visible').count()==2 and page.get_by_role('button',name='Fit physique',exact=True).is_enabled()
  # Cancel optional view changes and restore the earlier relaxed shape for private tests.
  page.get_by_role('button',name='Close',exact=True).click();page.locator('#redo').click();assert json.loads(save_text(page))==multi_fit
+ # Deliberately rotated cameras: run actual known-offset sample with bounded
+ # extra camera refinement, verify pose untouched and per-view status.
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit();page.get_by_role('button',name='Try angled camera sample').click()
+ page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ assert page.get_by_label('Refine camera angles').is_checked()
+ assert 'Estimated facing right' in page.locator('.fit-side-hint').first.inner_text()
+ run_fit();assert 'Estimated camera yaw:' in page.locator('.fit-status').inner_text()
+ page.get_by_role('button',name='Apply fitted physique').click();camera_fit=json.loads(save_text(page))
+ assert camera_fit['identity']!=original['identity'] and camera_fit['rotations']==original['rotations']
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ # A front view in the profile slot has no toe extension: no guessing.
+ open_fit();sample_fit();page.get_by_label('Side Files',exact=True).set_input_files({'name':'not-profile.png','mimeType':'image/png','buffer':base64.b64decode(sample['front'])})
+ page.wait_for_function("document.querySelector('.fit-side-hint').textContent.includes('Direction uncertain')",timeout=30000)
+ page.get_by_role('button',name='Fit physique',exact=True).click();assert 'Side direction uncertain' in page.locator('.fit-status').inner_text()
+ page.get_by_role('button',name='Close',exact=True).click();page.locator('#redo').click();assert json.loads(save_text(page))==camera_fit
  # Optional private local device-reported case, never checked into repo.
  if os.environ.get('POSEL_PRIVATE_FRONT') and os.environ.get('POSEL_PRIVATE_SIDE'):
   page.locator('#undo').click();open_fit()
@@ -160,7 +176,8 @@ with sync_playwright() as p:
    page.get_by_label(v.capitalize()+' Files',exact=True).set_input_files(os.environ['POSEL_PRIVATE_'+v.upper()])
    page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('tightly trimmed transparent PNG')",arg=i,timeout=30000)
   page.get_by_label('Reference pose').select_option('standing')
-  page.get_by_label('Side reference direction').select_option('left')
+  assert page.get_by_label('Side reference direction').input_value()=='auto'
+  assert 'Estimated facing left' in page.locator('.fit-side-hint').first.inner_text()
   page.get_by_label('Character height (cm)').fill('170');run_fit()
   page.get_by_role('button',name='Apply fitted physique').click()
   private_fit=json.loads(save_text(page));assert private_fit['rotations']==original['rotations'] and private_fit['identity']!=original['identity']
@@ -169,7 +186,9 @@ with sync_playwright() as p:
   for i,v in enumerate(['front','side']):
    page.get_by_label(v.capitalize()+' Files',exact=True).set_input_files(os.environ['POSEL_PRIVATE_SHADED_'+v.upper()])
    page.wait_for_function("(i)=>document.querySelectorAll('.physique-fit-card p')[i].textContent.includes('light figure on shaded background')",arg=i,timeout=30000)
-  page.get_by_label('Side reference direction').select_option('left');page.get_by_label('Character height (cm)').fill('170');run_fit()
+  assert page.get_by_label('Side reference direction').input_value()=='auto'
+  assert 'Estimated facing left' in page.locator('.fit-side-hint').first.inner_text()
+  page.get_by_label('Character height (cm)').fill('170');run_fit()
   assert '1.07%' in page.locator('.fit-status').inner_text()
   page.get_by_role('button',name='Apply fitted physique').click()
   private_shaded=json.loads(save_text(page));assert private_shaded['rotations']==original['rotations'] and private_shaded['identity']!=original['identity']

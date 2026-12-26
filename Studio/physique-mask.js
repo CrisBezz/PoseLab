@@ -1,6 +1,6 @@
 // Controlled single-figure silhouette segmentation against uniform background.
 // No ML guessing or uploads; expose mask for inspection.
-import {ROWS} from './physique-fit.js?v=P15.0';
+import {ROWS} from './physique-fit.js?v=P15.1';
 export function extractMask(rgba,w,h,threshold=38,mode='auto'){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<64||h<64||w*h>1024*1024||rgba.length!==w*h*4)throw Error('Choose a full-body reference, at least 64 pixels wide and tall.');
  const corners=[];for(const [x,y] of [[1,1],[w-8,1],[1,h-8],[w-8,h-8]])for(let j=0;j<7;j++)for(let i=0;i<7;i++){let k=((y+j)*w+x+i)*4;corners.push([rgba[k],rgba[k+1],rgba[k+2],rgba[k+3]])}
@@ -105,4 +105,15 @@ export function maskFeatures(m,flip=false){
   const a=(lo-center)/m.height,b=(hi+1-center)/m.height;out.push(flip?-b:a,flip?-a:b,area/m.height*.65);
  }
  return out;
+}
+
+// Profile orientation hint from the toe extension relative to the ankle.
+// Return null instead of guessing when the feet are obscured or too symmetric.
+export function detectSideDirection(m){
+ if(!m||!m.mask||m.height<64)return null;
+ const span=t=>{const y=Math.max(m.y0,Math.min(m.y1,Math.floor(m.y1-t*m.height)));let lo=m.w,hi=-1;for(let x=m.x0;x<=m.x1;x++)if(m.mask[y*m.w+x]){lo=Math.min(lo,x);hi=Math.max(hi,x)}return hi>=lo?[(lo+hi)/2,hi-lo+1]:null};
+ const toes=[.012,.022,.03].map(span),ankles=[.065,.08,.095].map(span);if([...toes,...ankles].some(x=>!x))return null;
+ const mean=(a,i)=>a.reduce((z,x)=>z+x[i],0)/a.length,dx=(mean(toes,0)-mean(ankles,0))/m.height,foot=mean(toes,1),ankle=mean(ankles,1);
+ if(Math.abs(dx)<.012||foot<ankle*1.25||Math.abs(dx)>.12)return null;
+ return dx>0?'right':'left';
 }

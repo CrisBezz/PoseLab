@@ -43,3 +43,5 @@
 - P14.5: enlarged touch silhouette editor, non-destructive manual corrections per view, existing fit/native layer owner. Next: optional additional calibrated turnaround views and prove improvement against held-out camera/geometry; test artist-specific morph basis without shipping unproven deformation.
 
 - P15.0: add optional extra calibrated orthographic views with measured warm-started multi-view fit, per-view quality and four-view sample. Next investigate automatic small view-angle refinement and artist-specific compatible morph targets with evidence.
+
+- P15.1: optional bounded camera yaw refinement and automatic profile direction with explicit uncertainty/override. Measured independent off-angle improvement; no perspective or exact yaw claim. Next streamline taking fitted shape into posing and investigate artist morph expansion separately.
