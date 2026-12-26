@@ -1,5 +1,6 @@
 // Native editable NOM v7, same raw-array layout tested in MorphLab's FIT
 // exporter. Custom meshes retain original triangle/quad and UV corner order.
+import {ARTIST_INDEX_TAG,ARTIST_INDEX_COUNT,artistIndexOffsets} from './artist-index-tag.js';
 const enc=new TextEncoder(),align4=n=>Math.ceil(n/4)*4;
 export const ownName=(m,ext)=>'PoseLab-'+m.name.replace(/[^a-zA-Z0-9 _-]/g,'_').trim().slice(0,70)+ext;
 export function ownOBJ(mesh,v){
@@ -13,7 +14,7 @@ export function ownOBJ(mesh,v){
   lines.push('f '+face.join(' '));
  }return enc.encode(lines.join('\n')+'\n');
 }
-export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null}={}){
+export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,artistRoundtrip=false}={}){
  if(v.length!==mesh.positions.length||!v.every(Number.isFinite))throw Error('Invalid posed mesh.');
  if(mesh.partialUV)throw Error('NOM requires a complete UV map or no UVs. OBJ retains partial UVs without loss.');
  let offset=0,parts=[];
@@ -44,6 +45,13 @@ export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null}={
    native.layers.push({name,factor:1,factor_offset:1,visible:true,visible_offset:true,offsets:field(offsets,'f32vec3',3,4,'setFloat32')});
   }
   if(native.layers.length)native.active_layer=native.layers.length-1;
+ }
+
+ if(artistRoundtrip){
+  if(v.length!==ARTIST_INDEX_COUNT*3||count!==37000||!mesh.completeUV||mesh.uvs.length!==38655*2||!mesh.faceOffsets.every((x,i)=>x===i*4)||layer||native.layers.length)throw Error('A round-trip sculpt source must be an original indexed GNM mesh without active sculpt layers.');
+  // Vertices above already contain the chosen evaluated sculpt. The tag
+  // carries no active deformation: both visibility off and factor zero.
+  native.layers.push({name:ARTIST_INDEX_TAG,factor:0,factor_offset:1,visible:false,visible_offset:true,offsets:field(artistIndexOffsets(),'f32vec3',3,4,'setFloat32')});
  }
 
  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<v.length;i++){let k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}

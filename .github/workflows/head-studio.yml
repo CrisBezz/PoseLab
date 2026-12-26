@@ -20,7 +20,7 @@ jobs:
       - run: node scripts/test-head-reference-set.mjs
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HEAD_LAYER_FIXTURE=/tmp/head-layer.nom node scripts/test-head-fit.mjs
       - run: POSEL_ASSEMBLY_FIXTURE=/tmp/p13-assembly.nom node scripts/test-head-assembly.mjs
-      - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_INDEXED_HEAD_NATIVE=/tmp/indexed-head.nom node scripts/test-indexed-head-assembly.mjs
+      - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_INDEXED_HEAD_NATIVE=/tmp/indexed-head.nom POSEL_ARTIST_HEAD_NATIVE=/tmp/artist-components-head.nom node scripts/test-indexed-head-assembly.mjs
       - run: node scripts/prepare-headless-own.mjs
       - run: pip install numpy pillow
       - name: Independent native head EXPRESSION layer reader
@@ -28,7 +28,7 @@ jobs:
           curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
           python scripts/check-head-layer.py /tmp/nom_file.py /tmp/head-layer.nom
           python scripts/check-assembly-nom.py /tmp/nom_file.py /tmp/p13-assembly.nom
-          python scripts/check-indexed-head.py /tmp/nom_file.py /tmp/indexed-head.nom
+          python scripts/check-indexed-head.py /tmp/nom_file.py /tmp/indexed-head.nom /tmp/artist-components-head.nom
       - run: mkdir -p /tmp/headRuntime && npm install --prefix /tmp/headRuntime --no-audit --no-fund @litertjs/core@2.6.0
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
@@ -38,3 +38,4 @@ jobs:
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-attach.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-indexed-head.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-artist-palette-file.py
+          POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-project-naming.py

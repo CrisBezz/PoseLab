@@ -241,3 +241,9 @@
 
 ## 2026-12-27 — P32.1 screen-space joint nodes
 - Cris reported giant occluding finger markers at close zoom; P32 still under iPad test. Replaced world-size balls with camera-facing, depth-scaled screen-pixel circles, preserving nearest-node touch picking, symmetry/IK colors and selected size emphasis; no geometry or project changes. Actual rendered hand close-up checked; exact 8/10px across 15x zoom, portrait/mitten/Own binding and touch selection verified.
+
+## 2026-12-27 — P33–P36 unified artist workflow bundle (P36.0)
+- P32.1 fixed joint markers passed on Cris's iPad. P33 hidden zero-strength GNM index marker on explicit recoverable sculpt source, verified all tagged vertex IDs and oriented faces; round-trip exact topology and original UV restore, no nearest-neighbor guessing; altered/legacy repacked refusal.
+- P34 calibrated front/side same-pose reference depth, manual placement for unrecognised sketches, coarse wrist alignment with finger state retained, failed calibration atomic. Genuine model controlled proof and browser regression.
+- P35 five independent additive artist/head/pose/expression layers, exact shared GNM topology and UVs, separate head workflows retained. Direct Head Studio tab, neutral/matched expression preview. Independent native reader proves endpoints.
+- P36 named project/recovery files and real prepared NOM geometry/layer summary. One integrated release instead of four device rounds.

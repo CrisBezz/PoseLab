@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import os,json,struct
+import os,json,struct,base64
 from browser_save import save_text
 def native(raw):
  size,ja,jl,ba,bl=struct.unpack_from('<5Q',raw,16);m=json.loads(raw[ja:ja+jl])['meshes'][0]
@@ -13,7 +13,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Wave',exact=True).click();start=json.loads(save_text(page))
  page.locator('#export').click()
  with page.expect_download() as dl:page.locator('#artistBase').click()
- raw=dl.value.path().read_bytes();m,ba=native(raw);assert (m['count_vertex'],m['count_face'],m['count_uv'])==(37105,37000,38655) and not m['layers']
+ raw=dl.value.path().read_bytes();m,ba=native(raw);assert (m['count_vertex'],m['count_face'],m['count_uv'])==(37105,37000,38655) and len(m['layers'])==1 and m['layers'][0]['factor']==0 and m['layers'][0]['visible']==False and 'GNM INDEX' in m['layers'][0]['name']
  page.locator('#closeExport').click();assert json.loads(save_text(page))==start
  page.locator('[data-tab=own]').click()
  # Untouched native base exported through actual user entry point.
@@ -40,6 +40,35 @@ with sync_playwright() as p:
   assert (repaired['count_vertex'],repaired['count_face'],repaired['count_uv'])==(37105,37000,38655)
   page.locator('#closeExport').click()
   print('Actual untouched native file import and scrambled native file restoration PASS',flush=True)
+  prefix=os.environ['POSEL_REORDER_NATIVE']
+  if os.path.exists(prefix+'.tagged.nom'):
+   # A real GNM mesh with packed UVs, permuted oriented index arrays, and
+   # per-vertex zero-factor compressed marker. A changed polygon still fails.
+   for suffix,reason in [('.tagged-bad.nom','winding'),('.repacked.nom','proof is missing')]:
+    page.locator('#ownFile').set_input_files(prefix+suffix)
+    page.wait_for_function("(s)=>document.querySelector('#ownTitle').textContent.includes(s)",arg=suffix[:-4].split('.')[-1],timeout=60000)
+    assert page.locator('#ownIndexReason').is_visible() and reason in page.locator('#ownIndexReason').inner_text()
+    assert not page.locator('#ownArtistBlend').is_visible()
+    source_raw=open(prefix+suffix,'rb').read();sm,sb=native(source_raw);pv=sm['vertices']
+    assert base64.b64decode(json.loads(save_text(page))['mesh']['positions'])==source_raw[sb+pv['offset']:sb+pv['offset']+pv['length']]
+   page.locator('#ownFile').set_input_files(prefix+'.tagged.nom')
+   page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('GNM INDEX tag verified')",timeout=60000)
+   assert page.locator('#ownArtistBlend').is_visible() and not page.locator('#ownRestoreOrder').is_visible()
+   expected_raw=open(prefix+'.tagged-expected.nom','rb').read();em,eb=native(expected_raw);ev=em['vertices']
+   expected_positions=expected_raw[eb+ev['offset']:eb+ev['offset']+ev['length']]
+   restored=save_text(page)
+   assert base64.b64decode(json.loads(restored)['mesh']['positions'])==expected_positions
+   page.locator('#ownArtistBlend').click()
+   with page.expect_download() as source:page.locator('#ownArtistRoundtrip').click()
+   raw=source.value.path().read_bytes();m,ba=native(raw);entry=m['vertices']
+   assert len(m['layers'])==1 and m['layers'][0]['factor']==0 and m['layers'][0]['visible']==False
+   assert raw[ba+entry['offset']:ba+entry['offset']+entry['length']]==expected_positions
+   page.locator('#ownArtistTargetFile').set_input_files(prefix+'.tagged.nom')
+   page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Sculpt loaded in its original source coordinates')",timeout=60000)
+   page.locator('#ownArtistCancel').click()
+   assert save_text(page)==restored
+   print('Tagged native automatic artist import, recoverable sculpt source, alternate target and refusal PASS',flush=True)
+
  else:page.locator('#ownIndexedExample').click()
  page.wait_for_function("!document.querySelector('#ownIndexedTools').hidden",timeout=60000)
  page.locator('#ownIndexedFit').click()

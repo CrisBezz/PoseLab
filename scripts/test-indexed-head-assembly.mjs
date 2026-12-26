@@ -30,3 +30,22 @@ for(let i=0;i<top.quads.length;i++){assert.equal(dv.getInt32(ba+m.faces.offset+i
 let max=0;for(let i=0;i<expression.length;i++){let p=dv.getFloat32(ba+m.vertices.offset+i*4,true);assert.equal(p,expression[i]);p-=dv.getFloat32(ba+m.layers[2].offsets.offset+i*4,true);assert(Math.abs(p-pose[i])<2e-7);p-=dv.getFloat32(ba+m.layers[1].offsets.offset+i*4,true);assert(Math.abs(p-base[i])<2e-7);p-=dv.getFloat32(ba+m.layers[0].offsets.offset+i*4,true);max=Math.max(max,Math.abs(p-original[i]))}assert(max<2e-7);
 if(process.env.POSEL_INDEXED_HEAD_NATIVE){const f=process.env.POSEL_INDEXED_HEAD_NATIVE;fs.writeFileSync(f,bytes);for(const [k,a] of [['base',original],['shape',base],['pose',pose],['expression',expression]])fs.writeFileSync(f+'.'+k,Buffer.from(a.buffer))}
 console.log('Indexed artist assembly: exact seam at bind/pose, actual expression, unified source UV/topology, all native layer endpoints max error',max);
+
+// P35: the committed artist palette remains independently editable even with
+// the fitted head. The same native source coordinates/UVs are retained, and
+// HEAD FIT adds the exact existing neck-faded replacement on top of the mix.
+const mixBase=neutral.slice(),mixMid=Float32Array.from(neutral,(x,i)=>x+(sample.positions[i]-x)*.4);
+own.artistMix={base:mixBase,mid:mixMid,a:40,b:60};
+const beforeComponents=s.vOut.slice(),componentBytes=indexedArtistAssemblyNOM(own,s,state,top,pack,settings,true,false,true);
+assert.deepEqual(s.vOut,beforeComponents);
+const cview=new DataView(componentBytes.buffer),cja=Number(cview.getBigUint64(24,true)),cjl=Number(cview.getBigUint64(32,true)),cba=Number(cview.getBigUint64(40,true)),cm=JSON.parse(new TextDecoder().decode(componentBytes.subarray(cja,cja+cjl))).meshes[0];
+assert.deepEqual([cm.count_vertex,cm.count_face,cm.count_uv],[37105,37000,38655]);
+assert.deepEqual(cm.layers.map(x=>x.name),['ARTIST A 40%','ARTIST B 60%','HEAD FIT','BODY POSE','EXPRESSION']);
+const endpoints=[mixBase,mixMid,sample.positions,base,pose,expression];
+let componentError=0;for(let i=0;i<expression.length;i++){let p=cview.getFloat32(cba+cm.vertices.offset+i*4,true);assert.equal(p,expression[i]);for(let l=cm.layers.length-1;l>=0;l--){const off=cview.getFloat32(cba+cm.layers[l].offsets.offset+i*4,true);assert.equal(off,Math.fround(endpoints[l+1][i]-endpoints[l][i]));p-=off;componentError=Math.max(componentError,Math.abs(p-endpoints[l][i]));}}
+assert(componentError<3e-7);
+assert.throws(()=>indexedArtistAssemblyNOM(own,s,state,top,pack,settings,true,true,true),/not both/);
+assert.throws(()=>indexedArtistAssemblyNOM(own,s,state,top,pack,settings,false,false,true),/Enable BODY POSE/);
+for(let i=0;i<top.quads.length;i++){assert.equal(cview.getInt32(cba+cm.faces.offset+i*4,true),top.quads[i]);assert.equal(cview.getInt32(cba+cm.faces_uv.offset+i*4,true),top.uvFaces[i])}
+if(process.env.POSEL_ARTIST_HEAD_NATIVE){const f=process.env.POSEL_ARTIST_HEAD_NATIVE;fs.writeFileSync(f,componentBytes);for(const [k,a] of [['base',mixBase],['mid',mixMid],['sculpt',sample.positions],['shape',base],['pose',pose],['expression',expression]])fs.writeFileSync(f+'.'+k,Buffer.from(a.buffer))}
+console.log('P35 artist components + HEAD FIT / BODY POSE / EXPRESSION: exact five native layers, shared UVs, telescoped endpoint max error',componentError);

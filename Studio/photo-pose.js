@@ -38,6 +38,49 @@ export function editLandmark(data,index,x,y){
 export const landmarkConfidence=p=>p?.edited?1:p?.confidence||0;
 const mpVec=p=>V(p.world.x,-p.world.y,-p.world.z);
 const avg=(a,b)=>a.clone().add(b).multiplyScalar(.5);
+// Complementary orthographic views of the SAME stationary pose only. Calibrate
+// independent image scales/crops by matching vertical coordinates (not by
+// trusting monocular world-Z). Require reliable landmarks in both views; no
+// synthesized depth for hidden limbs. Front +X is image right, side +Z is
+// image right when facing right (otherwise reverse its sign).
+const CALIBRATION_POINTS=[11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32];
+const median=a=>{const b=[...a].sort((x,y)=>x-y);return b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2};
+export function fuseOrthographicPose(front,side,{threshold=.55,profile='right'}={}){
+ if(!['left','right'].includes(profile)||!Number.isFinite(threshold)||threshold<=0||threshold>1)throw Error('Invalid two-view pose options.');
+ for(const d of [front,side])if(!d||d.points?.length!==33||!Number.isFinite(d.aspect)||d.aspect<=0||!Number.isFinite(d.scale)||d.scale<=0||d.points.some(p=>!validPoint(p.image)||!validPoint(p.world)))throw Error('Detect or correct both reference views first.');
+ const reliable=i=>Math.min(landmarkConfidence(front.points[i]),landmarkConfidence(side.points[i]))>=threshold;
+ const fy=i=>front.points[i].image.y,sy=i=>side.points[i].image.y;
+ const ids=CALIBRATION_POINTS.filter(reliable);
+ if(ids.length<6)throw Error('Two views need at least six matching, confident body landmarks. Correct points in both views or use front photo only.');
+ const spread=(fn,indices=ids)=>Math.max(...indices.map(fn))-Math.min(...indices.map(fn));
+ const height=spread(fy),sideHeight=spread(sy);
+ if(height<.15||sideHeight<.15)throw Error('Two-view scale cannot be determined: include a wider vertical range of the same body pose.');
+ // Median of pairwise slopes tolerates a small number of bad observations,
+ // then a full per-view inconsistency guard prevents accepting the result.
+ const slopes=[];
+ for(let a=1;a<ids.length;a++)for(let b=0;b<a;b++){
+  const x=sy(ids[a])-sy(ids[b]),y=fy(ids[a])-fy(ids[b]);
+  if(Math.abs(x)>=Math.max(.04,sideHeight*.15))slopes.push(y/x);
+ }
+ if(slopes.length<6)throw Error('Two-view scale is underdetermined. Try full-body views.');
+ const scale=median(slopes),offset=median(ids.map(i=>fy(i)-scale*sy(i)));
+ if(!Number.isFinite(scale)||scale<.2||scale>5)throw Error('The two views cannot be registered. Check that the same upright pose is visible in both images.');
+ const error=i=>Math.abs(fy(i)-(scale*sy(i)+offset))/height;
+ const rms=Math.sqrt(ids.reduce((a,i)=>a+error(i)**2,0)/ids.length),max=Math.max(...ids.map(error));
+ if(rms>.06||max>.14)throw Error('Front/side landmarks disagree vertically ('+Math.round(rms*100)+'% RMS). Correct both views of the same pose or use front photo only.');
+ // Image-height units provide directions independent of photo scale. Use the
+ // existing front scale for approximate metres (head/hand plausibility tests).
+ // Keep pixels of the front image as authority for X/Y; the signed side X
+ // supplies only depth. Global origins don't affect direction-based FK.
+ const sign=profile==='right'?1:-1,used=[];
+ const points=front.points.map((f,i)=>{
+  const q=side.points[i],conf=Math.min(landmarkConfidence(f),landmarkConfidence(q)),ok=reliable(i)&&error(i)<=.14;
+  if(ok)used.push(i);
+  return {image:copyPoint(f.image),world:{x:(f.image.x-.5)*front.aspect*front.scale,y:(f.image.y-.5)*front.scale,z:-sign*(q.image.x-.5)*side.aspect*scale*front.scale},confidence:ok?conf:0,edited:false};
+ });
+ return {data:{points,aspect:front.aspect,scale:front.scale},report:{matched:used.length,calibrationPoints:ids.length,rms,max,scale,offset}};
+}
+
 function direction(a,b){const v=b.clone().sub(a);return v.length()>EPS?v.normalize():null}
 function basis(right,up){
  if(right.length()<EPS||up.length()<EPS)return null;
@@ -88,8 +131,9 @@ function boundedDirection(upper,lower,max){
  if(transverse.length()<EPS){transverse=V(0,0,1).addScaledVector(upper,-upper.z);if(transverse.length()<EPS)transverse=V(1,0,0).addScaledVector(upper,-upper.x)}
  return {dir:upper.clone().multiplyScalar(Math.cos(max)).addScaledVector(transverse.normalize(),Math.sin(max)),clamped:true};
 }
-export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends=true,fastFK=false}={}){
+export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends=true,orientWrists=false,fastFK=false}={}){
  if(!data||data.points?.length!==33||!Number.isFinite(threshold)||threshold<0||threshold>1)throw Error('Detect photo landmarks first.');
+ if(data.manual)throw Error('Manually placed points have no single-view depth. Calibrate both reference views first.');
  const state=cloneState(s,source),map=s.jointMap,changed=new Set(),skipped=[],limited=[];
  const reliable=(...ids)=>ids.every(i=>landmarkConfidence(data.points[i])>=threshold&&validPoint(data.points[i].world));
  const p=i=>mpVec(data.points[i]),j=n=>map[n],at=n=>vectorAt(s.worldT,j(n)),evaluate=()=>s.evaluate(state.identity,state.expression,state.rotations,state.translation,fastFK);
@@ -127,6 +171,16 @@ export function fitPhotoPose(s,source,data,{threshold=.55,ground=true,limitBends
   // moving the child from an untrustworthy inferred chain.
   if(u&&l){const r=limitBends?boundedDirection(u,l,max*deg):{dir:l,clamped:false};align(lower,end,r.dir);if(r.clamped)limited.push(lower)}
   else skipped.push(lower);
+ }
+ // Body detector observes index/pinky tips, not the articulated finger
+ // joints. Optional coarse wrist frame only; never write finger rotations.
+ if(orientWrists)for(const [side,shoulder,elbow,wrist,index,pinky] of [['left',11,13,15,19,17],['right',12,14,16,20,18]]){
+  const name=side+'_hand';
+  if(!reliable(shoulder,elbow,wrist,index,pinky)){skipped.push(name);continue}
+  const cross=p(index).sub(p(pinky)),forward=avg(p(index),p(pinky)).sub(p(wrist));
+  if(cross.length()<.018||forward.length()<.025||Math.abs(cross.clone().normalize().dot(forward.clone().normalize()))>.95){skipped.push(name);continue}
+  const target=basis(cross,forward);
+  if(!alignFrame(name,target,()=>{const a=at(name+'_index_1'),b=at(name+'_pinky_1');return basis(a.clone().sub(b),avg(a,b).sub(at(name)))}))skipped.push(name);
  }
  for(const [foot,toe,heel,tip,ankle] of [['left_foot','left_toe_base',29,31,27],['right_foot','right_toe_base',30,32,28]]){
   if(reliable(heel,tip,ankle))align(foot,toe,direction(p(ankle),p(tip)));else skipped.push(foot);

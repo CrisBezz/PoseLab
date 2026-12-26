@@ -3,11 +3,11 @@
 import {canonicalMesh} from './posed-glb.js?v=P10.2';
 import {alignmentMatrix,transformVertices,bindTransforms,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {configureFit,validFit} from './own-fit.js?v=P8.0';
-import {ownNOM} from './own-export.js?v=P13.1';
+import {ownNOM} from './own-export.js?v=P33.0';
 import {headRest,posedIndexedAttachment,unifiedVertices,mappedIndexedHeadBinding} from './head-assembly.js?v=P17.1';
 import {skinOwn} from './own-rig.js?v=P6.1';
 export function indexedCompatibility(mesh,top){
- if(!mesh||mesh.positions.length!==37105*3||mesh.faceOffsets.length!==37001||mesh.faceIndices.length!==top.quads.length||
+ if(!mesh||mesh.artistIndexIssue||mesh.positions.length!==37105*3||mesh.faceOffsets.length!==37001||mesh.faceIndices.length!==top.quads.length||
   !mesh.faceOffsets.every((x,i)=>x===i*4)||!mesh.faceIndices.every((x,i)=>x===top.quads[i]))return false;
  // Require the original indexed UV layout too, including float tolerance
  // for Nomad's exported V-axis conversion. Sculpt edits must not remap UVs.
@@ -61,7 +61,7 @@ export function indexedBinding(s,rest){
 }
 export function neutralArtistNOM(s,state,top){
  const prior=s.fitOffsets;
- try{configureFit(s,null);const v=s.evaluate(state.identity,new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();return ownNOM({...canonicalMesh(top),name:'PoseLab Artist Sculpt Base',positions:v},v)}
+ try{configureFit(s,null);const v=s.evaluate(state.identity,new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();return ownNOM({...canonicalMesh(top),name:'PoseLab Artist Sculpt Base',positions:v},v,{artistRoundtrip:true})}
  finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
 }
 // Authoritative zero-identity source coordinates shared by export and
@@ -93,13 +93,27 @@ export function indexedArtistSampleNOM(s,state,top){
  finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
 }
 
-export function indexedArtistAssemblyNOM(own,s,state,top,pack,settings,layer,physique){
+export function indexedArtistAssemblyNOM(own,s,state,top,pack,settings,layer,physique,components=false){
  if(!own?.binding||!indexedCompatibility(own.mesh,top))throw Error('Indexed head assembly requires the verified original GNM artist topology and binding.');
- if(physique&&!layer)throw Error('Enable BODY POSE and EXPRESSION for the PHYSIQUE layer.');
+ if((physique||components)&&!layer)throw Error('Enable BODY POSE and EXPRESSION for the editable shape layers.');
+ if(components&&(physique||!own.artistMix))throw Error('Choose the artist contributions or PHYSIQUE, not both.');
  const prior=s.fitOffsets,placement={...settings,custom:true,indexed:true,expression:layer?1:settings.expression},matrix=alignmentMatrix(own.alignment).invert();
  const currentBody=skinOwn(own.rest,own.binding,s),binding=mappedIndexedHeadBinding(own),head=posedIndexedAttachment(pack,s,placement,own,binding);
  const base=transformVertices(unifiedVertices(own.rest,head.neutral),matrix),posed=transformVertices(unifiedVertices(currentBody,head.posedNeutral),matrix),final=transformVertices(unifiedVertices(currentBody,head.posedExpression),matrix);
  let original=base,layers=layer?[{name:'BODY POSE',from:base,to:posed},{name:'EXPRESSION',from:posed,to:final}]:[];
+ if(components){
+  // Keep the exact committed source-space palette endpoints. HEAD FIT is
+  // the additional neutral head replacement atop the selected mixed sculpt;
+  // seam fading belongs to that existing attachment operation. These are
+  // additive deltas, not a second rig or live refit at partial slider values.
+  const mix=own.artistMix,sculpt=own.mesh.positions;
+  original=mix.base;
+  const shape=[];
+  if(mix.a)shape.push({name:'ARTIST A '+mix.a+'%',from:mix.base,to:mix.mid});
+  if(mix.b)shape.push({name:'ARTIST B '+mix.b+'%',from:mix.mid,to:sculpt});
+  shape.push({name:'HEAD FIT',from:sculpt,to:base});
+  layers.unshift(...shape);
+ }
  if(physique)try{
   configureFit(s,null);const zero=s.evaluate(new Float32Array(state.identity.length),new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();
   original=transformVertices(zero,matrix);layers.unshift({name:'PHYSIQUE',from:original,to:base});

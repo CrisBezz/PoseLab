@@ -9,3 +9,13 @@ for layer,k in zip(reversed(mesh.layers),['pose','shape','base']):
  v-=layer['offsets'];err=max(err,np.max(np.abs(v-a(k))))
 assert err<2e-7
 print('Independent Nomad Link: indexed artist sculpt + fitted head three native layers, exact endpoints',err)
+
+if len(sys.argv)>3:
+ f=pathlib.Path(sys.argv[3]);mesh=mod.geometry(mod.NomFile(f),0)
+ assert mesh.valid() and (mesh.count_vertex,mesh.count_face)==(37105,37000)
+ assert [x['config']['name'] for x in mesh.layers]==['ARTIST A 40%','ARTIST B 60%','HEAD FIT','BODY POSE','EXPRESSION']
+ assert np.array_equal(mesh.vertices,a('expression'));v=mesh.vertices.copy();err=0
+ for layer,k in zip(reversed(mesh.layers),['pose','shape','sculpt','mid','base']):
+  v-=layer['offsets'];err=max(err,np.max(np.abs(v-a(k))))
+ assert err<3e-7
+ print('Independent Nomad Link: artist components + head fit + pose + expression, exact five native endpoints',err)

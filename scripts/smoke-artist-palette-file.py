@@ -50,20 +50,50 @@ with sync_playwright() as p:
   page.locator('[data-tab=attach]').click()
   page.get_by_label('Open fitted head mesh').set_input_files(os.environ['POSEL_REAL_HEAD_PACK'])
   page.get_by_label('Expression preview').wait_for(timeout=30000)
+  assert page.get_by_role('link',name='Open Head Studio in another tab ↗').get_attribute('target')=='_blank'
+  page.get_by_role('button',name='Neutral face').click();assert page.get_by_label('Expression preview').input_value()=='0'
+  page.get_by_role('button',name='Matched expression').click();assert page.get_by_label('Expression preview').input_value()=='1'
   page.locator('#export').click()
-  assert not page.locator('#nomArtistMix').is_visible()
+  assert page.locator('#nomArtistMix').is_visible()
   page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
   with page.expect_download() as dl:page.locator('#nom').click()
-  assert layers(dl.value.path().read_bytes())[0]==['PHYSIQUE','BODY POSE','EXPRESSION']
+  legacy=dl.value.path().read_bytes();assert layers(legacy)[0]==['PHYSIQUE','BODY POSE','EXPRESSION']
+  page.locator('#nomArtistMix').check();assert not page.locator('#nomPhysique').is_checked()
+  with page.expect_download() as dl:page.locator('#nom').click()
+  components=dl.value.path().read_bytes();names,cm,cba=layers(components)
+  assert names==['ARTIST A 30%','ARTIST B 45%','HEAD FIT','BODY POSE','EXPRESSION']
+  assert dl.value.suggested_filename=='PoseLab-Artist-Components-and-Head.nom'
+  # Combined P35/P36: summary is exactly the five layer names and
+  # named output must retain byte-identical geometry.
+  summary=page.locator('#nomPreparedSummary').inner_text()
+  assert all(name in summary for name in names) and '37,105 vertices' in summary and '38,655 UV vertices' in summary
+  page.locator('#exportProjectName').fill('Artist Five Layers');page.locator('#exportProjectName').blur()
+  assert page.locator('#nomPreparedName').inner_text()=='Artist Five Layers-ARTIST-COMPONENTS-BODY-HEAD.nom'
+  with page.expect_download() as named:page.locator('#nom').click()
+  assert named.value.suggested_filename=='Artist Five Layers-ARTIST-COMPONENTS-BODY-HEAD.nom' and named.value.path().read_bytes()==components
+  _,lm,lba=layers(legacy);_,pm,pba=layers(posed_raw)
+  def data(raw,m,at,key):
+   e=m[key];return raw[at+e['offset']:at+e['offset']+e['length']]
+  for key in ['vertices','faces','faces_uv','uvs']:assert data(components,cm,cba,key)==data(legacy,lm,lba,key)
+  for i in range(2):assert data(components,cm['layers'][i],cba,'offsets')==data(posed_raw,pm['layers'][i],pba,'offsets')
+  page.locator('#nomLayer').uncheck();assert not page.locator('#nomArtistMix').is_checked()
+  with page.expect_download() as dl:page.locator('#nom').click()
+  assert layers(dl.value.path().read_bytes())[0]==[]
   page.locator('#closeExport').click()
   with page.expect_download() as dl:page.locator('#save').click()
   assembled=dl.value.path().read_bytes()
+  assert dl.value.suggested_filename=='Artist Five Layers.poselab' and json.loads(assembled)['projectName']=='Artist Five Layers'
   page.get_by_role('button',name='Remove attached head').click()
   page.locator('#projectFile').set_input_files({'name':'assembled.poselab','mimeType':'application/octet-stream','buffer':assembled})
   page.get_by_label('Expression preview').wait_for(timeout=30000)
+  page.locator('#export').click();page.locator('#nomArtistMix').check()
+  assert page.locator('#exportProjectName').input_value()=='Artist Five Layers'
+  with page.expect_download() as dl:page.locator('#nom').click()
+  assert dl.value.path().read_bytes()==components
+  page.locator('#closeExport').click()
   page.get_by_role('button',name='Remove attached head').click()
   assert export_components()==posed_raw
-  print('Head assembly + PHYSIQUE/BODY POSE/EXPRESSION and source component reopen PASS',flush=True)
+  print('Head assembly: old PHYSIQUE + new five editable layers, exact shared topology, endpoint and source component reopen PASS',flush=True)
  print('Bound artist A/B + BODY POSE native layers and exact v3 project reopen PASS',flush=True)
  assert not errors,errors
  print('Portable palette exact compressed restore, different source, invalid refusal, blend and undo PASS',flush=True)

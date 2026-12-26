@@ -1,6 +1,8 @@
 // PoseLab Own Character: geometry-only import. User vertices / polygon and UV
 // corner order survive; no welding, retopology, subdivision or material baking.
 import * as T from './vendor/three.module.js';
+import {ARTIST_INDEX_TAG,ARTIST_INDEX_COUNT,decodeArtistIndexOffsets} from './artist-index-tag.js';
+const INDEX_WARNING='GNM INDEX recovery unavailable: ';
 export const LIMITS={vertices:500000,faces:1000000,triangles:1000000,uvs:1500000,bytes:128*1024*1024,projectBytes:128*1024*1024,groups:32768};
 const fmt=n=>Number(n).toLocaleString('en-US');
 const finite=a=>a.every(Number.isFinite),safeName=(s,fallback='Character')=>String(s??fallback).replace(/[\r\n\t]/g,' ').trim().slice(0,96)||fallback;
@@ -18,6 +20,8 @@ export function validateOwnMesh(m){
   triangles+=count-2;
  }
  if(triangles>LIMITS.triangles)throw Error('Mesh has '+fmt(triangles)+' evaluated triangles; limit '+fmt(LIMITS.triangles)+'. Decimate in the source app.');
+ // Preserve a refused tagged import across normal project save/reopen.
+ const priorIssue=m.warnings?.find(x=>typeof x==='string'&&x.startsWith(INDEX_WARNING));if(priorIssue&&!m.artistIndexIssue)m.artistIndexIssue=priorIssue.slice(INDEX_WARNING.length);
  m.name=safeName(m.name);m.groups=m.groups.map(x=>safeName(x,'Mesh'));m.completeUV=usedUV===m.faceIndices.length;m.partialUV=usedUV>0&&!m.completeUV;
  m.triangleIndices=triangulateOwn(m,triangles);return m;
 }
@@ -152,6 +156,7 @@ export function parseOwnNOM(input,name='Character.nom'){
  if(bytes.length<72||bytes.length>LIMITS.bytes||new TextDecoder().decode(bytes.subarray(0,12))!=='Nomad Sculpt'||dv.getUint32(12,true)!==7)throw Error('Import supports Nomad v7 native editable meshes. Export OBJ/GLB for older files.');
  const [jo,jl,bo,bl]=[24,32,40,48].map(o=>Number(dv.getBigUint64(o,true)));if([jo,jl,bo,bl].some(x=>!Number.isSafeInteger(x)||x<0)||jo<72||jo+jl>bo||bo+bl>bytes.length)throw Error('Invalid NOM blocks.');
  const meta=JSON.parse(new TextDecoder().decode(bytes.subarray(jo,jo+jl))),bin=bytes.subarray(bo,bo+bl),bd=new DataView(bin.buffer,bin.byteOffset,bin.byteLength),m=maker(name.replace(/\.nom$/i,''),'NOM');
+ let indexTag=null,indexTagIssue='',visibleMeshCount=0;
  const spec={f32vec3:[3,4,Float32Array,'getFloat32'],f32vec2:[2,4,Float32Array,'getFloat32'],i32vec4:[4,4,Int32Array,'getInt32'],u16:[1,2,Uint16Array,'getUint16']};
  function field(entry,type,max,required=true){
   if(!entry||!entry.count){if(required)throw Error('Native NOM missing editable '+type+' array. Bake the mesh in Nomad first.');return null}
@@ -174,6 +179,16 @@ export function parseOwnNOM(input,name='Character.nom'){
    const level=src.multires_levels?.[src.multires_level??0]||{},p=field(src.vertices,'f32vec3',LIMITS.vertices),faces=field(src.faces||level.faces,'i32vec4',LIMITS.faces),uv=field(src.uvs||level.uvs,'f32vec2',LIMITS.uvs,false),fu=field(src.faces_uv||level.faces_uv,'i32vec4',LIMITS.faces,false),fg=field(src.faces_group||level.faces_group,'u16',LIMITS.faces,false);
    if(src.count_vertex!==undefined&&src.count_vertex!==p.length/3||src.count_face!==undefined&&src.count_face!==faces.length/4||fu&&fu.length!==faces.length||fg&&fg.length!==faces.length/4)throw Error('NOM array count mismatch.');
    const base=m.positions.length/3,uvBase=m.uvs.length/2;if(base+p.length/3>LIMITS.vertices)throw Error('NOM combined scene exceeds '+fmt(LIMITS.vertices)+' vertices.');if(uv&&uvBase+uv.length/2>LIMITS.uvs)throw Error('NOM combined UV count exceeds '+fmt(LIMITS.uvs)+'.');
+   visibleMeshCount++;
+   const tags=Array.isArray(src.layers)?src.layers.filter(x=>x?.name===ARTIST_INDEX_TAG):[];
+   if(tags.length){
+    try{
+     if(tags.length!==1||visibleMeshCount!==1||src.count_vertex!==ARTIST_INDEX_COUNT||p.length!==ARTIST_INDEX_COUNT*3)throw Error('A tagged GNM source must be one mesh with all original vertices.');
+     const tag=tags[0];
+     if(tag.factor!==0||tag.offsets?.count!==ARTIST_INDEX_COUNT)throw Error('Set the GNM INDEX layer to 0% and keep its original offsets.');
+     indexTag=decodeArtistIndexOffsets(field(tag.offsets,'f32vec3',ARTIST_INDEX_COUNT));
+    }catch(e){indexTag=null;indexTagIssue=e.message}
+   }
    transformPositions(p,world,m.positions);if(uv)for(let i=0;i<uv.length;i+=2)m.uvs.push(uv[i],1-uv[i+1]);
    if(src.layers?.length)m.warnings.add('Imported saved/evaluated NOM geometry. Original layers and paint are not transferred; no offsets are applied twice.');
    if(meta.materials?.length||src.colors)m.warnings.add('Native materials / paint are not imported; UVs and facegroups are retained.');
@@ -188,7 +203,14 @@ export function parseOwnNOM(input,name='Character.nom'){
   for(const child of node.children||[])walk(child,world,depth+1)
  }
  if(!Array.isArray(meta.scene))throw Error('NOM has no visible scene.');
- for(const node of meta.scene)walk(node,new T.Matrix4(),0);return m.done();
+ for(const node of meta.scene)walk(node,new T.Matrix4(),0);
+ const mesh=m.done();if(indexTag&&visibleMeshCount!==1){indexTag=null;indexTagIssue='Use a single original tagged GNM mesh.'}
+ if(indexTag)mesh.artistIndexTag=indexTag;
+ if(indexTagIssue)markArtistIndexIssue(mesh,indexTagIssue);
+ return mesh;
+}
+export function markArtistIndexIssue(mesh,message){
+ mesh.artistIndexIssue=String(message).slice(0,180);mesh.warnings=[INDEX_WARNING+mesh.artistIndexIssue,...mesh.warnings.filter(x=>!x.startsWith(INDEX_WARNING))];return mesh;
 }
 export async function importOwnFile(file){
  if(!file||file.size>LIMITS.bytes)throw Error('Choose an OBJ, GLB or NOM file under 128 MiB.');

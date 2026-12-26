@@ -85,3 +85,5 @@
 - P32.0: preserve selected artist contribution layers through commit/bind/project reopen and export independent native posed components. Next device-validation round checks the P27–P32 palette, calibrated fit and layered export together; prioritize any device defects over new features.
 
 - P32.1: focused device-feedback viewport fix, constant screen-space joint markers. P32 bundle and P32.1 device acceptance pending.
+
+- P33–P36.0 delivered together: exact recoverable Nomad sculpt source, calibrated two-view Photo, five-layer indexed head assembly, named project/export and actual native summary. Next prioritize consolidated user device testing, especially true Nomad tagged save/reopen and real reference matching; fix device defects before extrapolating to arbitrary perspective or untagged changed topology.

@@ -1,8 +1,8 @@
 // Recover canonical indexing only when a complete unique correspondence can
 // be PROVED from the unchanged UV atlas and oriented mesh connectivity.
 // Geometry is never used for nearest-neighbour guesses and never modified.
-import {validateOwnMesh} from './own-mesh.js';
-import {indexedCompatibility} from './indexed-artist.js';
+import {validateOwnMesh} from './own-mesh.js?v=P33.0';
+import {indexedCompatibility} from './indexed-artist.js?v=P36.0';
 const V=37105,F=37000,TOL=2e-6;
 export function indexedOrderCandidate(mesh,top){return !!mesh&&mesh.positions.length===V*3&&mesh.faceOffsets.length===F+1&&mesh.faceIndices.length===top.quads.length&&mesh.faceOffsets.every((x,i)=>x===i*4)&&mesh.completeUV&&!mesh.partialUV&&mesh.uvIndices.length===top.uvFaces.length&&mesh.uvs.length===top.uvs.length}
 function exactUvColors(source,target,native=false){
@@ -42,7 +42,44 @@ function faceKey(a,b,c,d){
  if(c<d)return c+','+d+','+a+','+b;
  return d+','+a+','+b+','+c;
 }
+export function artistIndexCandidate(mesh,top){
+ return !!mesh?.artistIndexTag&&!mesh.artistIndexIssue&&mesh.positions.length===V*3&&mesh.faceOffsets.length===F+1&&mesh.faceIndices.length===top.quads.length&&mesh.faceOffsets.every((x,i)=>x===i*4);
+}
+export function artistIndexReason(mesh,top){
+ if(!mesh)return '';
+ if(mesh.artistIndexIssue)return 'Artist blend unavailable: '+mesh.artistIndexIssue+' Reopen the source in Nomad, leave the INDEX layer untouched at 0%, and export again.';
+ if(artistIndexCandidate(mesh,top))return 'The GNM index tag is available. Restore only after every original oriented quad is proven; sculpt shape stays unchanged and original UVs replace any repack.';
+ if(indexedOrderCandidate(mesh,top))return 'Original UV counts match. Restore exact indexing using the original UV atlas and oriented topology; no geometry guesses.';
+ if(mesh.positions.length===V*3&&mesh.faceOffsets.length===F+1&&mesh.faceOffsets.every((x,i)=>x===i*4))return 'Artist blend unavailable: original GNM quad counts match, but the UV layout/count or index proof is missing. Use a fresh PoseLab Artist Base with the INDEX layer intact, or restore the original UVs in Nomad. A mesh with repacked UVs and no index tag cannot be safely guessed.';
+ return 'Artist blend is only for the original GNM Artist Base (37,105 vertices, 37,000 quads). This mesh can still use normal rig fitting.';
+}
+// Exact marker identity is independent of the UV packing. Verify a full
+// vertex bijection AND every oriented polygon. Restore canonical UVs, not
+// the repacked layout; any imported paint is outside this geometry workflow.
+export function restoreTaggedIndexedOrder(mesh,top,{progress=()=>{}}={}){
+ if(!artistIndexCandidate(mesh,top))throw Error(mesh?.artistIndexIssue||'GNM index tag requires the original vertices and all original quads. No repair applied.');
+ const map=mesh.artistIndexTag,seen=new Uint8Array(V);
+ if(map.length!==V||map.some(v=>!Number.isInteger(v)||v<0||v>=V||seen[v]++))throw Error('GNM index tag is not a complete vertex bijection. No repair applied.');
+ const positions=new Float32Array(mesh.positions.length),groups=new Uint16Array(F),faceMap=new Map(),used=new Uint8Array(F);
+ let verticesMoved=0,facesMoved=0;
+ for(let i=0;i<V;i++){positions.set(mesh.positions.subarray(i*3,i*3+3),map[i]*3);if(map[i]!==i)verticesMoved++}
+ for(let k=0;k<top.quads.length;k+=4){const key=faceKey(...top.quads.subarray(k,k+4));if(faceMap.has(key))throw Error('Ambiguous canonical polygon.');faceMap.set(key,k/4)}
+ progress('Verifying every tagged GNM vertex and oriented quad…');
+ for(let f=0;f<F;f++){
+  const k=f*4,ids=Array.from(mesh.faceIndices.subarray(k,k+4),v=>map[v]),dest=faceMap.get(faceKey(...ids));
+  if(dest===undefined||used[dest])throw Error('Tagged polygon order / winding differs from original GNM. No repair applied.');
+  used[dest]=1;groups[dest]=mesh.faceGroups[f];const at=dest*4,rot=ids.indexOf(top.quads[at]);if(rot||dest!==f)facesMoved++;
+  for(let j=0;j<4;j++)if(ids[(j+rot)%4]!==top.quads[at+j])throw Error('Tagged polygon winding changed. No repair applied.');
+ }
+ if(used.some(x=>!x))throw Error('Incomplete tagged GNM topology. No repair applied.');
+ const {artistIndexTag,artistIndexIssue,...rest}=mesh;
+ const restored=validateOwnMesh({...rest,positions,faceIndices:Uint32Array.from(top.quads),faceOffsets:Uint32Array.from({length:F+1},(_,i)=>i*4),faceGroups:groups,uvs:Float32Array.from(top.uvs),uvIndices:Int32Array.from(top.uvFaces),warnings:[...mesh.warnings,'GNM index tag verified. Original UV layout restored; evaluated sculpt coordinates unchanged.']});
+ if(!indexedCompatibility(restored,top))throw Error('Tagged mesh failed strict original GNM compatibility. No repair applied.');
+ return {mesh:restored,report:{verticesMoved,facesMoved,uvsMoved:0,uvsRestored:true,refinements:0,uvMode:'index-tag'}};
+}
 export function restoreIndexedOrder(mesh,top,{progress=()=>{}}={}){
+ if(mesh?.artistIndexIssue)throw Error(mesh.artistIndexIssue+' No repair applied.');
+ if(mesh?.artistIndexTag)return restoreTaggedIndexedOrder(mesh,top,{progress});
  if(!indexedOrderCandidate(mesh,top))throw Error('Exact GNM counts, all quads and the original full UV atlas are required. No repair applied.');
  if(indexedCompatibility(mesh,top))return {mesh,report:{verticesMoved:0,facesMoved:0,uvsMoved:0,refinements:0}};
  progress('Checking original UV atlas…');

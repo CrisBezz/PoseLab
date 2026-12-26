@@ -26,7 +26,9 @@ jobs:
       - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
+      - run: node scripts/test-project-output.mjs
       - run: node scripts/test-photo-pose.mjs
+      - run: node scripts/test-photo-two-view.mjs
       - run: node scripts/test-performance.mjs
       - run: node scripts/test-physique.mjs
       - run: node scripts/test-physique-fit.mjs
@@ -70,7 +72,9 @@ jobs:
         run: |
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke.py
+          python scripts/smoke-project-naming.py
           python scripts/smoke-photo.py
+          python scripts/smoke-photo-two-view.py
           python scripts/smoke-performance.py
           python scripts/smoke-physique.py
           python scripts/smoke-physique-fit.py

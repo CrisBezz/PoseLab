@@ -1,10 +1,10 @@
 // Explicit portable palette: original unbound project (source topology,
 // alignment/driver) and independently validated native NOM target endpoints.
 // No photos or browser storage; bounded local file codec.
-import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P32.0';
-import {ownNOM} from './own-export.js?v=P13.1';
-import {parseOwnNOM} from './own-mesh.js?v=P6.1';
-import {indexedCompatibility} from './indexed-artist.js?v=P24.0';
+import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P36.0';
+import {ownNOM} from './own-export.js?v=P33.0';
+import {parseOwnNOM} from './own-mesh.js?v=P33.0';
+import {indexedCompatibility} from './indexed-artist.js?v=P36.0';
 import {artistTarget} from './artist-morph.js?v=P27.0';
 const LIMIT=24*1024*1024;
 function enc(bytes){const a=new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength),parts=[];for(let i=0;i<a.length;i+=16384)parts.push(String.fromCharCode(...a.subarray(i,i+16384)));return btoa(parts.join(''))}

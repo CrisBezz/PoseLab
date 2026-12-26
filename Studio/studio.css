@@ -18,7 +18,9 @@
    aspect ratio and no duplicate landmark state. Keep Done always in reach. */
 #expandPhoto[hidden]{display:none}
 #photoEditor{width:calc(100% - 24px);height:calc(100% - 24px);max-width:none;max-height:none;padding:12px;overflow:hidden}
-#photoEditor[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+#photoEditor[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px}
+#photoEditor .row{margin:0}#photoEditor .row select{max-width:60%;width:auto}
+#twoViewPose .row select{max-width:52%;width:auto}
 .photo-editor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
 .photo-editor-toolbar p{margin:4px 0 0;overflow-wrap:anywhere}
 #photoEditor button{width:auto;margin:0;flex:none}
@@ -207,3 +209,15 @@
 .turnaround-sheet-dialog .sheet-info{font-size:13px;color:#c3d2dd;margin:8px 0}
 .sheet-stage{display:flex;justify-content:center;align-items:center;background:#121a22;overflow:hidden;border-radius:8px}
 .sheet-stage canvas{display:block;max-width:100%;max-height:59dvh;width:auto;height:auto;touch-action:none;user-select:none;cursor:crosshair}
+/* Artist finishing: explicit optional project naming and actual NOM metadata. */
+.project-name-field label{display:block;font-size:13px;color:var(--muted);margin:2px 0 5px}
+.project-name-field input{box-sizing:border-box;min-height:44px;width:100%;font-size:16px;background:#15191f;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.project-name-field p{margin:5px 0 12px}
+#nomPreparedSummary{border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;background:#15191f}
+#nomPreparedSummary[hidden]{display:none}
+#nomPreparedSummary h3{margin:0 0 4px}
+#nomPreparedSummary p{margin:4px 0;overflow-wrap:anywhere}
+#nomPreparedSummary .prepared-name{color:var(--text);font-weight:650}
+#nomPreparedObjects{list-style:none;padding:0;margin:6px 0 0}
+#nomPreparedObjects li{border-top:1px solid var(--line);padding:6px 0 0;margin-top:5px;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#nomPreparedObjects span{display:block;color:var(--muted)}

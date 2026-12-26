@@ -170,6 +170,16 @@ with tempfile.TemporaryDirectory() as d:
    page.wait_for_selector('#ownRestoreOrder',state='visible',timeout=60000)
    click(page,'ownRestoreOrder');status(page,'ownStatus','Original GNM indexing restored',60000)
    print('Offline exact indexed-order worker PASS',flush=True)
+   tagged=os.environ['POSEL_REORDER_NATIVE']+'.tagged.nom'
+   if Path(tagged).exists():
+    page.locator('#ownFile').set_input_files(tagged)
+    status(page,'ownStatus','GNM INDEX tag verified',60000)
+    assert page.locator('#ownIndexedTools').is_visible()
+    print('Offline tagged GNM mesh auto-restore PASS',flush=True)
+    # Return to established fixture to keep all following known sample expectations.
+    page.locator('#ownFile').set_input_files(os.environ['POSEL_REORDER_NATIVE'])
+    page.wait_for_selector('#ownRestoreOrder',state='visible',timeout=60000)
+    click(page,'ownRestoreOrder');status(page,'ownStatus','Original GNM indexing restored',60000)
   else:click(page,'ownIndexedExample')
   page.wait_for_selector('#ownIndexedTools',state='visible',timeout=60000)
   source_before=save_text(page);click(page,'ownArtistBlend');click(page,'ownArtistPhotoFit')
