@@ -274,3 +274,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P29.0 portable artist palette
 - Begin artist preview, add sample/real additional target, set weights, Save artist palette (.posemorphs), Cancel. Own → Open artist palette, inspect restored weights and source preview; Use blended sculpt, Undo. Wrong or damaged pack must not replace current character. P29 offline reprepare.
+
+# P30.0 native artist mix export
+- Open a saved palette or make 30% imported +45% additional blend. During preview choose NOM · editable artist mix. In Nomad both ARTIST A/B sliders at 100% show chosen blend; both at zero show base, each independently removes its chosen contribution. Verify source UV/quad counts, then leave preview unchanged or commit and fit/bind in PoseLab.

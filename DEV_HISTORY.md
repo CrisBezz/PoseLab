@@ -229,3 +229,6 @@
 
 ## 2026-12-26 — P29.0 portable artist palette
 - Explicit local gzip/JSON palette includes unbound original source project, two independently validated native NOM endpoints and contribution weights; strict original GNM topology/UV/source registration, bounded decode and atomic failure. Actual browser same shape byte-identical after reopening and Undo; sample pack around 4.16 MB.
+
+## 2026-12-26 — P30.0 independent selected artist mix native layers
+- In-preview native NOM export, exact chosen additive contributions as individually editable ARTIST A/B sliders. Both 100% reproduce mix, both 0 restore base; no unbounded target extrapolation, no geometry/order/UV change. Browser byte-identical evaluated positions and independent reader endpoint proof, offline verified.

@@ -77,3 +77,5 @@
 - P28.0: photo matching with two authored contributions (three endpoints), bounded simplex search and full mask guard. Next portable artist palette preserving original source topology and authored endpoints.
 
 - P29.0: portable self-contained sculpt palettes, keeping actual source topology/UVs, endpoints and weights; separate from private photo reference pack. Next explicit Nomad artist mix export with additive selected-contribution layers.
+
+- P30.0: direct native palette mix export with independent chosen-contribution artist layers. Optional orthographic camera refinement for artist fitting next, only with controlled off-angle/held-out proof.
