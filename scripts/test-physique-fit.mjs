@@ -1,4 +1,4 @@
-import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL} from '../Studio/physique-fit.js';import {extractMask,maskFeatures,validateEditedMask} from '../Studio/physique-mask.js';import {paintMaskStroke} from '../Studio/physique-mask-editor.js';
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL,yawSilhouette,fitCalibrated} from '../Studio/physique-fit.js';import {extractMask,maskFeatures,validateEditedMask} from '../Studio/physique-mask.js';import {paintMaskStroke} from '../Studio/physique-mask-editor.js';
 globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
 const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),e=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,e));
 const W=640,H=640;
@@ -123,3 +123,26 @@ const relaxed={format:'PoseLab sample turnaround',pose:'standing',height:Math.ro
 verifySample('Studio/assets/physique-reference-relaxed.json',relaxed);
 if(process.env.POSEL_PHYSIQUE_SAMPLE_DIR){fs.mkdirSync(process.env.POSEL_PHYSIQUE_SAMPLE_DIR,{recursive:true});for(const v of ['front','side'])fs.writeFileSync(process.env.POSEL_PHYSIQUE_SAMPLE_DIR+'/'+v+'.png',Buffer.from(sample[v],'base64'))}
 console.log('Independent rasterized GNM A/T reference photo proof; held-out 3/4 view and per-vertex errors, actual coefficients only.');
+
+
+// Generated independent three/four-view standing turnarounds. Compare the
+// actual 3D neutral rest geometry and a held-out camera against the two-view
+// fit, and check the precise original fit on the same input remains unchanged.
+const multiState=newState(s);standingReferencePose(s,multiState.rotations,[-.58,.13,.29,.27,.08]);
+const multiIdentity=e.presets.find(x=>x.key==='feminine').identity.slice();multiIdentity[8]+=.45;multiIdentity[15]-=.3;multiIdentity[21]+=.45;multiIdentity[61]+=.4;multiState.identity.set(multiIdentity);
+const multiTrue=s.evaluate(multiState.identity,multiState.expression,multiState.rotations,multiState.translation).slice(),multiRest=s.vBind.slice();
+function rotatedReference(v,angle){const a=angle*Math.PI/180,rot=v.slice();for(let i=0;i<v.length;i+=3){rot[i]=Math.cos(a)*v[i]+Math.sin(a)*v[i+2];rot[i+2]=-Math.sin(a)*v[i]+Math.cos(a)*v[i+2]}return rot}
+const angles=[0,90,42,-48,120],multiRaster=angles.map(a=>render(rotatedReference(multiTrue,a),0)),multiPhotos=multiRaster.map(p=>maskFeatures(extractMask(p,W,H))),multiHeight=bodyHeight(multiRest)*.7;
+const two=fit(s,[...multiPhotos.slice(0,2).flat(),multiHeight],'standing',null,8);
+const multi=fitCalibrated(s,[...multiPhotos.slice(0,4).flat(),multiHeight],'standing',null,8,()=>{},[42,-48]);
+function metrics(r){multiState.identity.set(r.identity);standingReferencePose(s,multiState.rotations,r.referenceStance);const v=s.evaluate(multiState.identity,multiState.expression,multiState.rotations,multiState.translation).slice();return {held:error(yawSilhouette(v,s.visibleTriangles,120),multiPhotos[4]),rest:error(s.vBind,multiRest)*Math.sqrt(3)}}
+const twoMetrics=metrics(two),multiMetrics=metrics(multi);
+console.log('Multi-view held out %',twoMetrics.held*100,multiMetrics.held*100,'neutral vertex mm',twoMetrics.rest*1000,multiMetrics.rest*1000,'views',multi.viewRMSAfter.map(x=>x*100));
+assert(multiMetrics.held<twoMetrics.held*.8&&multiMetrics.rest<twoMetrics.rest*.9);
+assert(multi.viewRMSAfter.length===4&&multi.viewRMSAfter.every(x=>x<.004));
+assert.throws(()=>fitCalibrated(s,[...multiPhotos.slice(0,4).flat(),multiHeight],'standing',null,8,()=>{},[42,181]),/Invalid/);
+const multiSample={format:'PoseLab sample turnaround',pose:'standing',height:Math.round(bodyHeight(multiRest)*1000)/10,front:png(multiRaster[0]).toString('base64'),side:png(multiRaster[1]).toString('base64'),extra:[{angle:42,image:png(multiRaster[2]).toString('base64')},{angle:-48,image:png(multiRaster[3]).toString('base64')}]};
+const multiPath='Studio/assets/physique-reference-multi.json',multiText=JSON.stringify(multiSample)+'\n';
+if(process.argv.includes('--write-sample'))fs.writeFileSync(multiPath,multiText);
+else{const saved=JSON.parse(fs.readFileSync(multiPath,'utf8'));assert.equal(saved.format,multiSample.format);assert.equal(saved.height,multiSample.height);assert.deepEqual(saved.extra.map(x=>x.angle),multiSample.extra.map(x=>x.angle));verifySample(multiPath,multiSample); // verifySample checks front and side
+ for(let i=0;i<2;i++){const unpack=b64=>{const data=Buffer.from(b64,'base64'),parts=[];for(let p=8;p<data.length;){const n=data.readUInt32BE(p);if(data.toString('ascii',p+4,p+8)==='IDAT')parts.push(data.subarray(p+8,p+8+n));p+=12+n}return inflateSync(Buffer.concat(parts))};const a=unpack(saved.extra[i].image),b=unpack(multiSample.extra[i].image);assert.equal(a.length,b.length);let differences=0;for(let j=0;j<a.length;j++)if(a[j]!==b[j])differences++;assert(differences<a.length*.001,'extra raster mismatch')}}

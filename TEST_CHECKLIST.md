@@ -203,3 +203,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P14.5 enlarged silhouette editor
 - Load references, Edit front silhouette larger: Add missing regions, Erase backdrop, brush size and Zoom. Photo / pan hides mask and allows scrolling zoomed image; Show mask resumes painting. Undo/Redo stroke, Reset draft, Cancel should not mutate parent. Use corrected silhouette validates and enables fit only if complete connected mask. Side remains independent. Restore automatic mask recovers original. Fit, Apply, Undo/Redo and native PHYSIQUE; previous JPEG and tight PNG samples still work. Reprepare P14.5 offline.
+
+
+# P15.0 3/4-view matching
+- Shape → Match physique from photos → Try four-view sample. Inspect four masks, angle sliders (42°, −48°), fit progress front/side then refine all views. Per-view residuals expected roughly 0.12–0.20% on controlled sample; Apply and existing pose retained; native PHYSIQUE export.
+- Add reference view manually, load a same-stance 3/4 or rear reference, select correct angle, optional other fourth view. Remove view returns to two-view behavior. Fit after editing any mask or angle. Try mismatched reference and check refusal/diagnostic. Reprepare P15.0 offline.

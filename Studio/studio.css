@@ -180,3 +180,7 @@
 .mask-editor-status{font-size:13px;color:var(--text);min-height:28px;margin:6px 0}
 .mask-editor-footer{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:600px){.mask-editor-holder{max-height:50dvh}.mask-editor-bar button,.mask-editor-footer button{min-height:40px;padding:5px 8px}}
+.physique-fit-card[hidden]{display:none}
+.physique-fit-settings>button{margin-top:6px}
+.fit-samples button:nth-child(3){grid-column:1/-1}
+@media(min-width:761px){.physique-fit-settings{position:sticky;top:0}}

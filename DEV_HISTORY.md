@@ -165,3 +165,7 @@
 
 ## 2026-12-26 — P14.5 touch silhouette correction
 - P14.4 iPad PASS 16:35 AEST, hosted verification green. New enlarged reference mask editor with Add/Erase brush, visible radius, zoom/photo-pan, 20-stroke history, reset/cancel, exact manual connected-mask validation and explicit apply. Per-view override/restore; no change to pose solver, photo storage, native layer/export. Real touch-CDP stroke/undo/redo/cancel and fitting, actual original JPEG/transparent PNG gates, native/offline checks. Device acceptance pending.
+
+
+## 2026-12-26 — P15.0 calibrated 3–4 view matching
+- Optional third/fourth reference with own extraction, mask editing, camera-angle presets and degree slider. Two-view exact legacy, warm front/side solve then refine all known orthographic directions with view-balanced loss and per-view quality guard. Actual GNM independent four-view raster proof: held-out 120° .255→.156% height, neutral vertex RMS 3.86→2.96mm (controlled reference). New four-view sample, native layer/pose retained, browser/strict offline acceptance gates. No camera or arbitrary pose recovery claim.

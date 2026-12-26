@@ -41,3 +41,5 @@
 - P14.4: opaque soft-shadow background estimation and sign-based masking, independent per-view controls and overlay; actual original grey-background pair now fits close to transparent-cutout result. Cris PASS 26 Dec 16:35 AEST.
 
 - P14.5: enlarged touch silhouette editor, non-destructive manual corrections per view, existing fit/native layer owner. Next: optional additional calibrated turnaround views and prove improvement against held-out camera/geometry; test artist-specific morph basis without shipping unproven deformation.
+
+- P15.0: add optional extra calibrated orthographic views with measured warm-started multi-view fit, per-view quality and four-view sample. Next investigate automatic small view-angle refinement and artist-specific compatible morph targets with evidence.

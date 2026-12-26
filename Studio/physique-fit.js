@@ -25,7 +25,16 @@ export function silhouette(v,triangles,ax){
  for(let i=0;i<width;i++){const s=segments[i].sort((a,b)=>a[0]-b[0]);if(!s.length){out.push(0,0,0);continue}let lo=s[0][0],hi=s[0][1],sum=0;for(let j=1;j<s.length;j++){if(s[j][0]>hi){sum+=hi-lo;lo=s[j][0];hi=s[j][1]}else hi=Math.max(hi,s[j][1])}sum+=hi-lo;out.push(s[0][0],hi,sum*.65)}
  return out;
 }
-export function features(v,tri){return [...silhouette(v,tri,0),...silhouette(v,tri,2),bodyHeight(v)*.7]}
+// Orthographic image horizontal direction rotated around world Y.
+// Preserve exact front/side scanline arithmetic for the accepted two-view path.
+export function yawSilhouette(v,tri,degrees){
+ if(degrees===0)return silhouette(v,tri,0);
+ if(degrees===90)return silhouette(v,tri,2);
+ const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a),projected=Float64Array.from(v);
+ for(let i=0;i<v.length;i+=3)projected[i]=c*v[i]+s*v[i+2];
+ return silhouette(projected,tri,0);
+}
+export function features(v,tri,angles=[]){return [...silhouette(v,tri,0),...silhouette(v,tri,2),...angles.flatMap(a=>yawSilhouette(v,tri,a)),bodyHeight(v)*.7]}
 const rms=(a,b)=>Math.sqrt(a.reduce((z,x,i)=>z+(x-b[i])**2,0)/a.length);
 function linearSolve(A,b){const n=b.length;for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;if(Math.abs(A[p][k])<1e-14)return null;[A[k],A[p]]=[A[p],A[k]];[b[k],b[p]]=[b[p],b[k]];let z=A[k][k];for(let j=k;j<n;j++)A[k][j]/=z;b[k]/=z;for(let i=0;i<n;i++)if(i!==k){let f=A[i][k];if(!f)continue;for(let j=k;j<n;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k]}}return b}
 // Calibrate a standing reference's symmetric arm/leg stance as nuisance
@@ -45,15 +54,17 @@ export function standingReferencePose(s,rot,params){
  }
  return rot;
 }
-export function fit(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{}){
- if(!['apose','tpose','standing'].includes(pose)||target.length!==width*6+1||!target.every(Number.isFinite)||target.at(-1)<.7*.6||target.at(-1)>.7*2.6||initial&&(!initial.every(x=>Number.isFinite(x)&&Math.abs(x)<=3)||initial.length!==96))throw Error('Invalid calibrated physique reference.');
+export function fit(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{},extraAngles=[],warmStance=null){
+ if(!Array.isArray(extraAngles)||extraAngles.length>2||!extraAngles.every(x=>Number.isFinite(x)&&x>=-180&&x<=180))throw Error('Invalid extra reference view angles.');
+ const viewCount=2+extraAngles.length,shapeScale=Math.sqrt(2/viewCount);
+ if(!['apose','tpose','standing'].includes(pose)||target.length!==width*3*viewCount+1||!target.every(Number.isFinite)||target.at(-1)<.7*.6||target.at(-1)>.7*2.6||initial&&(!initial.every(x=>Number.isFinite(x)&&Math.abs(x)<=3)||initial.length!==96))throw Error('Invalid calibrated physique reference.');
  const st=newState(s);if(initial)st.identity.set(initial);
- const auto=pose==='standing',params=Float32Array.from(STANCE_INITIAL),paramsPrior=params.slice(),heightWeight=auto?4:1,goal=target.slice();goal[goal.length-1]*=heightWeight;
+ const auto=pose==='standing',params=Float32Array.from(warmStance??STANCE_INITIAL),paramsPrior=params.slice(),heightWeight=auto?4:1,goal=target.slice();for(let i=0;i<goal.length-1;i++)goal[i]*=shapeScale;goal[goal.length-1]*=heightWeight;
  if(!auto)applyPreset(s,st.rotations,pose);
  const indices=Array.from({length:82},(_,i)=>i).filter(i=>i<24||(i>=42&&i<=54)||i>=58); // preserve independent face and hand controls
  const slots=indices.map(k=>({arr:st.identity,k,lo:-3,hi:3,prior:st.identity[k],lambda:.0012}));
  if(auto)for(let k=0;k<params.length;k++)slots.push({arr:params,k,lo:STANCE_LIMITS[k][0],hi:STANCE_LIMITS[k][1],prior:paramsPrior[k],lambda:.0008});
- const ev=()=>{if(auto)standingReferencePose(s,st.rotations,params);const v=s.evaluate(st.identity,st.expression,st.rotations,st.translation),f=features(v,s.visibleTriangles);if(auto)f[f.length-1]=bodyHeight(s.vBind)*.7*heightWeight;return f};
+ const ev=()=>{if(auto)standingReferencePose(s,st.rotations,params);const v=s.evaluate(st.identity,st.expression,st.rotations,st.translation),f=features(v,s.visibleTriangles,extraAngles);for(let i=0;i<f.length-1;i++)f[i]*=shapeScale;if(auto)f[f.length-1]=bodyHeight(s.vBind)*.7*heightWeight;return f};
  let f=ev(),initialFeatures=f.slice(),start=rms(f,goal),cur=start;const log=[cur];
  for(let pass=0;pass<passes;pass++){
   onProgress(pass,passes,cur);
@@ -66,6 +77,21 @@ export function fit(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{
    if(!validatePhysique(s,st))continue;const next=ev(),e=rms(next,goal);if(e<cur*.999){f=next;cur=e;accepted=true;break}}
   if(!accepted){for(let i=0;i<n;i++)slots[i].arr[slots[i].k]=old[i];break}log.push(cur);
  }
+ for(let i=0;i<f.length-1;i++){initialFeatures[i]/=shapeScale;f[i]/=shapeScale}
  initialFeatures[initialFeatures.length-1]/=heightWeight;f[f.length-1]/=heightWeight;
- return {identity:st.identity,start,error:cur,log,initialFeatures,fitFeatures:f,shapeRMSBefore:rms(initialFeatures.slice(0,-1),target.slice(0,-1)),shapeRMSAfter:rms(f.slice(0,-1),target.slice(0,-1)),heightError:Math.abs(f.at(-1)-target.at(-1))/.7,referenceStance:auto?Array.from(params):null};
+ const viewRMSAfter=Array.from({length:viewCount},(_,i)=>rms(f.slice(i*width*3,(i+1)*width*3),target.slice(i*width*3,(i+1)*width*3)));
+ return {identity:st.identity,start,error:cur,log,initialFeatures,fitFeatures:f,shapeRMSBefore:rms(initialFeatures.slice(0,-1),target.slice(0,-1)),shapeRMSAfter:rms(f.slice(0,-1),target.slice(0,-1)),heightError:Math.abs(f.at(-1)-target.at(-1))/.7,referenceStance:auto?Array.from(params):null,viewRMSAfter,extraAngles:extraAngles.slice()};
+}
+
+// Start calibrated extra-view fits from the proven front/side solution. This
+// avoids jointly searching all silhouette projections from a neutral guess.
+export function fitCalibrated(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{},extraAngles=[]){
+ if(!Array.isArray(extraAngles)||extraAngles.length>2||!extraAngles.every(x=>Number.isFinite(x)&&x>=-180&&x<=180)||target.length!==width*3*(2+extraAngles.length)+1||!target.every(Number.isFinite))throw Error('Invalid calibrated physique reference.');
+ if(!extraAngles.length)return fit(s,target,pose,initial,passes,onProgress);
+ const st=newState(s);if(initial)st.identity.set(initial);if(pose==='standing')standingReferencePose(s,st.rotations,STANCE_INITIAL);else applyPreset(s,st.rotations,pose);
+ const startV=s.evaluate(st.identity,st.expression,st.rotations,st.translation),startF=features(startV,s.visibleTriangles,extraAngles);if(pose==='standing')startF[startF.length-1]=bodyHeight(s.vBind)*.7;
+ const total=passes*2,first=fit(s,[...target.slice(0,width*6),target.at(-1)],pose,initial,passes,(i,n,e)=>onProgress(i,total,e));
+ const result=fit(s,target,pose,first.identity,passes,(i,n,e)=>onProgress(passes+i,total,e),extraAngles,first.referenceStance);
+ result.initialFeatures=startF;result.shapeRMSBefore=rms(startF.slice(0,-1),target.slice(0,-1));
+ return result;
 }

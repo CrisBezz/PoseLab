@@ -130,6 +130,29 @@ with sync_playwright() as p:
  fitted=relaxed
  # Cancel leaves exact current state; sample loading alone never mutates.
  open_fit();sample_fit();page.get_by_role('button',name='Fit physique',exact=True).click();page.get_by_role('button',name='Cancel fit').click();assert json.loads(save_text(page))==fitted
+ # Optional 3/4-view workflow, actual generated independent raster references.
+ # Four views produce calibrated per-view diagnostics and one accepted change.
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit();page.get_by_role('button',name='Try four-view sample').click()
+ page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ assert page.locator('.physique-fit-card:visible').count()==4
+ assert page.get_by_label('View 3 camera angle').input_value()=='42'
+ assert page.get_by_label('View 4 camera angle').input_value()=='-48'
+ run_fit();assert 'View residuals:' in page.locator('.fit-status').inner_text()
+ assert 'View 3' in page.locator('.fit-status').inner_text() and 'View 4' in page.locator('.fit-status').inner_text()
+ page.get_by_role('button',name='Apply fitted physique').click()
+ multi_fit=json.loads(save_text(page));assert multi_fit['identity']!=original['identity'] and multi_fit['rotations']==original['rotations']
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit();sample_fit();page.get_by_role('button',name='＋ Add reference view').click()
+ assert page.locator('.physique-fit-card:visible').count()==3 and page.get_by_role('button',name='Fit physique',exact=True).is_disabled()
+ multi=json.loads(pathlib.Path('Studio/assets/physique-reference-multi.json').read_text())
+ page.get_by_label('View 3 Files',exact=True).set_input_files({'name':'extra.png','mimeType':'application/octet-stream','buffer':base64.b64decode(multi['extra'][0]['image'])})
+ page.wait_for_function("document.querySelectorAll('.physique-fit-card p')[2].textContent.startsWith('Silhouette ready')",timeout=30000)
+ page.get_by_label('View 3 camera angle').fill('42');assert page.get_by_label('View 3 camera angle').input_value()=='42'
+ page.locator('.physique-fit-card').nth(2).get_by_role('button',name='Remove view 3').click()
+ assert page.locator('.physique-fit-card:visible').count()==2 and page.get_by_role('button',name='Fit physique',exact=True).is_enabled()
+ # Cancel optional view changes and restore the earlier relaxed shape for private tests.
+ page.get_by_role('button',name='Close',exact=True).click();page.locator('#redo').click();assert json.loads(save_text(page))==multi_fit
  # Optional private local device-reported case, never checked into repo.
  if os.environ.get('POSEL_PRIVATE_FRONT') and os.environ.get('POSEL_PRIVATE_SIDE'):
   page.locator('#undo').click();open_fit()
