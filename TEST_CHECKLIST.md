@@ -256,3 +256,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P23.0 artist index order recovery
 - Export NOM · neutral artist sculpt base. In Nomad use Keep topology if offered, save unedited NOM copy before sculpting. Import that copy via Own. If already exact, indexed buttons appear; if counts match but order changed, Restore exact GNM indexing may appear. Tap and inspect successful strict verification; otherwise keep file untouched and report reason. Then Move-brush on a copy without remeshing or UV editing, import, restore if offered, fit joints, bind and pose. Test independent native PHYSIQUE/BODY POSE. Actual proof fixture deliberately reorders source arrays; it is not a Nomad app save.
+
+# P24.0 artist physique blend
+- Own → Try indexed sculpt sample (or verified indexed sculpt) → Blend artist physique. Slider 0% original neutral/100% sculpt; orbit and inspect midpoints; Cancel keeps original exactly. Choose alternate 0% sculpt only from same exact GNM neutral topology/source coordinate system. Use blended sculpt commits, Undo/Redo before binding. Fit indexed skeleton, bind and pose, export editable PHYSIQUE and BODY POSE. Prepare P24 offline.

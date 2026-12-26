@@ -64,15 +64,18 @@ export function neutralArtistNOM(s,state,top){
  try{configureFit(s,null);const v=s.evaluate(state.identity,new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();return ownNOM({...canonicalMesh(top),name:'PoseLab Artist Sculpt Base',positions:v},v)}
  finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
 }
+// Authoritative zero-identity source coordinates shared by export and
+// non-destructive artist morph previews.
+export function artistNeutralSource(own,s,state){
+ const prior=s.fitOffsets;
+ try{configureFit(s,null);const neutral=s.evaluate(new Float32Array(state.identity.length),new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();return transformVertices(neutral,alignmentMatrix(own.alignment).invert())}
+ finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
+}
 export function artistLayerNOM(own,s,state,top,posed,poseLayer){
  if(!indexedCompatibility(own.mesh,top))throw Error('Artist PHYSIQUE requires the exact original GNM quad/vertex correspondence and indexed UVs.');
- const prior=s.fitOffsets;
- try{
-  configureFit(s,null);const neutral=s.evaluate(new Float32Array(state.identity.length),new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();
-  const base=transformVertices(neutral,alignmentMatrix(own.alignment).invert()),sculpt=own.mesh.positions,v=poseLayer?posed:sculpt,layers=[{name:'PHYSIQUE',from:base,to:sculpt}];
-  if(poseLayer)layers.push({name:'BODY POSE',from:sculpt,to:v});
-  return ownNOM(own.mesh,v,{sculptLayers:layers});
- }finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
+ const base=artistNeutralSource(own,s,state),sculpt=own.mesh.positions,v=poseLayer?posed:sculpt,layers=[{name:'PHYSIQUE',from:base,to:sculpt}];
+ if(poseLayer)layers.push({name:'BODY POSE',from:sculpt,to:v});
+ return ownNOM(own.mesh,v,{sculptLayers:layers});
 }
 
 // A deliberately authored, smooth indexed test sculpt (not claimed to be a

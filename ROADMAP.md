@@ -65,3 +65,5 @@
 - P22.0: Head Studio private reusable reference sets and per-view actual fitted landmark residual review. Next investigate explicit exact canonical reindex reconstruction for reordered indexed artist files, only if a complete topology/UV correspondence is provable.
 
 - P23.0: explicit verified indexed artist array-order recovery, worker exact UV/oriented topology uniqueness, refusal for true edits or ambiguity. Original pose/physique layer gate unchanged. Next artist morph interpolation with a live source-topology preview and one-step commit; no arbitrary geometry warping.
+
+- P24.0 live indexed artist sculpt blend, alternate compatible endpoint from Files and reversible use as new sculpt. Next test calibrated photo fitting constrained to the authored morph pair rather than attempting arbitrary out-of-basis recollection.

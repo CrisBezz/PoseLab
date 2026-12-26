@@ -211,3 +211,6 @@
 
 ## 2026-12-26 — P23.0 artist index order recovery
 - Strict original topology and UV gate retained. Explicit cancellable Worker proves UV atlas and directed neighbourhood refinement, then exact full bijection for source vertex/face/UV order. Reordered actual native NOM with every vertex/face/UV ID shuffled and rotated corners restores all 37,105 vertices, 37,000 quads, 38,655 UVs without geometry edits; changed UV/reversed winding rejected. Actual browser untouched native base, altered UV refusal, reindex, indexed bind/pose/export/reopen, GNM head assembly independent native endpoint proof. Physical Nomad save control still required.
+
+## 2026-12-26 — P24.0 explicit live indexed artist physique blending
+- Neutral-source to artist / alternate compatible sculpt interpolation, exact coordinate endpoints, live preview with source unchanged until Apply, original disk files retained, one Undo/Redo before bind, same strict index gate and independent NOM layers. Actual native neutral control and 25% numeric browser proof; refit/bind and native export passed.
