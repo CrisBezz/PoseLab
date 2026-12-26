@@ -220,3 +220,6 @@
 
 ## 2026-12-26 — P26.0 exact full-mask artist fit refinement and coverage guard
 - Reuse triangle projection and every corrected reference pixel, bounded local ±5% candidate refinement constrained by rows/per-view coverage, minimum 70% IoU per view before auto-use. Genuine controlled browser fit now recovered exact 62% sculpt strength and 100% rounded 2D overlap; sampled-only false-positive comb mask rejected by coverage, preserves manual slider. Node exact off-crop overlap parity, actual browser and offline passed.
+
+## 2026-12-26 — P27.0 three-sculpt artist palette
+- P26 iPad PASS. Added optional third exact indexed sculpt, convex base + two weights with explicit remaining base contribution and clamping, sample of distinct hip/leg shape. Actual browser numeric 25/30/45, source preservation and exact cancel/undo/redo.

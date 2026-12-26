@@ -74,6 +74,7 @@ jobs:
           python scripts/smoke-own.py
           POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom python scripts/smoke-indexed-artist.py
           python scripts/smoke-artist-blend.py
+          python scripts/smoke-artist-palette.py
           python scripts/smoke-artist-fit.py
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py

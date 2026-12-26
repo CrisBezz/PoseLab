@@ -71,3 +71,5 @@
 - P25.0: use calibrated turnaround silhouettes to choose the strength within a deliberately authored two-sculpt range, with honest out-of-range refusal. Further explore full-mask coverage refinement and multi-target artist basis only with controlled held-out proof.
 
 - P26.0: full mask coverage refinement and per-view refusal gate for artist pair matching, exact 62% known browser sample. More sculpt endpoints and arbitrary pose reference matching remain separate evidence-gated research.
+
+- P27.0: manual convex three-sculpt palette in existing artist preview. Next calibrated two-weight photo fit with independent held-out proof.

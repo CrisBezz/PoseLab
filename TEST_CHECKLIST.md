@@ -265,3 +265,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P26.0 full-pixel fit check
 - Own → Try indexed sculpt sample → Blend artist physique → Match blend from photos → Try known 62% artist sample → Fit artist blend. Expect 62%, ~100% rounded registered overlap in each view. Review actual masks, Use fitted blend strength, Use blended sculpt, Fit indexed skeleton, Bind exact GNM topology, pose/export. If any full outline overlap <70%, automatic fit cannot be applied; inspect/revise references or choose a more appropriate authored sculpt. P26 offline reprepare; Head Studio P22 remains unchanged.
+
+# P27.0 three-sculpt palette
+- Own → Try indexed sculpt sample → Blend artist physique → Try additional sculpt sample. Set imported 30%, additional 45% (base 25%). Move above remaining amount and confirm other slider clamps. Orbit, Use blended sculpt or Cancel. Undo/Redo before binding. Add another real sculpt only if same original GNM quads/UVs and source coordinates. P27 offline reprepare.
