@@ -75,3 +75,5 @@
 - P27.0: manual convex three-sculpt palette in existing artist preview. Next calibrated two-weight photo fit with independent held-out proof.
 
 - P28.0: photo matching with two authored contributions (three endpoints), bounded simplex search and full mask guard. Next portable artist palette preserving original source topology and authored endpoints.
+
+- P29.0: portable self-contained sculpt palettes, keeping actual source topology/UVs, endpoints and weights; separate from private photo reference pack. Next explicit Nomad artist mix export with additive selected-contribution layers.

@@ -271,3 +271,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P28.0 three-sculpt calibrated fitting
 - Own → Try indexed sculpt sample → Blend artist physique → Try additional sculpt sample → Match blend from photos → Try known 35% + 25% artist sample → Fit artist blend. Expect 35% and 25%, 40% base, full silhouette review near 100% on this controlled sample. Use fitted blend strength, Use blended sculpt, fit/bind, pose/export. Real reference images require the same upright stance and appropriate authored targets. Pair fitting unchanged.
+
+# P29.0 portable artist palette
+- Begin artist preview, add sample/real additional target, set weights, Save artist palette (.posemorphs), Cancel. Own → Open artist palette, inspect restored weights and source preview; Use blended sculpt, Undo. Wrong or damaged pack must not replace current character. P29 offline reprepare.

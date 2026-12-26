@@ -226,3 +226,6 @@
 
 ## 2026-12-26 — P28.0 calibrated two-weight artist fit
 - Bounded convex simplex coarse/fine search, actual projected full masks, P26 refusal guard. Independent GNM 35/25 controlled sample matched both weights, held-out and actual mesh exact; browser native layers and previous pair-fit passed.
+
+## 2026-12-26 — P29.0 portable artist palette
+- Explicit local gzip/JSON palette includes unbound original source project, two independently validated native NOM endpoints and contribution weights; strict original GNM topology/UV/source registration, bounded decode and atomic failure. Actual browser same shape byte-identical after reopening and Undo; sample pack around 4.16 MB.
