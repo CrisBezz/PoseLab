@@ -18,7 +18,42 @@ with sync_playwright() as p:
   page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Silhouette error')",timeout=90000)
   print(page.locator('.fit-status').inner_text(),flush=True)
   assert page.get_by_role('button',name='Apply fitted physique').is_enabled()
- open_fit();sample_fit();run_fit()
+ open_fit();sample_fit()
+ # Actual touch input into the full-size draft editor. Interior erasure is
+ # deliberately retained by manual validation, not filled back in.
+ page.get_by_label('Edit front silhouette larger').click()
+ ed=page.locator('.mask-editor-dialog');canvas=ed.get_by_label('Front silhouette paint canvas')
+ page.wait_for_function("document.querySelector('.mask-editor-holder canvas').getContext('2d').getImageData(0,0,1,1).data[3]===255")
+ def raster():return canvas.evaluate("(c)=>c.toDataURL()")
+ original_mask=raster();box=canvas.bounding_box();assert box and box['height']>260
+ ed.get_by_role('button',name='Erase',exact=True).click()
+ cdp=page.context.new_cdp_session(page)
+ def stroke(x,y,x2,y2):
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x2,'y':y2}]})
+  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+  page.wait_for_timeout(100)
+ stroke(box['x']+box['width']*.5,box['y']+box['height']*.36,box['x']+box['width']*.53,box['y']+box['height']*.36)
+ # Ring appearance is mode-independent after release; wait for rerender.
+ edited_mask=raster();assert edited_mask!=original_mask
+ ed.get_by_role('button',name='Undo stroke').click();page.wait_for_timeout(100);assert raster()==original_mask
+ ed.get_by_role('button',name='Redo stroke').click();page.wait_for_timeout(100);assert raster()==edited_mask
+ ed.get_by_role('button',name='Use corrected silhouette').click();assert not ed.count()
+ assert 'manually corrected' in page.locator('.physique-fit-card p').first.inner_text()
+ assert page.get_by_label('Front background tolerance').is_disabled()
+ assert page.get_by_label('Side background tolerance').is_enabled()
+ # Reopen, cancel edits and keep corrected mask; reset the automatic original.
+ page.get_by_label('Edit front silhouette larger').click();ed=page.locator('.mask-editor-dialog')
+ ed.get_by_role('button',name='Reset draft').click();ed.get_by_role('button',name='Cancel',exact=True).click()
+ assert 'manually corrected' in page.locator('.physique-fit-card p').first.inner_text()
+ run_fit();page.get_by_role('button',name='Apply fitted physique').click()
+ manual_fit=json.loads(save_text(page));assert manual_fit['identity']!=original['identity'] and manual_fit['rotations']==original['rotations']
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit();sample_fit();page.get_by_label('Edit front silhouette larger').click()
+ ed=page.locator('.mask-editor-dialog');ed.get_by_role('button',name='Use corrected silhouette').click()
+ page.locator('.physique-fit-card').first.get_by_role('button',name='Restore automatic mask').click()
+ assert page.get_by_label('Front background tolerance').is_enabled()
+ run_fit()
  if os.environ.get('POSEL_PHYSIQUE_SCREENSHOT'):page.screenshot(path='/tmp/p14-fit-dialog.png')
  page.get_by_role('button',name='Apply fitted physique').click();fitted=json.loads(save_text(page))
  assert fitted['identity']!=original['identity'] and fitted['rotations']==original['rotations'] and fitted['expression']==original['expression']

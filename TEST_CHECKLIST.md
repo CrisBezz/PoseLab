@@ -199,3 +199,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P14.4 shaded-turnaround device acceptance
 - Shape → Match physique from photos, Neutral. Load original grey-background front and side (no cutout). Both Auto, complete head/feet and limb gaps visible. Tap View overlay to inspect actual extracted edges, then View photo or View silhouette. Front/side tolerance and Light/Dark/Plain methods independently edit the appropriate view. For supplied image side facing left, Auto standing, 170cm; Fit and Apply (expected ~1.07% residual).
 - Repeat with already accepted tight transparent PNGs: alpha remains authoritative; controls disabled. Try sample and relaxed sample. Existing pose, Undo/Redo and PHYSIQUE native export unchanged. Reprepare P14.4 offline.
+
+
+# P14.5 enlarged silhouette editor
+- Load references, Edit front silhouette larger: Add missing regions, Erase backdrop, brush size and Zoom. Photo / pan hides mask and allows scrolling zoomed image; Show mask resumes painting. Undo/Redo stroke, Reset draft, Cancel should not mutate parent. Use corrected silhouette validates and enables fit only if complete connected mask. Side remains independent. Restore automatic mask recovers original. Fit, Apply, Undo/Redo and native PHYSIQUE; previous JPEG and tight PNG samples still work. Reprepare P14.5 offline.

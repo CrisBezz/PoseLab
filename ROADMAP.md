@@ -38,4 +38,6 @@
 
 - P14.3: repair tight transparent PNG input and narrow side alpha detection; exact supplied cutouts fit after repair. Cris PASS 26 Dec 16:15 AEST.
 
-- P14.4: opaque soft-shadow background estimation and sign-based masking, independent per-view controls and overlay; actual original grey-background pair now fits close to transparent-cutout result. Future optional touch-up brush and calibrated landmark/camera/artist morph improvements.
+- P14.4: opaque soft-shadow background estimation and sign-based masking, independent per-view controls and overlay; actual original grey-background pair now fits close to transparent-cutout result. Cris PASS 26 Dec 16:35 AEST.
+
+- P14.5: enlarged touch silhouette editor, non-destructive manual corrections per view, existing fit/native layer owner. Next: optional additional calibrated turnaround views and prove improvement against held-out camera/geometry; test artist-specific morph basis without shipping unproven deformation.

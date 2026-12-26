@@ -161,3 +161,7 @@
 
 ## 2026-12-26 — P14.4 opaque shaded backgrounds
 - Cris PASS P14.3 at 16:15. Auto local background estimation, signed light/dark figure threshold, bounded closing; explicit per-view methods/tolerance, overlay/photo/mask cycle; original alpha/plain behavior protected. Actual grey-background supplied images: front mask overlap vs matching alpha cutout .810→.937, side .902→.947 (best small translation). Actual GNM fit 3.07→1.07% height RMS; shape differs from alpha-fit by 3.62mm vertex RMS instead of plain-mask 20.38mm (not ground-truth 3D accuracy). Synthetic light/dark soft gradient references, opaque/alpha regression; no private source images published. iPad acceptance pending.
+
+
+## 2026-12-26 — P14.5 touch silhouette correction
+- P14.4 iPad PASS 16:35 AEST, hosted verification green. New enlarged reference mask editor with Add/Erase brush, visible radius, zoom/photo-pan, 20-stroke history, reset/cancel, exact manual connected-mask validation and explicit apply. Per-view override/restore; no change to pose solver, photo storage, native layer/export. Real touch-CDP stroke/undo/redo/cancel and fitting, actual original JPEG/transparent PNG gates, native/offline checks. Device acceptance pending.

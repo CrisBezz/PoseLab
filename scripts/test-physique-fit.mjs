@@ -1,4 +1,4 @@
-import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL} from '../Studio/physique-fit.js';import {extractMask,maskFeatures} from '../Studio/physique-mask.js';
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL} from '../Studio/physique-fit.js';import {extractMask,maskFeatures,validateEditedMask} from '../Studio/physique-mask.js';import {paintMaskStroke} from '../Studio/physique-mask-editor.js';
 globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
 const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),e=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,e));
 const W=640,H=640;
@@ -44,6 +44,20 @@ for(const p of e.presets.filter(p=>['feminine','stocky','athletic'].includes(p.k
  if(p.key==='stocky')sample={format:'PoseLab sample turnaround',pose,height:Math.round(bodyHeight(target)*1000)/10,front:png(front).toString('base64'),side:png(side).toString('base64')};
 }
 const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,W,H),/No clear/);
+
+ const manualTruth=extractMask(render(s.evaluate(newState(s).identity,newState(s).expression,newState(s).rotations,newState(s).translation).slice(),0),W,H),draft=manualTruth.mask.slice();
+ // Paint an actual connected rendered figure: remove an enclosed small area,
+ // preserve every edit (including holes), then restore using interpolated stroke.
+ const cx=(manualTruth.x0+manualTruth.x1)/2,cy=manualTruth.y0+manualTruth.height*.32;
+ assert(paintMaskStroke(draft,W,H,{x:cx,y:cy},{x:cx+5,y:cy},4,0));
+ const edited=validateEditedMask(draft,W,H);
+ assert.deepEqual(edited.mask,draft);assert.notDeepEqual(edited.mask,manualTruth.mask);assert.equal(edited.method,'manual');
+ const invalid=draft.slice();paintMaskStroke(invalid,W,H,{x:2,y:2},{x:2,y:2},2,1);
+ assert.throws(()=>validateEditedMask(invalid,W,H),/disconnected/);
+ assert.throws(()=>validateEditedMask(new Uint8Array(W*H),W,H),/complete character/);
+ assert(paintMaskStroke(draft,W,H,{x:cx,y:cy},{x:cx+5,y:cy},4,1));assert.deepEqual(draft,manualTruth.mask);
+ assert.deepEqual(maskFeatures(validateEditedMask(draft,W,H)),maskFeatures(manualTruth));
+
 
  // A tight transparent cutout must reconstruct exactly the same mask features
  // even with no empty margin. A narrow profile occupies several corner patches.
