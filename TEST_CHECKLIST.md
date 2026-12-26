@@ -238,3 +238,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Shape → Match physique from photos. Load front/side and optional views, edit a mask, set angle/height and fit options. Save references (.poserefs) to Files. Clear dialog or reload; Open references, inspect exact masks/images/settings. Fit and Apply without redoing calibration; existing pose stays when using shape-only.
 - Invalid/truncated .poserefs refuses without replacing existing references; character Save still does not include private photos. Reprepare P18.0 offline, save/open .poserefs in airplane mode and Fit.
 - In Body View/Rotate/IK and Own weight paint, verify two-/three-finger taps Undo/Redo and held or moved touches do not, including on a dense model.
+
+
+# P19.0 full outline review
+- Shape → Match physique from photos → Try four-view sample → Fit physique → Review full silhouette. Change Front/Side/View 3/View 4; inspect reference photo, before/after masks and overlap percentages. Green matches, blue undercoverage, amber excess. Compare actual transparent cutouts or Giant. Failed fits can still be reviewed, but Apply stays disabled. Back to fit then Apply / Cancel. Reprepare P19 offline.

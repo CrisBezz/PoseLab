@@ -194,3 +194,7 @@
 ## 2026-12-26 — P18.0 portable reference sets
 - Explicit local .poserefs file to reuse source photos, corrected masks and camera/fit settings without storing photos in a character project. Four-view compressed and JSON codec tests, malformed and oversized data guarded; browser exact JSON roundtrip, real fit and previous pose, strict disconnected offline save/reopen passed. No new solver or cloud service. Device acceptance pending.
 - Touch-history renderer-latency regression: genuine CDP 60ms chord with 600ms delayed pointerup processing failed before; native pointer timestamps fix the short chord while preserving all existing gesture guards, including held chords.
+
+
+## 2026-12-26 — P19.0 real full-outline review
+- Project actual initial/fitted GNM triangles into same calibrated views, deterministic binary scanline raster and intersection/union with out-of-crop model pixels counted; large photo/before/after comparison, green overlap/blue missing/amber excess. Controlled four-view overlap ~78–84% → 97–98%; actual moderate alpha improved; extreme Giant still refused but viewable. No change to fit acceptance or solver. Exact square, clipping and reflection tests; actual four-view browser fit/review and private photo proof.

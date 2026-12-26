@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-physique.mjs
       - run: node scripts/test-physique-fit.mjs
       - run: node scripts/test-reference-set.mjs
+      - run: node scripts/test-physique-compare.mjs
       - run: POSEL_PHYSIQUE_NATIVE=/tmp/physique-native.nom node scripts/test-physique-native.mjs
       - run: POSEL_ARTIST_NATIVE=/tmp/artist-roundtrip.nom node scripts/test-indexed-artist.mjs
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs

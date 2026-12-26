@@ -1,4 +1,4 @@
-import json,os,gzip
+import json,os,gzip,re
 from playwright.sync_api import sync_playwright
 from browser_save import save_text
 with sync_playwright() as p:
@@ -42,6 +42,20 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Fit physique',exact=True).click();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Silhouette error')",timeout=120000)
  print(page.locator('.fit-status').inner_text(),flush=True)
  assert page.get_by_role('button',name='Apply fitted physique').is_enabled()
+ page.get_by_role('button',name='Review full silhouette').click()
+ dlg=page.locator('.fit-comparison-dialog');assert dlg.is_visible()
+ ratios=[]
+ for i in range(4):
+  dlg.get_by_label('Comparison reference view').select_option(str(i))
+  texts=dlg.locator('.fit-comparison-grid p').all_text_contents()
+  assert len(texts)==2,texts
+  pair=[float(re.search(r'Overlap ([0-9.]+)%',t)[1]) for t in texts];ratios.append(pair)
+  counts=dlg.get_by_label('Fitted full silhouette comparison').evaluate("""c=>{const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=[0,0,0];for(let i=0;i<p.length;i+=4){if(p[i]===111&&p[i+1]===223)n[0]++;else if(p[i]===91&&p[i+1]===183)n[1]++;else if(p[i]===240&&p[i+1]===164)n[2]++}return n}""")
+  assert all(n>0 for n in counts),counts
+  assert pair[1]>pair[0],(i,pair)
+ print('Actual full silhouette overlap before/after:',ratios,flush=True)
+ dlg.get_by_role('button',name='Back to fit').click()
+ assert not dlg.is_visible()
  page.get_by_role('button',name='Apply fitted physique').click();fitted=json.loads(save_text(page));assert fitted['identity']!=start['identity'] and fitted['rotations']==start['rotations']
  page.locator('#undo').click();assert json.loads(save_text(page))==start
  assert not errors,errors

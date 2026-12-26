@@ -55,3 +55,5 @@
 - P17.1: fitted Head Studio replacement on indexed artist sculpt, exact shared UV topology, true artist seam, source-native three layers. Canonical and unrelated headless paths remain. Next portable multi-view reference set reuse, continued photo-fitting research; extreme automatic reconstruction remains unproven.
 
 - P18.0: portable local reference packs (photos, masks, calibration and fit settings); no automatic photo persistence. Continue evidence-driven physique matching; artist-specific topology-preserving basis is a separate research problem. Do not force extreme silhouettes outside supported basis.
+
+- P19.0: exact full triangle silhouette comparison (before/after, all views, rejected fit included) gives honest evidence beyond sampled rows. Next streamline loading artist turnaround sheets and explore bounded shape basis improvements only with held-out geometry tests.
