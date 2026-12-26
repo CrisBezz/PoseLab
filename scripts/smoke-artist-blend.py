@@ -24,7 +24,7 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Cancel blend').click();assert json.loads(save_text(page))==before
  page.locator('#ownArtistBlend').click()
  page.locator('#ownArtistTargetFile').set_input_files({'name':'Neutral-GNM-Base.nom','mimeType':'application/octet-stream','buffer':raw})
- page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Alternate sculpt loaded')")
+ page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Sculpt loaded in its original source coordinates')")
  page.get_by_role('slider',name='Artist physique strength').fill('25')
  page.get_by_role('button',name='Use blended sculpt').click()
  after=json.loads(save_text(page));actual=positions(after)
