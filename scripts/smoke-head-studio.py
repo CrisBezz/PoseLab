@@ -130,6 +130,29 @@ with sync_playwright() as p:
  assert page.locator('#photoList button').count()==2
  fit();print('Two head sheet crops:',page.locator('#quality').text_content(),flush=True)
  assert len(json.loads(download('saveHead'))['expressions'])==2
+ # Review every actual fit view, retaining reference crops and existing native fit.
+ fitted_before=download('saveNOM')
+ page.get_by_role('button',name='Review fitted landmarks').click()
+ review=page.locator('.head-review-dialog');review.wait_for()
+ for i in (0,1):
+  review.get_by_label('Head review photo').select_option(str(i))
+  assert 'RMS' in review.locator('p').last.inner_text() and 'confident' in review.locator('p').last.inner_text()
+  assert review.get_by_label('Fitted face landmarks and residuals').evaluate("c=>{const d=c.getContext('2d').getImageData(0,0,448,448).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]===255&&d[i+1]===190&&d[i+2]===99)n++;return n}")>0
+ review.get_by_role('button',name='Back to head').click()
+ assert download('saveNOM')==fitted_before
+ pack=download('saveHeadRefs');payload=json.loads(pack);assert payload['format']=='PoseLab head references' and len(payload['views'])==2 and all(v['w']>0 and v['png'] for v in payload['views'])
+ page.get_by_label('Open head reference set').set_input_files({'name':'bad.poseheadrefs','mimeType':'application/json','buffer':b'{"format":"wrong"}'})
+ page.wait_for_function("document.querySelector('#status').textContent.includes('previous references and fitted head retained')")
+ assert download('saveNOM')==fitted_before
+ page.get_by_role('button',name='Clear photos').click()
+ page.get_by_label('Open head reference set').set_input_files({'name':'head.poseheadrefs','mimeType':'application/octet-stream','buffer':pack})
+ wait_ready(2)
+ restored=json.loads(download('saveHeadRefs'));assert restored==payload
+ assert not page.locator('#result').is_visible()
+ fit();assert len(json.loads(download('saveHead'))['expressions'])==2
+ assert download('saveNOM')==fitted_before
+ print('P22 private PNG reference pack exact reopen, invalid atomic, per-view landmark review, identical refitted native NOM PASS',flush=True)
+
  page.get_by_role('button',name='Remove this photo').click();wait_ready(1)
  assert not page.locator('#result').is_visible() and page.locator('#photoList button').count()==1
  fit()

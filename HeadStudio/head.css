@@ -21,3 +21,10 @@
 .sheet-info{font-size:13px;color:var(--muted);margin:8px 0}
 .head-crop-stage,.sheet-stage{display:flex;justify-content:center;align-items:center;background:#121a22;overflow:hidden;border-radius:8px}
 .head-crop-stage canvas,.sheet-stage canvas{display:block;max-width:100%;max-height:65dvh;width:auto;height:auto;touch-action:none;user-select:none;cursor:crosshair}
+
+.head-review-dialog{width:96%;max-width:1130px;max-height:94dvh;overflow:auto;padding:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px}
+.head-review-dialog::backdrop{background:#000a}.head-review-dialog select{flex:1;min-height:44px;color:var(--text);background:#282f39;border:1px solid var(--line);border-radius:8px;padding:8px}
+.head-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.head-review-grid section{min-width:0;background:#242c36;padding:8px;border-radius:8px}
+.head-review-grid h3{margin:0 0 8px;font-size:14px}.head-review-grid canvas{display:block;width:100%;height:52dvh;object-fit:contain;background:#121a22}
+@media(max-width:650px){.head-review-grid{grid-template-columns:1fr}.head-review-grid canvas{height:33dvh}}

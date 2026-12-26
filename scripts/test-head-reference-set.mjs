@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {encodeHeadReferenceText,parseHeadReferenceText} from '../HeadStudio/head-reference-set.js';
+import {landmarkResiduals} from '../HeadStudio/head-review-ui.js';
+const png=new Uint8Array(33);png.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);const d=new DataView(png.buffer);d.setUint32(16,21);d.setUint32(20,31);
+const view={name:'Front',x:.5,y:.23,size:.65,sample:false,bytes:png},text=encodeHeadReferenceText([view,{...view,name:'Side'}],1),pack=parseHeadReferenceText(text);
+assert.equal(pack.selected,1);assert.equal(pack.views[0].x,.5);assert.deepEqual(pack.views[0].bytes,png);assert.equal(pack.views[1].w,21);assert.equal(pack.views[1].h,31);
+assert.throws(()=>parseHeadReferenceText(text.replace('"w":21','"w":22')),/dimensions/);
+assert.throws(()=>encodeHeadReferenceText([{...view,x:2}],0),/crop/);
+assert.throws(()=>encodeHeadReferenceText([view,{...view,sample:true}],0),/separate/);
+assert.throws(()=>parseHeadReferenceText('{"format":"invalid"}'),/poseheadrefs/);
+const model={n:3,active:[0,1,2]},v={detected:{points:[1,2,3,4,5,6],variance:[1,200,2]}},res=landmarkResiduals(model,v,[4,6,3,4,5,6]);
+assert.equal(res.length,2);assert.equal(res[0].error,5);assert.equal(res[1].error,0);
+console.log('Head reference bounded schema, crop/settings, source PNG and confident residual mapping PASS');

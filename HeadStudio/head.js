@@ -3,6 +3,8 @@ import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
 import {decodePhoto,MEDIAPIPE_ROOT} from '../Studio/photo-detector.js?v=P21.0';
 import {openTurnaroundSheet} from '../Studio/turnaround-sheet-ui.js?v=P21.0';
 import {openHeadCrop} from './head-crop-ui.js?v=P21.0';
+import {saveHeadReferenceSet,readHeadReferenceSet} from './head-reference-set.js?v=P22.0';
+import {openHeadReview} from './head-review-ui.js?v=P22.0';
 import {checkedBytes} from '../Studio/performance-detector.js?v=P3.0';
 import {ownOBJ,ownNOM} from '../Studio/own-export.js?v=P12.1';
 import {download,downloadNomad} from '../Studio/export.js?v=P6.0';
@@ -23,7 +25,9 @@ function assetProgress(label){
 }
 const WASM_ROOT='https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/';
 let m=null,engine=null,TensorClass=null,faceDetector=null,views=[],selected=-1,fitted=null,worker=null,busy=false,serial=0,loadedExpressionIndex=0,scene,camera,renderer,orbit,display,mesh,latest;
-function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;}
+function reviewAvailable(){return !!fitted?.points?.length&&fitted.points.length===views.length&&views.every(v=>v.detected)}
+function reviewControls(){$('reviewHead').hidden=!reviewAvailable();$('reviewHead').disabled=busy;$('saveHeadRefs').disabled=busy||!views.length}
+function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','openHeadRefs','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;reviewControls();}
 function createScene(){
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x303943);$('canvas').append(renderer.domElement);
  scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.005,10);orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.16;orbit.maxDistance=3;scene.add(new T.HemisphereLight(0xeaf1ff,0x776d66,1.5));
@@ -49,7 +53,7 @@ function updateHead(){
  display.geometry.attributes.position.array.set(latest);display.geometry.attributes.position.needsUpdate=true;display.geometry.computeVertexNormals();display.geometry.computeBoundingSphere();markDirty();
  $('strengthOut').textContent=Math.round(strength*100)+'%';$('expressionOut').textContent=Math.round(expressionStrength*100)+'%';
  $('expressionStrength').disabled=busy||!$('expression').checked;
- $('viewportHint').textContent=fitted?'Genuine GNM Head · '+(ex?'expression preview':'neutral fitted identity'):'Neutral GNM Head · choose a photo';
+ reviewControls();$('viewportHint').textContent=fitted?'Genuine GNM Head · '+(ex?'expression preview':'neutral fitted identity'):'Neutral GNM Head · choose a photo';
 }
 async function prepare(){
  if(m||busy)return;busyUI(true);$('headLoading').hidden=false;
@@ -87,7 +91,7 @@ function crop(v){const c=document.createElement('canvas');c.width=c.height=448;c
 function refreshPhotos(){
  const list=$('photoList');list.replaceChildren();views.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Photo '+(i+1));b.setAttribute('aria-pressed',String(i===selected));const thumb=crop(v);b.append(thumb,document.createTextNode('Photo '+(i+1)));b.onclick=()=>{selected=i;if(fitted){loadedExpressionIndex=i;expressionOptions()}refreshPhotos();updateHead()};list.append(b)});
  $('cropControls').hidden=selected<0;const v=views[selected];if(v){$('cropTitle').textContent='Photo '+(selected+1)+' / '+views.length+' · '+v.name;$('cropSize').value=v.size;$('cropX').value=v.x;$('cropY').value=v.y;drawCrop()}
- $('fit').disabled=busy||!views.length;
+ $('fit').disabled=busy||!views.length;reviewControls();
 }
 function invalidateFit(){fitted=null;$('result').hidden=true;updateHead()}
 function drawCrop(){
@@ -109,7 +113,7 @@ async function addPhotos(files,{sample=false,decoded=false}={}){
     // decoder has finished copying its File bytes. Some iPad file providers
     // invalidate the temporary selection if input.value is cleared early.
     msg('Reading '+(f.name||'photo')+'…');
-    const canvas=decoded?f.canvas:await decodePhoto(f),v={image:canvas,name:f.name||'Photo',x:.5,y:.5,size:Math.min(1,Math.min(canvas.width,canvas.height)/Math.max(canvas.width,canvas.height)),detected:null,sample};
+    const canvas=decoded?f.canvas:await decodePhoto(f),v={image:canvas,name:(f.name||'Photo').slice(0,180),x:.5,y:.5,size:Math.min(1,Math.min(canvas.width,canvas.height)/Math.max(canvas.width,canvas.height)),detected:null,sample};
     msg('Preparing '+v.name+'…');await autoCrop(canvas,v);if(replacingSample&&!added)views=[];views.push(v);added++;
    }catch(e){failures.push((f.name||'Photo')+': '+e.message)}
   }
@@ -163,6 +167,9 @@ for(const id of ['headSheetPhotos','headSheetFiles'])$(id).onchange=async e=>{
 };
 $('largeCrop').onclick=()=>{const v=views[selected];if(!v||busy)return;busyUI(true);openHeadCrop({view:v,onClose:()=>busyUI(false),onApply:draft=>{if(v.x!==draft.x||v.y!==draft.y||v.size!==draft.size){Object.assign(v,draft);v.detected=null;if(fitted)invalidateFit();refreshPhotos();msg('Head crop updated. Fit shared head when ready.')}}})};
 $('removePhoto').onclick=()=>{if(busy||selected<0)return;views.splice(selected,1);selected=Math.min(selected,views.length-1);invalidateFit();refreshPhotos();msg(views.length?views.length+' photo(s) ready. Fit shared head when ready.':'No photos selected.')};
+$('saveHeadRefs').onclick=async()=>{if(busy||!views.length)return;busyUI(true);try{msg('Packing local reference photos and crops…');const text=await saveHeadReferenceSet(views,selected);download(text,'PoseLab-Head-References.poseheadrefs','application/json');msg('Head references saved · photos and crop settings only.')}catch(e){msg(e.message)}finally{busyUI(false)}};
+$('openHeadRefs').onchange=async e=>{const input=e.currentTarget,file=input.files?.[0];if(!file||busy||!m){input.value='';return}busyUI(true);try{msg('Reading saved head references locally…');const pack=await readHeadReferenceSet(file,decodePhoto);views=pack.views;selected=pack.selected;invalidateFit();refreshPhotos();msg(views.length+' photo(s) ready. Head references restored with their original crops. Fit again.')}catch(e){msg('Could not open head references: '+e.message+' · previous references and fitted head retained.')}finally{busyUI(false);input.value=''}};
+$('reviewHead').onclick=()=>{if(busy||!reviewAvailable())return;busyUI(true);openHeadReview({model:m,views,fitted,selected,crop,onClose:()=>busyUI(false)})};
 $('sample').onclick=async()=>{if(busy)return;if(views.length){msg('Clear photos before trying the separate Google sample.');return}busyUI(true);try{const r=await fetch('https://raw.githubusercontent.com/google/GNM/69a73d4e70c0daacdb2af9e71cc8e52260868781/gnm/prediction/fitter/sample_data/same_person_images/set_01/image_01.jpg');if(!r.ok)throw Error('Sample photo unavailable.');const file=new File([await r.blob()],'Google synthetic sample.jpg',{type:'image/jpeg'});busyUI(false);await addPhotos([file],{sample:true})}catch(e){busyUI(false);msg(e.message)}};
 $('clear').onclick=()=>{views=[];selected=-1;fitted=null;$('result').hidden=true;refreshPhotos();updateHead();msg('Photos cleared.')};
 for(const [id,key] of [['cropSize','size'],['cropX','x'],['cropY','y']])$(id).oninput=e=>{const v=views[selected];if(!v)return;v[key]=+e.target.value;v.detected=null;if(fitted)invalidateFit();drawCrop()};

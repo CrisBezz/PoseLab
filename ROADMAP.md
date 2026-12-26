@@ -61,3 +61,5 @@
 - P20.0: artist turnaround sheets can be split locally into the same calibrated reference slots. Measured actual touch/fit workflow; no promise of arbitrary stylised automatic reconstruction.
 
 - P21.0: Head Studio artist multi-view sheet splitter, enlarged direct crop alignment and individual remove. Next: explicit reusable head reference set and per-view fitted landmark diagnostics, then strengthen indexed sculpt round trip.
+
+- P22.0: Head Studio private reusable reference sets and per-view actual fitted landmark residual review. Next investigate explicit exact canonical reindex reconstruction for reordered indexed artist files, only if a complete topology/UV correspondence is provable.

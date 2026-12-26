@@ -205,3 +205,6 @@
 
 ## 2026-12-26 — P21.0 Head Studio reference preparation
 - P20 iPad PASS at 18:19 AEST. Shared artist sheet crop owner extended to configurable 1–5 head slots; no duplicate fitter. Enlarged direct crop alignment with apply/cancel and individual photo removal, unchanged GLR/GNM/UV/native layer pipeline.
+
+## 2026-12-26 — P22.0 reusable head reference set and landmark review
+- Explicit bounded PNG reference pack separate from model parameters; validated local restore and exact refit, bad file atomic. Large per-view detected vs fitted landmark overlay, confidence-filtered residual vectors and reprojection RMS. Genuine Google two-view test after sheet crop: exact reference JSON reopen and identical NOM refit. Head-only; Body unchanged.

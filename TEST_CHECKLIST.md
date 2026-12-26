@@ -250,3 +250,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P21.0 Head Studio artist references
 - Head Studio → Load Head Studio → Head turnaround sheet · Photos or Files. Crop each full head including forehead and chin; Assign crop then Use selected references. Up to five of same character. Open Align crop larger, drag the square and change size; Cancel preserves current fit, Use crop requires re-fit. Remove just selected photo if unsuitable; fit again. Export verified editable expression NOM and send head to Body. Body P20 sheet splitter remains unchanged; reprepare offline P21.
+
+# P22.0 Head Studio reference packs and fit review
+- Head Studio fit from two or more head views. Review fitted landmarks: select each view, inspect detected green vs amber projection and before/after RMS. Back keeps fit. Save head references (.poseheadrefs), Clear, Open saved head references, inspect identical crops, Fit again. Invalid reference pack should leave fitted head untouched. Save fitted head parameters remains separate; no source photos embedded there. Existing NOM expression and Body handoff still work.

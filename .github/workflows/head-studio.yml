@@ -17,6 +17,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: python scripts/hydrate-head-test-assets.py
       - run: node scripts/test-head-crop.mjs
+      - run: node scripts/test-head-reference-set.mjs
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HEAD_LAYER_FIXTURE=/tmp/head-layer.nom node scripts/test-head-fit.mjs
       - run: POSEL_ASSEMBLY_FIXTURE=/tmp/p13-assembly.nom node scripts/test-head-assembly.mjs
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_INDEXED_HEAD_NATIVE=/tmp/indexed-head.nom node scripts/test-indexed-head-assembly.mjs
