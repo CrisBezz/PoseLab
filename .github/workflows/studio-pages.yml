@@ -37,6 +37,7 @@ jobs:
       - run: POSEL_ARTIST_NATIVE=/tmp/artist-roundtrip.nom node scripts/test-indexed-artist.mjs
       - run: POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom node scripts/test-indexed-order.mjs
       - run: node scripts/test-artist-blend.mjs
+      - run: node scripts/test-artist-fit.mjs
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs
       - run: POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node scripts/test-uv-head.mjs
       - run: node scripts/prepare-starter-poses.mjs --check
@@ -73,6 +74,7 @@ jobs:
           python scripts/smoke-own.py
           POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom python scripts/smoke-indexed-artist.py
           python scripts/smoke-artist-blend.py
+          python scripts/smoke-artist-fit.py
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py
           python scripts/smoke-own-weights.py

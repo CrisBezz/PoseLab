@@ -259,3 +259,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P24.0 artist physique blend
 - Own → Try indexed sculpt sample (or verified indexed sculpt) → Blend artist physique. Slider 0% original neutral/100% sculpt; orbit and inspect midpoints; Cancel keeps original exactly. Choose alternate 0% sculpt only from same exact GNM neutral topology/source coordinate system. Use blended sculpt commits, Undo/Redo before binding. Fit indexed skeleton, bind and pose, export editable PHYSIQUE and BODY POSE. Prepare P24 offline.
+
+# P25.0 photo-driven authored morph
+- Own → Try indexed sculpt sample → Blend artist physique → Match blend from photos → Try known 62% artist sample → Fit artist blend. Expect about 62–63%, Review full silhouette, Use fitted blend strength. Slider previews fitted result; Cancel blend keeps source exactly or Use blended sculpt commits. Fit indexed skeleton → bind → pose → export editable layers. Your own pair and references must share upright stance/source coordinates; exact photo reconstruction outside the pair is refused. Reprepare P25 offline.

@@ -2,10 +2,16 @@ import {verifiedModel,verifiedPhysique,extendModel} from './model.js';
 import {fitCalibrated,standingReferencePose,STANCE_INITIAL} from './physique-fit.js?v=P18.0';
 import {newState,applyPreset} from './pose.js';
 import {buildComparison} from './physique-compare.js?v=P19.0';
+import {fitArtistMorph,artistMorphSample} from './artist-fit.js?v=P25.0';
 import './vendor/gnm-body.js';
 self.onmessage=async e=>{
  try{
-  const {target,pose,identity,extraAngles=[],refineCamera=false,regions=[],frames=[]}=e.data;self.postMessage({stage:'Loading local GNM physique solver…'});
+  const {artist,artistSample,target,pose,identity,extraAngles=[],refineCamera=false,regions=[],frames=[]}=e.data;
+  if(artist){
+   if(artistSample){const samples=artistMorphSample(artist);self.postMessage({samples},samples.map(v=>v.data.buffer));return}
+   const result=fitArtistMorph(artist,target,extraAngles,frames,t=>self.postMessage({stage:'Searching authored artist blend · '+Math.round(t*100)+' / 100%',progress:t}));
+   const transfers=[];for(const c of result.comparison||[])transfers.push(c.before.buffer,c.after.buffer);self.postMessage({result},transfers);return;
+  }self.postMessage({stage:'Loading local GNM physique solver…'});
   const [raw,extra]=await Promise.all([verifiedModel(),verifiedPhysique()]);
   const s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra));
   const result=fitCalibrated(s,target,pose,identity,pose==='standing'?8:6,(i,n)=>self.postMessage({stage:((extraAngles.length||refineCamera||regions.length)?(i<n/2?'Front/side starting fit · ':(refineCamera?'Refining camera angles + physique · ':regions.length?'Refining anatomical limb + torso spans · ':'Refining all reference views · ')):pose==='standing'?'Calibrating standing stance + physique · ':'Fitting genuine body morphs · ')+(i+1)+' / '+n,progress:i/n}),extraAngles,refineCamera,regions);

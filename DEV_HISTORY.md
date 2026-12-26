@@ -214,3 +214,6 @@
 
 ## 2026-12-26 — P24.0 explicit live indexed artist physique blending
 - Neutral-source to artist / alternate compatible sculpt interpolation, exact coordinate endpoints, live preview with source unchanged until Apply, original disk files retained, one Undo/Redo before bind, same strict index gate and independent NOM layers. Actual native neutral control and 25% numeric browser proof; refit/bind and native export passed.
+
+## 2026-12-26 — P25.0 reference matching within authored artist morph range
+- Exact 101-value blend search using shared calibrated silhouettes, same upright authored endpoint pair, reusable private references, full triangle outline review and separate preview/commit. Node controlled 62% recovered exactly with independent held-out error improvement; browser 63% with 99.5% front overlap; real Giant outside modest sample pair correctly refused. Actual offline worker, exact cancel, native rig/layers passed. No free-form geometry deformation or guarantee of arbitrary photo reconstruction.
