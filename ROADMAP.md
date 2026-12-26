@@ -45,3 +45,5 @@
 - P15.0: add optional extra calibrated orthographic views with measured warm-started multi-view fit, per-view quality and four-view sample. Next investigate automatic small view-angle refinement and artist-specific compatible morph targets with evidence.
 
 - P15.1: optional bounded camera yaw refinement and automatic profile direction with explicit uncertainty/override. Measured independent off-angle improvement; no perspective or exact yaw claim. Next streamline taking fitted shape into posing and investigate artist morph expansion separately.
+
+- P15.2: explicit shape-only, shape+estimated reference stance, or hand off front image to Photo pose. Independent native layers and history; no arbitrary pose claim. Experimental artist thickness expansion rejected for geometry quality; pursue anatomy-aware constraints and compatible artist targets.

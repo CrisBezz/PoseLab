@@ -213,3 +213,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P15.1 automatic direction and calibrated yaw
 - Original supplied left-facing PNG/JPEG pair: Auto direction estimates left; manual override still available. Front image placed in side slot should report uncertain and request choice.
 - Try angled camera sample, Refine camera angles on; verify four nominal directions and estimated yaw output, residual ~0.23%. Turn refinement off and fit again (shape residual roughly 1.14% when starting Neutral); actual side direction may be ambiguous. Use exact normal four-view sample with refinement off. Fit applies only physique; original pose and native layers retained. Offline P15.1 reprepare.
+
+
+# P15.2 end-to-end physique and pose
+- Start in Wave; Fit relaxed standing sample. Apply shape + reference stance, observe physique and approximate standing limbs; one Undo restores original shape and pose, Redo restores both. Export NOM with PHYSIQUE and BODY POSE; same original UVs/layer endpoints.
+- Repeat, Apply shape → Photo pose. Front source appears in Photo panel automatically, body remains in previous pose until Match pose. Inspect/edit detected landmarks, Match and check shape is unchanged. Separate Undo for pose and shape. Poor detector gives clear message, no false pose. Reprepare offline P15.2.

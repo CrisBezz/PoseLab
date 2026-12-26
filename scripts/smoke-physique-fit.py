@@ -192,6 +192,33 @@ with sync_playwright() as p:
   assert '1.07%' in page.locator('.fit-status').inner_text()
   page.get_by_role('button',name='Apply fitted physique').click()
   private_shaded=json.loads(save_text(page));assert private_shaded['rotations']==original['rotations'] and private_shaded['identity']!=original['identity']
+ # Explicit shape + stance and front reference handoff. Keep a single
+ # shape/stance transaction, and a separate deliberate Photo match.
+ page.locator('#undo').click();open_fit()
+ page.get_by_role('button',name='Try relaxed standing sample').click()
+ page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ run_fit();page.get_by_role('button',name='Apply shape + reference stance').click()
+ both=json.loads(save_text(page));assert both['identity']!=original['identity'] and both['rotations']!=original['rotations'] and both['expression']==original['expression']
+ page.locator('#export').click();page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
+ with page.expect_download() as out:page.locator('#nom').click()
+ raw=out.value.path().read_bytes();size,ja,jl,ba,bl=struct.unpack_from('<5Q',raw,16);m=json.loads(raw[ja:ja+jl])['meshes'][0]
+ assert size==len(raw) and (m['count_vertex'],m['count_face'],m['count_uv'])==(37105,37000,38655)
+ assert [l['name'] for l in m['layers']]==['PHYSIQUE','BODY POSE']
+ page.locator('#closeExport').click()
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ page.locator('#redo').click();assert json.loads(save_text(page))==both
+ page.locator('#undo').click();open_fit()
+ page.get_by_role('button',name='Try relaxed standing sample').click();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ run_fit();page.get_by_role('button',name='Apply shape → Photo pose').click()
+ page.wait_for_selector('.photo-preview:not([hidden])',timeout=30000)
+ page.wait_for_function("document.querySelector('#photoStatus').textContent.startsWith('Person detected')||document.querySelector('#photoStatus').textContent.startsWith('Detection unavailable')",timeout=120000)
+ photo_fit=json.loads(save_text(page));assert photo_fit['identity']==both['identity'] and photo_fit['rotations']==original['rotations']
+ assert page.get_by_role('button',name='Photo',exact=True).get_attribute('aria-pressed')=='true'
+ print('Direct reference handoff:',page.locator('#photoStatus').inner_text(),flush=True)
+ if page.locator('#matchPhoto').is_enabled():
+  page.locator('#matchPhoto').click();matched=json.loads(save_text(page));assert matched['identity']==photo_fit['identity'] and matched['rotations']!=photo_fit['rotations']
+  page.locator('#undo').click();assert json.loads(save_text(page))==photo_fit
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
  assert not errors,errors
  print('Real browser P14: sample and actual native Photos/Files, worker fit, precise state/pose preservation, one Undo/Redo and Cancel passed.')
  b.close()

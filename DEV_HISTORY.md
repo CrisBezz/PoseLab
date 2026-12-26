@@ -173,3 +173,7 @@
 
 ## 2026-12-26 — P15.1 camera calibration and direction
 - Optional bounded ±15° yaw refinement after established front/side starting fit; default off. Direction auto from profile foot extension, uncertainty refuses and manual override. Actual supplied PNG/JPEG left automatic, identical shape results. Independent off-angle four-view target fixed vs refined: silhouette RMS 1.14→.23%, held-out 120° .451→.220%, true neutral vertex RMS 8.82→5.45mm. Actual side 82° estimated 97° (symmetry ambiguity), never exact camera reconstruction. Added angled-camera sample, unchanged pose/UV/native layer, actual browser and sealed offline tests. Device acceptance pending.
+
+
+## 2026-12-26 — P15.2 shape/pose workflow
+- Explicit Apply shape + reference stance (one transaction, restore unobserved head/hand/finger details, reset old pins, ground) or Apply shape → Photo pose (same local front pixels, existing detector, no implicit pose mutation; Match separate history). Existing shape-only behavior retained. Actual direct handoff detected landmarks and Match changed pose while maintaining fitted identity. Native PHYSIQUE/BODY POSE preserved, full local browser/real Photo/strict offline gates. Device acceptance pending. Extreme giant thickness prototype not shipped: residual improvement 4.13→2.75% accompanied unacceptable visual/triangle distortions.

@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P15.1/' in page.url,page.url
+  assert '/offline/P15.2/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -115,6 +115,19 @@ with tempfile.TemporaryDirectory() as d:
   assert Path(out.value.path()).read_bytes()[:12]==b'Nomad Sculpt'
   click(page,'closeExport');click(page,'undo');assert save_text(page)==prior
   print('Offline genuine four-view physique fit and native PHYSIQUE layer PASS',flush=True)
+  # Transfer the exact local front image to the existing offline Photo owner.
+  page.get_by_role('button',name='Match physique from photos · beta').click()
+  page.get_by_role('button',name='Try relaxed standing sample').click()
+  page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+  page.get_by_role('button',name='Fit physique',exact=True).click()
+  page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Silhouette error')",timeout=120000)
+  page.get_by_role('button',name='Apply shape → Photo pose').click()
+  page.wait_for_selector('.photo-preview:not([hidden])',timeout=30000)
+  page.wait_for_function("document.querySelector('#photoStatus').textContent.startsWith('Person detected')||document.querySelector('#photoStatus').textContent.startsWith('Detection unavailable')",timeout=120000)
+  assert json.loads(save_text(page))['identity']!=json.loads(prior)['identity']
+  click(page,'undo');assert save_text(page)==prior
+  print('Offline local reference transfer PASS',flush=True)
+
   # Actual offline sample and Worker binding, native export, own recovery.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownExample')
   status(page,'ownCounts','13,380');click(page,'ownWrists');click(page,'ownBind');page.wait_for_selector('#ownBound',state='visible',timeout=60000)
@@ -148,7 +161,7 @@ with tempfile.TemporaryDirectory() as d:
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
-  page.close();page=open_page(root+'offline/P15.1/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P15.2/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
   # Change only skin weights, not driver pose/mesh, and prove the local
   # revision signature captures the new in-place binding arrays.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
@@ -159,7 +172,7 @@ with tempfile.TemporaryDirectory() as d:
   painted=save_text(page);before=json.loads(source);after=json.loads(painted)
   assert before['mesh']==after['mesh'] and before['driver']==after['driver'] and before['binding']['weights']!=after['binding']['weights']
   click(page,'workspace');wait_draft(page,painted)
-  page.close();page=open_page(root+'offline/P15.1/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
+  page.close();page=open_page(root+'offline/P15.2/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
   print('Offline edited weights recovery PASS',flush=True)
   # Native Photo picker on the actual bound, painted Own rig: generic MIME
   # bytes must decode and match with the origin genuinely disconnected.

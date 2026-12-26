@@ -65,8 +65,8 @@ export function createPhotoUI({fit,say}){
   }catch(e){if(my===revision)setStatus('Detection unavailable: '+e.message+'. Choose another photo or Detect again.')}
   finally{if(my===revision){busy=false;enabled();if(!data){options.hidden=false;$('matchPhoto').disabled=true;}}}
  }
- fileInput.onchange=async()=>{
-  const f=fileInput.files[0];if(!f)return;
+ async function loadReference(f){
+  if(!f)return;
   const my=++revision;endDrag();busy=true;enabled();setStatus('Reading reference…');
   try{
    const decoded=await decodePhoto(f);if(my!==revision)return;
@@ -76,7 +76,8 @@ export function createPhotoUI({fit,say}){
    try{image.toBlob(blob=>{if(revision!==my||!blob)return;ghostURL=URL.createObjectURL(blob);updateGhost()},'image/jpeg',.9)}catch{}
    await runDetection(my);
   }catch(e){if(my===revision){fileInput.value='';busy=false;enabled();setStatus(e.message+(image?' Previous reference kept.':''));if(image&&!data){options.hidden=false;$('matchPhoto').disabled=true;}}}
- };
+ }
+ fileInput.onchange=()=>loadReference(fileInput.files[0]);
  $('detectAgain').onclick=()=>{if(image)runDetection(++revision)};$('clearPhoto').onclick=reset;
  $('confidence').oninput=()=>{$('confidenceValue').textContent=$('confidence').value+'%';draw()};
  $('ghostPhoto').onchange=updateGhost;$('ghostOpacity').oninput=updateGhost;
@@ -98,5 +99,5 @@ export function createPhotoUI({fit,say}){
  canvas.onpointermove=e=>{if(active===null||pointer!==e.pointerId||!canvas.hasPointerCapture(e.pointerId))return;const [x,y]=coords(e);editLandmark(data,active,x,y);draw()};
  canvas.onpointerup=canvas.onpointercancel=e=>{if(pointer!==e.pointerId)return;endDrag();draw()};
  canvas.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;active=null;draw()}};
- return {element:el,clear:reset};
+ return {element:el,clear:reset,loadReference};
 }
