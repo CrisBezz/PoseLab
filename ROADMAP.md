@@ -79,3 +79,5 @@
 - P29.0: portable self-contained sculpt palettes, keeping actual source topology/UVs, endpoints and weights; separate from private photo reference pack. Next explicit Nomad artist mix export with additive selected-contribution layers.
 
 - P30.0: direct native palette mix export with independent chosen-contribution artist layers. Optional orthographic camera refinement for artist fitting next, only with controlled off-angle/held-out proof.
+
+- P31.0: optional artist camera yaw refinement with independent held-out proof, explicit orthographic limits. Next retain selected artist contribution layers after committing/binding, with compatible native posed export.

@@ -232,3 +232,6 @@
 
 ## 2026-12-26 — P30.0 independent selected artist mix native layers
 - In-preview native NOM export, exact chosen additive contributions as individually editable ARTIST A/B sliders. Both 100% reproduce mix, both 0 restore base; no unbounded target extrapolation, no geometry/order/UV change. Browser byte-identical evaluated positions and independent reader endpoint proof, offline verified.
+
+## 2026-12-26 — P31.0 artist camera yaw refinement
+- Explicit optional bounded orthographic ±15° per-view registration, alternating weight search and camera estimate, guards against row/per-view or full-mask regressions. Actual off-angle two-weight browser fixed fit refused at 65.3% side coverage; refined recovered exact 35/25 and both 100% rounded overlaps. Independent known held-out mesh exact; fixed geometry error improved.
