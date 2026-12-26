@@ -51,3 +51,5 @@
 - P16.0: anatomical silhouette interval fit optional when front mask has clear limb gaps; controlled 3D/held-out improvement, no claim of extreme stylised reconstruction. Investigate exact GNM artist-sculpt round trip and retained indexed skin weights for intentionally customised body shapes.
 
 - P17.0: exact original-GNM-topology artist sculpt roundtrip, neutral NOM base, local correspondence skeleton fit and exact original weights, compatible artist PHYSIQUE + BODY POSE layers. Strong controlled proof; allows user-authored extreme shapes while photo fit research remains separate. No arbitrary topology transfer or exact photo reconstruction claim.
+
+- P17.1: fitted Head Studio replacement on indexed artist sculpt, exact shared UV topology, true artist seam, source-native three layers. Canonical and unrelated headless paths remain. Next portable multi-view reference set reuse, continued photo-fitting research; extreme automatic reconstruction remains unproven.

@@ -4,6 +4,8 @@ import {canonicalMesh} from './posed-glb.js?v=P10.2';
 import {alignmentMatrix,transformVertices,bindTransforms,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {configureFit,validFit} from './own-fit.js?v=P8.0';
 import {ownNOM} from './own-export.js?v=P13.1';
+import {headRest,posedIndexedAttachment,unifiedVertices,mappedIndexedHeadBinding} from './head-assembly.js?v=P17.1';
+import {skinOwn} from './own-rig.js?v=P6.1';
 export function indexedCompatibility(mesh,top){
  if(!mesh||mesh.positions.length!==37105*3||mesh.faceOffsets.length!==37001||mesh.faceIndices.length!==top.quads.length||
   !mesh.faceOffsets.every((x,i)=>x===i*4)||!mesh.faceIndices.every((x,i)=>x===top.quads[i]))return false;
@@ -86,4 +88,18 @@ export function indexedArtistSampleNOM(s,state,top){
  const prior=s.fitOffsets;
  try{configureFit(s,null);const v=s.evaluate(new Float32Array(state.identity.length),new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice(),sculpt=artistSampleTransform(v);return ownNOM({...canonicalMesh(top),name:'Indexed Artist Sample',positions:sculpt},sculpt)}
  finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
+}
+
+export function indexedArtistAssemblyNOM(own,s,state,top,pack,settings,layer,physique){
+ if(!own?.binding||!indexedCompatibility(own.mesh,top))throw Error('Indexed head assembly requires the verified original GNM artist topology and binding.');
+ if(physique&&!layer)throw Error('Enable BODY POSE and EXPRESSION for the PHYSIQUE layer.');
+ const prior=s.fitOffsets,placement={...settings,custom:true,indexed:true,expression:layer?1:settings.expression},matrix=alignmentMatrix(own.alignment).invert();
+ const currentBody=skinOwn(own.rest,own.binding,s),binding=mappedIndexedHeadBinding(own),head=posedIndexedAttachment(pack,s,placement,own,binding);
+ const base=transformVertices(unifiedVertices(own.rest,head.neutral),matrix),posed=transformVertices(unifiedVertices(currentBody,head.posedNeutral),matrix),final=transformVertices(unifiedVertices(currentBody,head.posedExpression),matrix);
+ let original=base,layers=layer?[{name:'BODY POSE',from:base,to:posed},{name:'EXPRESSION',from:posed,to:final}]:[];
+ if(physique)try{
+  configureFit(s,null);const zero=s.evaluate(new Float32Array(state.identity.length),new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();
+  original=transformVertices(zero,matrix);layers.unshift({name:'PHYSIQUE',from:original,to:base});
+ }finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
+ return ownNOM({...own.mesh,name:'PoseLab indexed artist + fitted head',positions:original},final,{sculptLayers:layers});
 }

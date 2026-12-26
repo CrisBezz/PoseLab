@@ -1,7 +1,7 @@
 // Experimental calibrated silhouettes; actual GNM evaluated geometry only.
 import {newState,applyPreset} from './pose.js';
 import {validatePhysique} from './physique.js';
-import {projectedRegionFeatures,validRegionConstraints} from './physique-regions.js?v=P17.0';
+import {projectedRegionFeatures,validRegionConstraints} from './physique-regions.js?v=P17.1';
 export const ROWS=Array.from({length:40},(_,i)=>.055+i*.02);
 const width=ROWS.length;
 export const bodyHeight=v=>{let lo=Infinity,hi=-Infinity;for(let i=1;i<v.length;i+=3){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}return hi-lo};

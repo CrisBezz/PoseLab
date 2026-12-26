@@ -1,9 +1,9 @@
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
-import {openPhysiqueFit} from './physique-fit-ui.js?v=P17.0';
-import {bodyHeight,standingReferencePose} from './physique-fit.js?v=P17.0';
-import {buildHeadAttachPanel} from './head-attach-ui.js?v=P13.1';
+import {openPhysiqueFit} from './physique-fit-ui.js?v=P17.1';
+import {bodyHeight,standingReferencePose} from './physique-fit.js?v=P17.1';
+import {buildHeadAttachPanel} from './head-attach-ui.js?v=P17.1';
 import {parseHeadPack,readHeadHandoff} from './head-transfer.js?v=P13.1';
-import {defaultHeadSettings,validateHeadSettings,splitCanonical,subsetBody,bodySurfaceIndices,bodyWireIndices,headTriangles,mappedBinding,posedAttachment,unifiedVertices,originalHeadVertices} from './head-assembly.js?v=P14.1';
+import {defaultHeadSettings,validateHeadSettings,splitCanonical,subsetBody,bodySurfaceIndices,bodyWireIndices,headTriangles,mappedBinding,posedAttachment,unifiedVertices,originalHeadVertices,posedIndexedAttachment,mappedIndexedHeadBinding,replaceIndexedHead} from './head-assembly.js?v=P17.1';
 import {assemblyNOM} from './assembly-nom.js?v=P13.1';
 import {referenceSheet} from './reference-sheet.js?v=P10.3';
 import {buildRiggedGLB} from './rigged-export.js?v=P10.2';
@@ -13,7 +13,7 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P17.0';
+import {setupOffline} from './offline-ui.js?v=P17.1';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -37,7 +37,7 @@ import {createOwnUI} from './own-ui.js?v=P17.0';
 import {importOwnFile,parseOwnOBJ,parseOwnNOM,wireIndices} from './own-mesh.js?v=P6.1';
 import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P13.1';
-import {indexedCompatibility,estimateIndexedFit,indexedBinding,neutralArtistNOM,artistLayerNOM,indexedArtistSampleNOM} from './indexed-artist.js?v=P17.0';
+import {indexedCompatibility,estimateIndexedFit,indexedBinding,neutralArtistNOM,artistLayerNOM,indexedArtistSampleNOM,indexedArtistAssemblyNOM} from './indexed-artist.js?v=P17.1';
 import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P8.0';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
@@ -250,6 +250,11 @@ function detachHead({refresh=true}={}){
 }
 function installHead(pack,settings){
  settings=validateHeadSettings(settings);if(settings.custom!==!!ownCharacter||ownCharacter&&!ownCharacter.binding)throw Error('Attach to a bound custom body or canonical GNM body.');
+ if(settings.indexed){
+  if(!indexedOwnCompatible())throw Error('Indexed head replacement requires the exact original GNM artist topology and UVs.');
+  detachHead({refresh:false});attachment={pack,settings,split:null,binding:null,indexedWeightRevision:null};attachmentRevision++;update();goTab('attach');frame('front');say('Fitted head replaced the indexed artist head patch. Original shared UVs remain.');return;
+ }
+
  const split=splitCanonical(topology),binding=mappedBinding(solver),geometry=new T.BufferGeometry();
  geometry.setIndex(new T.BufferAttribute(new Uint16Array(headTriangles(pack.quads)),1));
  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(pack.neutral.length),3).setUsage(T.DynamicDrawUsage));
@@ -264,13 +269,13 @@ function installHead(pack,settings){
 async function loadAttachedHead(file){
  if(ownBusy||captureSession||poseBlendSession)return;
  try{releaseViewport();if(file.size>4*1024*1024)throw Error('Fitted head file exceeds 4 MiB.');
-  const pack=await parseHeadPack(await file.text());installHead(pack,{...defaultHeadSettings(),custom:!!ownCharacter});
+  const pack=await parseHeadPack(await file.text());installHead(pack,{...defaultHeadSettings(),custom:!!ownCharacter,...(indexedOwnCompatible()?{indexed:true}:{})});
  }catch(e){say(e.message)}
 }
 function headAttachmentUI(panel){
- buildHeadAttachPanel(panel,{get:()=>attachment?.settings,own:()=>ownCharacter,load:loadAttachedHead,local:async()=>{try{if(ownBusy||captureSession||poseBlendSession||projectOpening)return;releaseViewport();const own=ownCharacter,pack=await readHeadHandoff();if(own!==ownCharacter)throw Error("Body changed during handoff; retry.");installHead(pack,{...defaultHeadSettings(),custom:!!ownCharacter})}catch(e){say(e.message)}},
+ buildHeadAttachPanel(panel,{get:()=>attachment?.settings,own:()=>ownCharacter,indexed:indexedOwnCompatible,load:loadAttachedHead,local:async()=>{try{if(ownBusy||captureSession||poseBlendSession||projectOpening)return;releaseViewport();const own=ownCharacter,pack=await readHeadHandoff();if(own!==ownCharacter)throw Error("Body changed during handoff; retry.");installHead(pack,{...defaultHeadSettings(),custom:!!ownCharacter,...(indexedOwnCompatible()?{indexed:true}:{})})}catch(e){say(e.message)}},
   adjust:(key,value)=>{if(!attachment)return;const s=attachment.settings;if(key==='scale'||key==='expression')s[key]=value;else s.offset['xyz'.indexOf(key)]=value;attachmentRevision++;update()},
-  reset:()=>{if(!attachment)return;attachment.settings={...defaultHeadSettings(),custom:attachment.settings.custom};attachmentRevision++;update();renderPanel()},
+  reset:()=>{if(!attachment)return;attachment.settings={...defaultHeadSettings(),custom:attachment.settings.custom,...(attachment.settings.indexed?{indexed:true}:{})};attachmentRevision++;update();renderPanel()},
   remove:()=>detachHead(),export:()=>openExportDialog()});
 }
 function updateAttachedHead(){
@@ -279,6 +284,7 @@ function updateAttachedHead(){
 }
 function buildAssemblyNOM(layer,unified=false,physique=false){
  if(!attachment)throw Error('No fitted head attached.');
+ if(attachment.settings.indexed)return indexedArtistAssemblyNOM(ownCharacter,solver,state,topology,attachment.pack,attachment.settings,layer,physique);
  if(physique&&(!layer||ownCharacter))throw Error('PHYSIQUE with attached head requires canonical GNM and BODY POSE + EXPRESSION layers.');
  const a=attachment,s={...a.settings,expression:layer?1:a.settings.expression},split=splitCanonical(canonicalUV()),presentHead=posedAttachment(a.pack,solver,s,a.binding);
  const presentBody=ownCharacter?skinOwn(ownCharacter.rest,ownCharacter.binding,solver):unified?solver.vOut.slice():subsetBody(solver.vOut,split);
@@ -329,10 +335,15 @@ function createOwnRender(){
 function updateOwnRender(){
  const own=ownCharacter;if(!own||!ownRender){$('modelInfo').textContent='37,105 vertices · 37,000 quads';return}
  $('modelInfo').textContent=(own.mesh.positions.length/3).toLocaleString()+' vertices · '+(own.mesh.faceOffsets.length-1).toLocaleString()+' faces';
- const changed=own.lastRest!==own.rest||own.lastBinding!==own.binding||(own.binding&&(!own.lastRigR||!solver.rigR.every((v,i)=>v===own.lastRigR[i])||!solver.skinT.every((v,i)=>v===own.lastSkinT[i])));
+ const indexed=attachment?.settings.indexed&&own.binding,indexedRevision=indexed?attachmentRevision:-1;
+ const changed=own.lastIndexedRevision!==indexedRevision||own.lastRest!==own.rest||own.lastBinding!==own.binding||(own.binding&&(!own.lastRigR||!solver.rigR.every((v,i)=>v===own.lastRigR[i])||!solver.skinT.every((v,i)=>v===own.lastSkinT[i])));
  if(changed){
   if(own.binding){skinOwn(own.rest,own.binding,solver,own.output);own.lastRigR=solver.rigR.slice();own.lastSkinT=solver.skinT.slice();}else own.output.set(own.rest);
-  own.lastRest=own.rest;own.lastBinding=own.binding;
+  if(indexed){
+   const a=attachment;if(!a.binding||a.indexedWeightRevision!==(own.weightRevision||0)||a.indexedOwner!==own.binding){a.binding=mappedIndexedHeadBinding(own);a.indexedOwner=own.binding;a.indexedWeightRevision=own.weightRevision||0;}
+   const head=posedIndexedAttachment(a.pack,solver,a.settings,own,a.binding);replaceIndexedHead(own.output,head.posedExpression);
+  }
+  own.lastIndexedRevision=indexedRevision;own.lastRest=own.rest;own.lastBinding=own.binding;
   ownRender.geometry.attributes.position.needsUpdate=true;ownRender.geometry.computeVertexNormals();ownRender.geometry.computeBoundingSphere();if(ownWire){ownWire.geometry.attributes.position.needsUpdate=true;ownWire.geometry.boundingSphere?.copy(ownRender.geometry.boundingSphere)}
  }
  if(own.weightView&&own.binding){
@@ -497,6 +508,7 @@ async function openProjectFile(file){
   if(parsed.version!==1||typeof parsed.body!=='string'||typeof parsed.head!=='string')throw Error('Invalid assembled project.');
   const body=JSON.parse(parsed.body),settings=validateHeadSettings(parsed.placement);if((body.format==='PoseLab own')!==settings.custom||settings.custom&&!body.binding||!['PoseLab','PoseLab own'].includes(body.format))throw Error('Invalid assembly body package.');
   const pack=await parseHeadPack(parsed.head);
+  if(settings.indexed){const check=deserializeOwnProject(parsed.body,solver);if(!check.own.binding||!indexedCompatibility(check.own.mesh,topology))throw Error('Indexed artist assembly does not retain original GNM topology and UVs.');}
   await openProjectFile(new File([parsed.body],'body.poselab',{type:'application/json'}));installHead(pack,settings);say('Assembled head and body restored.');return
  }
  if(kind!=='PoseLab own'&&kind!=='PoseLab')throw Error('Not a PoseLab project. Choose a .poselab file saved by PoseLab.');
@@ -642,11 +654,11 @@ function saveUVGuide(){
  }catch(e){say(e.message)}
 }
 function prepareExportNOM(){
- preparedNOM=null;nomStatus('');$('alternateShare').hidden=true;const artist=!!ownCharacter&&!attachment&&indexedOwnCompatible();$('nomPhysiqueHint').hidden=!$('nomPhysique').checked||!!ownCharacter&&!artist;
- if(artist)$('nomLayerRow').querySelector('span').textContent=$('nomPhysique').checked?'Editable BODY POSE · sculpt to posed':'Editable POSE sculpt layer · source to posed';
- $('nomPhysiqueHint').textContent=artist?'PHYSIQUE: aligned original neutral GNM → original artist sculpt. BODY POSE: source sculpt → current posed sculpt. Uncheck BODY POSE to export the source sculpt shape. Keep the same quad order and UVs.':'Set all sculpt layers to 0% to see the original GNM identity. Raise PHYSIQUE, then BODY POSE, then EXPRESSION where available. Separate head/body objects have independent sliders.';
+ preparedNOM=null;nomStatus('');$('alternateShare').hidden=true;const indexedAssembly=!!attachment?.settings.indexed,artist=!!ownCharacter&&(!attachment||indexedAssembly)&&indexedOwnCompatible();$('nomPhysiqueHint').hidden=!$('nomPhysique').checked||!!ownCharacter&&!artist;
+ if(artist&&!indexedAssembly)$('nomLayerRow').querySelector('span').textContent=$('nomPhysique').checked?'Editable BODY POSE · sculpt to posed':'Editable POSE sculpt layer · source to posed';
+ $('nomPhysiqueHint').textContent=indexedAssembly?'PHYSIQUE: original GNM → artist sculpt + fitted neutral head. BODY POSE then EXPRESSION apply independently. Original shared UVs and topology are retained in one mesh.':artist?'PHYSIQUE: aligned original neutral GNM → original artist sculpt. BODY POSE: source sculpt → current posed sculpt. Uncheck BODY POSE to export the source sculpt shape. Keep the same quad order and UVs.':'Set all sculpt layers to 0% to see the original GNM identity. Raise PHYSIQUE, then BODY POSE, then EXPRESSION where available. Separate head/body objects have independent sliders.';
  try{
-  if(attachment){const unified=!ownCharacter&&$('assemblyMode').value==='unified';preparedName=unified?'PoseLab-Unified-GNM.nom':'PoseLab-Body-and-Head.nom';preparedNOM=buildAssemblyNOM($('nomLayer').checked,unified,$('nomPhysique').checked)}
+  if(attachment){const unified=!ownCharacter&&$('assemblyMode').value==='unified';preparedName=indexedAssembly?'PoseLab-Indexed-Artist-Head.nom':unified?'PoseLab-Unified-GNM.nom':'PoseLab-Body-and-Head.nom';preparedNOM=buildAssemblyNOM($('nomLayer').checked,unified,$('nomPhysique').checked)}
   else if(ownCharacter){const layer=$('nomLayer').checked,artist=indexedOwnCompatible()&&$('nomPhysique').checked;preparedName=ownName(ownCharacter.mesh,artist?'-ARTIST.nom':layer?'-POSE.nom':'.nom');const v=exportPoseVertices(ownCharacter,solver);preparedNOM=artist?artistLayerNOM(ownCharacter,solver,state,topology,v,layer):ownNOM(ownCharacter.mesh,v,{layer})}
   else{
    const layer=$('nomLayer').checked,posed=solver.vOut.slice();
@@ -691,7 +703,7 @@ function saveRigGLB(){
 }
 function rigGLBEnabled(){return !attachment&&(!ownCharacter||!!ownCharacter.binding&&!ownCharacter.mesh.partialUV)}
 function openExportDialog(){
- releaseViewport();$('assemblyModeRow').hidden=!attachment||!!ownCharacter;$('assemblyMode').value='separate';$('glbStatus').textContent=attachment?'Attached head is exported via NOM. Remove it for body-only OBJ/GLB/reference sheets.':'';$('obj').disabled=!!attachment;$('referenceSheet').disabled=!!attachment;$('glb').disabled=!!attachment||!!ownCharacter?.mesh.partialUV;$('rigGLB').disabled=!rigGLBEnabled();$('rigGLBHint').hidden=!rigGLBEnabled();$('rigBindPose').checked=false;$('rigFourWeights').checked=false;$('nomLayerRow').hidden=!!ownCharacter&&!ownCharacter.binding;$('nomLayerRow').querySelector('span').textContent=attachment?'Editable BODY POSE + EXPRESSION layers':ownCharacter?'Editable POSE sculpt layer · source to posed':'Editable POSE sculpt layer · neutral to posed';$('nomLayer').checked=!!attachment;$('artistBase').hidden=!!ownCharacter||!!attachment;$('nomPhysiqueRow').hidden=!!ownCharacter&&(!!attachment||!indexedOwnCompatible());$('nomPhysiqueRow').querySelector('span').textContent=ownCharacter?'Editable PHYSIQUE · original GNM to artist sculpt':'Editable PHYSIQUE layer · original GNM to current shape';$('nomPhysique').checked=false;$('nomPhysique').disabled=false;$('uvMode').value='original';$('uvInspect').open=false;refreshUVExport();prepareExportNOM();$('exportDialog').showModal();
+ releaseViewport();$('assemblyModeRow').hidden=!attachment||!!ownCharacter;$('assemblyMode').value='separate';$('glbStatus').textContent=attachment?'Attached head is exported via NOM. Remove it for body-only OBJ/GLB/reference sheets.':'';$('obj').disabled=!!attachment;$('referenceSheet').disabled=!!attachment;$('glb').disabled=!!attachment||!!ownCharacter?.mesh.partialUV;$('rigGLB').disabled=!rigGLBEnabled();$('rigGLBHint').hidden=!rigGLBEnabled();$('rigBindPose').checked=false;$('rigFourWeights').checked=false;$('nomLayerRow').hidden=!!ownCharacter&&!ownCharacter.binding;$('nomLayerRow').querySelector('span').textContent=attachment?'Editable BODY POSE + EXPRESSION layers':ownCharacter?'Editable POSE sculpt layer · source to posed':'Editable POSE sculpt layer · neutral to posed';$('nomLayer').checked=!!attachment;$('artistBase').hidden=!!ownCharacter||!!attachment;$('nomPhysiqueRow').hidden=!!ownCharacter&&((!!attachment&&!attachment.settings.indexed)||!indexedOwnCompatible());$('nomPhysiqueRow').querySelector('span').textContent=ownCharacter?'Editable PHYSIQUE · original GNM to artist sculpt':'Editable PHYSIQUE layer · original GNM to current shape';$('nomPhysique').checked=false;$('nomPhysique').disabled=false;$('uvMode').value='original';$('uvInspect').open=false;refreshUVExport();prepareExportNOM();$('exportDialog').showModal();
 }
 function savePreparedNOM(){
  if(!preparedNOM)return;downloadNomad(preparedNOM,preparedName);

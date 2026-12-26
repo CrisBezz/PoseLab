@@ -5,8 +5,8 @@ import {skinOwn,OWN_K} from './own-rig.js?v=P6.1';
 const headMask=new Uint8Array(37105);for(const i of headMap)headMask[i]=1;
 export const defaultHeadSettings=()=>({scale:1,offset:[0,0,0],expression:1,custom:false});
 export function validateHeadSettings(s){
- if(!s||typeof s.custom!=='boolean'||!Number.isFinite(s.scale)||s.scale<.5||s.scale>1.8||!Array.isArray(s.offset)||s.offset.length!==3||s.offset.some(x=>!Number.isFinite(x)||Math.abs(x)>.18)||!Number.isFinite(s.expression)||s.expression<0||s.expression>1)throw Error('Invalid head placement settings.');
- return {scale:s.scale,offset:[...s.offset],expression:s.expression,custom:s.custom};
+ if(!s||typeof s.custom!=='boolean'||s.indexed!==undefined&&typeof s.indexed!=='boolean'||s.indexed&&!s.custom||!Number.isFinite(s.scale)||s.scale<.5||s.scale>1.8||!Array.isArray(s.offset)||s.offset.length!==3||s.offset.some(x=>!Number.isFinite(x)||Math.abs(x)>.18)||!Number.isFinite(s.expression)||s.expression<0||s.expression>1)throw Error('Invalid head placement settings.');
+ return {scale:s.scale,offset:[...s.offset],expression:s.expression,custom:s.custom,...(s.indexed?{indexed:true}:{})};
 }
 export function splitCanonical(top){
  const faces=[],uvIndices=[],used=new Uint8Array(37105),usedUV=new Uint8Array(top.uvs.length/2);let removed=0;
@@ -33,13 +33,13 @@ export function mappedBinding(s){
 // Similarity on the mapped upper-head template, not a naive joint-position
 // paste. Native body template correspondence is exact topologically; the
 // original head UVs differ in atlas placement, retained as a separate mesh.
-export function headRest(pack,s,settings){
- const base=pack.template,bind=s.vBind,a=[0,0,0],b=[0,0,0];let count=0;
+export function headRest(pack,s,settings,bindOverride=null){
+ const base=pack.template,bind=bindOverride??s.vBind,a=[0,0,0],b=[0,0,0];let count=0;
  for(let i=0;i<HEAD_V;i++)if(base[i*3+1]>.19){const k=headMap[i]*3;for(let j=0;j<3;j++){a[j]+=base[i*3+j];b[j]+=bind[k+j]}count++}
  for(let j=0;j<3;j++){a[j]/=count;b[j]/=count}
  let dot=0,norm=0;for(let i=0;i<HEAD_V;i++)if(base[i*3+1]>.19){const k=headMap[i]*3;for(let j=0;j<3;j++){const d=base[i*3+j]-a[j];dot+=d*(bind[k+j]-b[j]);norm+=d*d}}
  const scale=Math.max(.5,Math.min(1.8,dot/norm))*settings.scale,neutral=new Float32Array(base.length),expressed=new Float32Array(base.length);
- for(let i=0;i<HEAD_V;i++){const fade=settings.custom?1:seamFade[i]/255,k=headMap[i]*3;
+ for(let i=0;i<HEAD_V;i++){const fade=settings.custom&&!settings.indexed?1:seamFade[i]/255,k=headMap[i]*3;
   for(let j=0;j<3;j++){const p=i*3+j,fit=b[j]+settings.offset[j]+scale*(pack.neutral[p]-a[j]);
    neutral[p]=fade===0?bind[k+j]:bind[k+j]+fade*(fit-bind[k+j]);
    expressed[p]=neutral[p]+fade*scale*(pack.matched[p]-pack.neutral[p])*settings.expression;
@@ -61,4 +61,22 @@ export function unifiedVertices(body,head){
 export function originalHeadVertices(body){
  if(body.length!==37105*3)throw Error('Invalid original GNM body geometry.');
  const out=new Float32Array(HEAD_V*3);for(let i=0;i<HEAD_V;i++)out.set(body.subarray(headMap[i]*3,headMap[i]*3+3),i*3);return out;
+}
+
+// The same ordered canonical head map can also operate on a verified indexed
+// artist sculpt. The actual artist rest vertices and bind transforms are the
+// seam authority, even when the artist has edited skin weights.
+export function mappedIndexedHeadBinding(own){
+ if(!own?.binding||own.rest.length!==37105*3)throw Error('Bind the indexed artist sculpt first.');
+ const source=own.binding,joints=new Uint8Array(HEAD_V*OWN_K),weights=new Float32Array(HEAD_V*OWN_K);
+ for(let i=0;i<HEAD_V;i++){const n=headMap[i]*OWN_K;joints.set(source.joints.subarray(n,n+OWN_K),i*OWN_K);weights.set(source.weights.subarray(n,n+OWN_K),i*OWN_K)}
+ return {joints,weights,rotations:source.rotations,translations:source.translations};
+}
+export function posedIndexedAttachment(pack,s,settings,own,binding=mappedIndexedHeadBinding(own)){
+ const rest=headRest(pack,s,{...settings,custom:true,indexed:true},own.rest);
+ return {...rest,posedNeutral:skinOwn(rest.neutral,binding,s),posedExpression:skinOwn(rest.expressed,binding,s)};
+}
+export function replaceIndexedHead(body,head){
+ if(body.length!==37105*3||head.length!==HEAD_V*3)throw Error('Invalid indexed head/body geometry.');
+ for(let i=0;i<HEAD_V;i++)body.set(head.subarray(i*3,i*3+3),headMap[i]*3);return body;
 }

@@ -2,7 +2,7 @@ name: PoseLab Head Studio | verification
 on:
   push:
     branches: [main]
-    paths: ['HeadStudio/**','Studio/head-*.js','Studio/assembly-nom.js','Studio/own-export.js','scripts/*head*','scripts/*assembly*','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
+    paths: ['HeadStudio/**','Studio/head-*.js','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,7 @@ jobs:
       - run: python scripts/hydrate-head-test-assets.py
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HEAD_LAYER_FIXTURE=/tmp/head-layer.nom node scripts/test-head-fit.mjs
       - run: POSEL_ASSEMBLY_FIXTURE=/tmp/p13-assembly.nom node scripts/test-head-assembly.mjs
+      - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_INDEXED_HEAD_NATIVE=/tmp/indexed-head.nom node scripts/test-indexed-head-assembly.mjs
       - run: node scripts/prepare-headless-own.mjs
       - run: pip install numpy
       - name: Independent native head EXPRESSION layer reader
@@ -25,6 +26,7 @@ jobs:
           curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
           python scripts/check-head-layer.py /tmp/nom_file.py /tmp/head-layer.nom
           python scripts/check-assembly-nom.py /tmp/nom_file.py /tmp/p13-assembly.nom
+          python scripts/check-indexed-head.py /tmp/nom_file.py /tmp/indexed-head.nom
       - run: mkdir -p /tmp/headRuntime && npm install --prefix /tmp/headRuntime --no-audit --no-fund @litertjs/core@2.6.0
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
@@ -32,3 +34,4 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 &
           GNM_HEAD_LOCAL=1 POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-studio.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-attach.py
+          POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-indexed-head.py

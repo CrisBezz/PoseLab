@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as d:
   c.set_offline(True)
   page=open_page(root)
   print('Cold offline root loaded',flush=True)
-  assert '/offline/P17.0/' in page.url,page.url
+  assert '/offline/P17.1/' in page.url,page.url
   click(page,'workspace');status(page,'offlineStatus','installed files only');status(page,'recoveryStatus','Restore or discard')
   click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==wave
   page.get_by_role('button',name='Stride',exact=True).click();stride=save_text(page)
@@ -139,7 +139,19 @@ with tempfile.TemporaryDirectory() as d:
   click(page,'export');page.locator('#nomPhysique').check();page.locator('#nomLayer').check()
   with page.expect_download() as out:click(page,'nom')
   assert Path(out.value.path()).read_bytes()[:12]==b'Nomad Sculpt'
-  click(page,'closeExport');page.get_by_role('button',name='Own',exact=True).click();click(page,'ownReturn')
+  click(page,'closeExport')
+  if os.environ.get('POSEL_OFFLINE_HEAD_PACK'):
+   page.locator('[data-tab=attach]').click()
+   page.get_by_label('Open fitted head mesh').set_input_files(os.environ['POSEL_OFFLINE_HEAD_PACK'])
+   page.get_by_label('Expression preview').wait_for(timeout=30000)
+   click(page,'export');page.locator('#nomPhysique').check()
+   with page.expect_download() as out:click(page,'nom')
+   raw=Path(out.value.path()).read_bytes();import struct
+   _,ja,jl,_,_=struct.unpack_from('<5Q',raw,16);m=json.loads(raw[ja:ja+jl])['meshes'][0]
+   assert [x['name'] for x in m['layers']]==['PHYSIQUE','BODY POSE','EXPRESSION']
+   click(page,'closeExport');page.get_by_role('button',name='Remove attached head').click()
+   print('Offline indexed artist head and three native layers PASS',flush=True)
+  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownReturn')
   print('Offline indexed sculpt fit, bind and native artist layers PASS',flush=True)
   # Actual offline sample and Worker binding, native export, own recovery.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownExample')
@@ -174,7 +186,7 @@ with tempfile.TemporaryDirectory() as d:
   # Verify exact stored own project before closing, then reopen via direct URL.
   actual=page.evaluate("""()=>new Promise((resolve,reject)=>{const r=indexedDB.open('PoseLab-Studio-recovery-v1');r.onsuccess=()=>{const q=r.result.transaction('draft').objectStore('draft').get('latest');q.onsuccess=()=>resolve(q.result.text);q.onerror=()=>reject(q.error)};r.onerror=()=>reject(r.error)})""")
   assert actual==own, [k for k in json.loads(own) if json.loads(own)[k]!=json.loads(actual).get(k)]
-  page.close();page=open_page(root+'offline/P17.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
+  page.close();page=open_page(root+'offline/P17.1/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
   # Change only skin weights, not driver pose/mesh, and prove the local
   # revision signature captures the new in-place binding arrays.
   page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
@@ -185,7 +197,7 @@ with tempfile.TemporaryDirectory() as d:
   painted=save_text(page);before=json.loads(source);after=json.loads(painted)
   assert before['mesh']==after['mesh'] and before['driver']==after['driver'] and before['binding']['weights']!=after['binding']['weights']
   click(page,'workspace');wait_draft(page,painted)
-  page.close();page=open_page(root+'offline/P17.0/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
+  page.close();page=open_page(root+'offline/P17.1/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==painted
   print('Offline edited weights recovery PASS',flush=True)
   # Native Photo picker on the actual bound, painted Own rig: generic MIME
   # bytes must decode and match with the origin genuinely disconnected.
