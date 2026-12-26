@@ -70,6 +70,7 @@ jobs:
           python scripts/smoke-touch-recovery.py
           python scripts/smoke-screen-ring.py
           python scripts/smoke-p6.py
+          python scripts/smoke-mitten.py
           python scripts/smoke-pose-compose.py
           python scripts/smoke-pose-gallery.py
           python scripts/smoke-starter-poses.py

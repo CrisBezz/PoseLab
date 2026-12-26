@@ -1,0 +1,4 @@
+# Head Studio notices
+GNM Head v4 and GLR-Small model data: Copyright Google LLC, Apache License 2.0; official model revisions and SHA-256 are in head-model.js. Optional on-device downloads from Google Hugging Face model repositories. Sample synthetic image from Google/GNM commit 69a73d4e70c0daacdb2af9e71cc8e52260868781. Three.js already vendored in Studio; no new geometry library.
+litert.js minified ES module bundles @litertjs/core 2.6.0 and its @litertjs/wasm-utils 2.6.0 dependency (Google AI Edge / LiteRT, Apache 2.0), using esbuild; matching runtime assets are loaded on demand from pinned jsDelivr npm version. Source: https://github.com/google-ai-edge/LiteRT/tree/main/litert/js.
+Head fit is original PoseLab math on the verified GNM identity/expression coordinates, not Google's GMR neural predictor or their JAX fitter.

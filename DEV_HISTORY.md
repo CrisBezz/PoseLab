@@ -122,3 +122,8 @@
 - Cris PASS P11.0 10:30 AEST and requested premade poses. Eight original artist poses, actual GNM engineering and three-dimensional preview, independent built-in gallery, apply/blend/region and copy to editable personal library. Visual review of all eight and actual browser tests.
 - Cris prioritised GNM head-from-photo(s), no 1.9GB startup. Documented lightweight official GLR model and shared-identity multi-view fit plan separately.
 - P11.0 hosted run 51870076721 failed inherited P6 browser test selector because archive and individual pose inputs were both matched; all preceding gates passed. P11.1 gives the original individual file input its own label and targets that exact control. No individual import behavior changed.
+
+## 2026-12-26 — P12.0 experimental photo-to-head + Mitten
+- Cris PASS P11.1 at 10:43 AEST; hosted run 51871777976 passed. Requested genuine photo matching and optional mitten hand point mode.
+- Independent Head Studio: on-demand verified official small GLR plus GNM Head v4 subset, shared identity per-photo camera/expression confidence fit, real quad head and export/parameter persistence. Known-shape three views reduced residual ~6.9→0.49px, actual 3D vertex error 9.37→2.85mm, held-out 10.60→3.73px. Real browser four official sample photos 8.2→1.9px, actual geometry and exact NOM restore; direct remote checkpoint and runtime download also passed via cloud-browser proxy. No GMR or texture/neck splice, iPad acceptance pending.
+- Body Full hands/Mitten toggle removes 40 finger node hit targets and segments, selected finger maps to wrist, full restores without any pose changes. Actual browser FK/IK/Undo, previous sealed offline body test passed. Body links optional Head Studio.

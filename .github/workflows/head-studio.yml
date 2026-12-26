@@ -1,0 +1,25 @@
+name: PoseLab Head Studio | verification
+on:
+  push:
+    branches: [main]
+    paths: ['HeadStudio/**','scripts/*head*','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python scripts/hydrate-head-test-assets.py
+      - run: node scripts/test-head-fit.mjs
+      - run: mkdir -p /tmp/headRuntime && npm install --prefix /tmp/headRuntime --no-audit --no-fund @litertjs/core@2.6.0
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8765 --bind 127.0.0.1 &
+          GNM_HEAD_LOCAL=1 python scripts/smoke-head-studio.py

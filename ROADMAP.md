@@ -23,5 +23,6 @@
 - P10.2 Rig interchange: export real editable FK rig with inverse binds and full skin weights, current or source pose, optional four-weight compatibility. External Blender proof; device acceptance pending.
 - P10.3 Artist reference sheets: actual orthographic front/side/rear/three-quarter at equal scale, light/dark, original wire and skeletal overlays and high-res PNG. User PASS 26 Dec 10:16 AEST; protected.
 - P11.0 Visual pose library and portable collection: real GNM previews, search/paging, rename, whole-library backup and atomic merge. Cris PASS 26 Dec 10:30 AEST.
-- P11.1 Starter pose collection: eight original editable GNM poses in a separate gallery; apply/blend/region, optional saved copy. Device acceptance pending.
-- P12 priority — Head Studio (Cris explicitly prioritised 26 Dec): no large model on startup. See HEAD_STUDIO_PLAN.md for staged lightweight GLR + multi-view fit experiments and optional desktop fallback. Do not replace the existing GNM Body rig or claim a full-body predictor.
+- P11.1 Starter pose collection: eight original editable GNM poses in a separate gallery; apply/blend/region, optional saved copy. Cris PASS 26 Dec 10:43 AEST.
+- P12.0 Head Studio BETA: optional separate standalone head matching from 1–5 photos, actual GLR-Small and 100/56 GNM mode subset, shared identity and per-image camera/expression, preview, strength, native quad NOM/OBJ and compact head parameter save/open. Body Studio Mitten toggle preserves wrist FK/IK and full fingers. Device acceptance pending.
+- P12 onward: real-device model loading and timing, quality on diverse side views, lighter/quantized GLR and compact head model package, joint head-to-body neutral identity/neck transfer only after robust standalone proof. See HEAD_STUDIO_PLAN.md.

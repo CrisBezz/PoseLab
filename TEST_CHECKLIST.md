@@ -154,3 +154,9 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P11.1 Starter poses
 - Pose → My poses → Browse starter poses before saving any personal pose. Browse eight previews across two pages. Choose Seated, then Apply; confirm rest of character shape remains, Undo/Redo or Blend/Cancel.
 - Copy starter to My poses under your own name, rename/delete only personal copies, and backup personal library; built-ins remain available. Try region Apply and prepare offline P11.1.
+
+# P12.0 Head Studio beta / Mitten
+- P11.1 user PASS 26 Dec 10:43 AEST, hosted green.
+- Online Body Studio → Workspace → Head Studio; or direct HeadStudio/ link. Load Head Studio explicitly (87 MB model data plus WASM; cached if storage allows; no Body startup dependency), choose a well-lit neutral front photo, adjust square crop if needed, Fit shared head. Or Try Google sample photo. Look for actual fitted 3D mesh and confidence-weighted marker overlay; compare Identity strength 0/100, rotate and Side.
+- Add one or more same-character 3/4 or side photos (clear/re-select up to 5), fit again; neutral default, optionally preview selected expression. Check exported NOM in Nomad and OBJ; Save fitted head parameters then Open (original photos not persisted). Test carefully on non-AI character references; no exact likeness guarantee or body splice.
+- Body Studio: use Full hands to switch to Mitten, wrist nodes alone still selectable in Rotate and IK, full returns all finger controls without altering pose, including own bound characters. Reprepare P12.0 offline for body; Head Studio is separate and first-load online.
