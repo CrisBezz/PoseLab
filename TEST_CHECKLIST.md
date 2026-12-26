@@ -150,3 +150,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Pose → My poses: save Wave and Stride with names. Browse poses visually; search, tap a card, and ensure character is unchanged until Apply or Blend. Test region selection, Undo and bound Own character.
 - Rename selected via name field. Backup all poses to Files; Import pose library, confirm identical names/poses are skipped, new poses merge, a conflicting same-name pose refuses without replacing others. Existing individual pose files remain available.
 - Prepare P11.0 offline; same gallery and library backup/import without connection.
+
+# P11.1 Starter poses
+- Pose → My poses → Browse starter poses before saving any personal pose. Browse eight previews across two pages. Choose Seated, then Apply; confirm rest of character shape remains, Undo/Redo or Blend/Cancel.
+- Copy starter to My poses under your own name, rename/delete only personal copies, and backup personal library; built-ins remain available. Try region Apply and prepare offline P11.1.

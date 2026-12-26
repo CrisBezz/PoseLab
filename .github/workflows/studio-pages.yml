@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-physique.mjs
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs
       - run: POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node scripts/test-uv-head.mjs
+      - run: node scripts/prepare-starter-poses.mjs --check
       - run: node scripts/test-pose-archive.mjs
       - run: node scripts/test-pose-compose.mjs
       - run: node scripts/test-symmetry.mjs
@@ -71,6 +72,7 @@ jobs:
           python scripts/smoke-p6.py
           python scripts/smoke-pose-compose.py
           python scripts/smoke-pose-gallery.py
+          python scripts/smoke-starter-poses.py
           python scripts/smoke-posed-glb.py
           python scripts/smoke-rigged-glb.py
           python scripts/smoke-reference-sheet.py

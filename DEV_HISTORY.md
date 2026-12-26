@@ -117,3 +117,8 @@
 ## 2026-12-26 — P11.0 visual pose collection
 - Cris PASS P10.3 cumulative overnight bundle at 10:16 AEST; all four hosted runs green.
 - Searchable, paginated, actual neutral GNM thumbnail gallery through existing solver/renderer; selected cards never apply a pose until explicit Apply/Blend. Rename, complete portable posepack backup, validated atomic duplicate-aware merge. Existing pose codec, region application, project state and solver retained.
+
+## 2026-12-26 — P11.1 starter pose collection
+- Cris PASS P11.0 10:30 AEST and requested premade poses. Eight original artist poses, actual GNM engineering and three-dimensional preview, independent built-in gallery, apply/blend/region and copy to editable personal library. Visual review of all eight and actual browser tests.
+- Cris prioritised GNM head-from-photo(s), no 1.9GB startup. Documented lightweight official GLR model and shared-identity multi-view fit plan separately.
+- P11.0 hosted run 51870076721 failed inherited P6 browser test selector because archive and individual pose inputs were both matched; all preceding gates passed. P11.1 gives the original individual file input its own label and targets that exact control. No individual import behavior changed.

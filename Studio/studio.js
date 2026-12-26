@@ -6,7 +6,7 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P11.0';
+import {setupOffline} from './offline-ui.js?v=P11.1';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -18,7 +18,7 @@ import {validatePhysique,buildMouthControl} from './physique.js?v=P8.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P4.0';
 import {makePose,blendPose,applyHandPreset} from './pose-library.js?v=P11.0';
-import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P11.0';
+import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P11.1';
 import {pairedJoint,mirrorJointRotation,mirroredIK,mirroredLegEditBlocked} from './pose-symmetry.js?v=P10.0';
 import {buildGNMAtlas,sourceUVCharts,uvBounds,drawUVLayout} from './uv-atlas.js?v=P5.1';
 import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P6.0';

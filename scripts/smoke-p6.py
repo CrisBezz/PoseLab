@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as folder:
   page.reload();page.wait_for_selector('body[data-ready=true]',timeout=90000)
   open_group('My poses');assert 'Cris wave' in page.get_by_label('Saved poses').inner_text()
   page.get_by_label('Saved poses').select_option('Cris wave');btn('Delete pose');assert 'Cris wave' not in page.get_by_label('Saved poses').inner_text()
-  page.locator('details').filter(has=page.locator('summary',has_text='My poses')).locator('input[type=file]').set_input_files(str(path))
+  page.get_by_label('Import individual pose file',exact=True).set_input_files(str(path))
   page.wait_for_function("document.querySelector('#notice').textContent.startsWith('Imported pose:')")
   assert page.get_by_label('Saved poses').input_value()=='Cris wave'
   neutral=save();assert neutral['rotations']==initial['rotations']

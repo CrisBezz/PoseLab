@@ -2,10 +2,11 @@
 // application goes through the existing region/blend/history owner.
 const el=(tag,label,cls)=>{const e=document.createElement(tag);if(label)e.textContent=label;if(cls)e.className=cls;return e};
 const PAGE_SIZE=6;
-export function openPoseGallery({rows,selected,choose,thumbnail}){
+export function openPoseGallery({rows,selected,choose,thumbnail,title="My pose gallery"}){
  const dialog=document.getElementById('poseGallery'),grid=dialog.querySelector('.pose-gallery-grid'),
  search=dialog.querySelector('input'),previous=dialog.querySelector('[data-prev]'),next=dialog.querySelector('[data-next]'),
  count=dialog.querySelector('[data-count]'),done=dialog.querySelector('[data-done]');
+ dialog.querySelector('h2').textContent=title;
  let page=0,revision=0;const cache=new Map();
  function render(){
   const token=++revision,filtered=rows.filter(p=>p.name.toLowerCase().includes(search.value.trim().toLowerCase()));

@@ -22,5 +22,6 @@
 - P10.1 Interchange: baked posed GLB, indexed UV seams and actual normals; native NOM/OBJ exports unchanged. Cumulative P10.3 iPad PASS 26 Dec 10:16 AEST.
 - P10.2 Rig interchange: export real editable FK rig with inverse binds and full skin weights, current or source pose, optional four-weight compatibility. External Blender proof; device acceptance pending.
 - P10.3 Artist reference sheets: actual orthographic front/side/rear/three-quarter at equal scale, light/dark, original wire and skeletal overlays and high-res PNG. User PASS 26 Dec 10:16 AEST; protected.
-- P11.0 Visual pose library and portable collection: real GNM previews, search/paging, rename, whole-library backup and atomic merge. Device acceptance pending.
-- Later optional GNM Predictor workflow (Cris requested 25 Dec 11:31): audit official weights, licence, architecture and head-from-photo/video capabilities. Prototype on-device or optional local inference, profile actual iPad memory/latency, validate generated head topology, identity/expression compatibility and head/body seam/rig alignment before integrating; do not replace the existing GNM Body rig or claim a full-body predictor.
+- P11.0 Visual pose library and portable collection: real GNM previews, search/paging, rename, whole-library backup and atomic merge. Cris PASS 26 Dec 10:30 AEST.
+- P11.1 Starter pose collection: eight original editable GNM poses in a separate gallery; apply/blend/region, optional saved copy. Device acceptance pending.
+- P12 priority — Head Studio (Cris explicitly prioritised 26 Dec): no large model on startup. See HEAD_STUDIO_PLAN.md for staged lightweight GLR + multi-view fit experiments and optional desktop fallback. Do not replace the existing GNM Body rig or claim a full-body predictor.
