@@ -144,7 +144,7 @@ export function openPhysiqueFit(api){
  async function loadArtistSample(){
   if(!artist||busy||closed||pendingLoads)return;
   invalidate();setBusy(true);setStatus('Rendering controlled artist sample locally…');const token=++generation;
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P25.0',import.meta.url),{type:'module'});worker.onmessage=e=>{if(closed||token!==generation)return;worker?.terminate();worker=null;setBusy(false);
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P26.0',import.meta.url),{type:'module'});worker.onmessage=e=>{if(closed||token!==generation)return;worker?.terminate();worker=null;setBusy(false);
    const d=e.data;if(d.error){setStatus(d.error);return}if(!d.samples||d.samples.length!==2){setStatus('No sample returned.');return}
    for(const v of views.slice(2))clearExtra(v);
    for(let i=0;i<2;i++){const v=views[i],p=d.samples[i];v.enabled=true;v.card.hidden=false;v.pixels=new ImageData(p.data,p.width,p.height);v.serial++;remask(v)}
@@ -164,17 +164,17 @@ export function openPhysiqueFit(api){
   const anatomical=!artist&&regionRefine.checked&&constraints().length>=12?constraints():[],extra=activeViews().slice(2),extraAngles=extra.map(v=>+v.yaw.value),target=[...maskFeatures(views[0].mask),...maskFeatures(views[1].mask,direction==='left'),...extra.flatMap(v=>maskFeatures(v.mask)),cm/100*.7];
   invalidate();setBusy(true);setStatus(artist?'Preparing local artist blend fit…':'Preparing local GNM fit…');progress.removeAttribute('value');let token=++generation;
   function done(){worker?.terminate();worker=null;setBusy(false)}
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P25.0',import.meta.url),{type:'module'});
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P26.0',import.meta.url),{type:'module'});
   worker.onmessage=e=>{if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
    done();if(d.error){setStatus(d.error);return}if(!d.result){setStatus('No fit result returned.');return}
-   result=d.result;review.disabled=!result.comparison;for(const v of views)setPreview(v,'mask');const before=result.shapeRMSBefore,after=result.shapeRMSAfter,valid=Number.isFinite(after)&&after<.025&&(!result.viewRMSAfter||result.viewRMSAfter.every(x=>x<.035))&&(result.regionRMS===null||result.regionRMS===undefined||result.regionRMS<.027)&&result.heightError<.075&&(after<before*.95||before<.008);
-   if(artist)setStatus('Artist blend '+Math.round(result.artistStrength*100)+'% · silhouette error '+(before*100).toFixed(2)+'% → '+(after*100).toFixed(2)+'% of height. '+(valid?'Review before taking the strength into the preview.':'Poor or out-of-range fit; current blend kept.'));
+   result=d.result;review.disabled=!result.comparison;for(const v of views)setPreview(v,'mask');const before=result.shapeRMSBefore,after=result.shapeRMSAfter,valid=Number.isFinite(after)&&after<.025&&(!result.viewRMSAfter||result.viewRMSAfter.every(x=>x<.035))&&(result.regionRMS===null||result.regionRMS===undefined||result.regionRMS<.027)&&result.heightError<.075&&(after<before*.95||before<.008)&&(!artist||result.fullOverlapAfter?.every(x=>x>=.70));
+   if(artist)setStatus('Artist blend '+Math.round(result.artistStrength*100)+'% · silhouette error '+(before*100).toFixed(2)+'% → '+(after*100).toFixed(2)+'% of height. '+(result.fullOverlapAfter?'Full overlap '+result.fullOverlapAfter.map(x=>(x*100).toFixed(1)+'%').join(' / ')+'. ':'')+(valid?'Review before taking the strength into the preview.':'Poor or out-of-range fit; current blend kept. Full overlap must reach 70% in each view.'));
    else setStatus('Silhouette error '+(before*100).toFixed(2)+'% → '+(after*100).toFixed(2)+'% of height · height residual '+(result.heightError*100).toFixed(1)+' cm. Amber: initial; green: fitted outlines. '+(result.referenceStance?' Reference stance estimated (does not change your body pose). ':' ')+(result.viewRMSAfter?.length>2?' View residuals: '+result.viewRMSAfter.map((x,i)=>activeViews()[i].index<2?(i===0?'Front ':'Side ')+(x*100).toFixed(2)+'%':'View '+(activeViews()[i].index+1)+' '+(x*100).toFixed(2)+'%').join(' · ')+'. ':'')+(Number.isFinite(result.regionRMS)?' Anatomical interval error '+(result.regionRMS*100).toFixed(2)+'%. ':'')+(result.cameraAngles?' Estimated camera yaw: '+result.cameraAngles.map((a,i)=>Math.round(i===1&&direction==='left'?a-180:a)+'°').join(' / ')+'. ':'')+(valid?'Review before applying.':'Poor or out-of-range fit; existing shape kept. Check view angles, use clearer aligned turnarounds or a closer starting physique.'));
    if(result.comparisonError)setStatus(status.textContent+' Full silhouette comparison unavailable: '+result.comparisonError);
    apply.disabled=applyStance.disabled=applyPhoto.disabled=!valid;
   };worker.onerror=()=>{if(!closed&&token===generation){done();setStatus('Physique worker failed; existing shape kept. Try again.')}};
   const frames=activeViews().map(v=>({w:v.pixels.width,h:v.pixels.height,x0:v.mask.x0,x1:v.mask.x1,y0:v.mask.y0,y1:v.mask.y1,height:v.mask.height,flip:v.index===1&&direction==='left'}));
-  worker.postMessage({target,pose:pose.value,identity:artist?[]:Array.from(api.identity),extraAngles,refineCamera:!artist&&cameraRefine.checked,regions:anatomical,frames,...(artist?{artist}:{})});
+  worker.postMessage({target,pose:pose.value,identity:artist?[]:Array.from(api.identity),extraAngles,refineCamera:!artist&&cameraRefine.checked,regions:anatomical,frames,...(artist?{artist,artistMasks:activeViews().map(v=>v.mask.mask)}:{})});
   }catch(e){done();setStatus(e.message)}
  };
  apply.onclick=()=>{if(apply.disabled||!result)return;if(artist){const strength=result.artistStrength;finish();api.applyArtist(strength);return}const identity=Float32Array.from(result.identity);finish();api.apply(identity)};

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {buildComparison,comparisonPixels} from '../Studio/physique-compare.js';
+import {buildComparison,comparisonPixels,fullSilhouetteIoU} from '../Studio/physique-compare.js';
 const square=Float32Array.from([-1,0,0,1,0,0,1,2,0,-1,2,0]),wide=Float32Array.from([-2,0,0,2,0,0,2,2,0,-2,2,0]),tri=[0,1,2,0,2,3];
 const frame={w:20,h:20,x0:0,x1:19,y0:0,y1:19,height:20,flip:false};
 const c=buildComparison(wide,square,tri,frame,0,0),ref={w:20,h:20,mask:new Uint8Array(400).fill(1)};
 assert(c.ox<0&&c.w>40,'out-of-reference geometry must not be cropped');
 const a=comparisonPixels(c,ref,c.before),b=comparisonPixels(c,ref,c.after);
-assert.equal(a.both,400);assert.equal(a.onlyModel,400);assert.equal(a.iou,.5);assert.equal(b.iou,1);assert.equal(b.onlyModel,0);
+assert.equal(a.both,400);assert.equal(a.onlyModel,400);assert.equal(a.iou,.5);assert.equal(b.iou,1);assert.equal(b.onlyModel,0);assert.equal(fullSilhouetteIoU(wide,tri,frame,ref.mask,0),a.iou);assert.equal(fullSilhouetteIoU(square,tri,frame,ref.mask,0),b.iou);
 assert.throws(()=>buildComparison(wide,square,tri,{...frame,height:19},0,0),/Invalid comparison frame/);
 const wedge=Float32Array.from([-1,0,-1,1,0,1,1,2,1]),side=buildComparison(wedge,wedge,[0,1,2],frame,90,90),flip=buildComparison(wedge,wedge,[0,1,2],{...frame,flip:true},90,90);
 assert.equal(side.before.reduce((n,x)=>n+x,0),flip.before.reduce((n,x)=>n+x,0));

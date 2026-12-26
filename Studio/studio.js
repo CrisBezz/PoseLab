@@ -1,5 +1,5 @@
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
-import {openPhysiqueFit} from './physique-fit-ui.js?v=P25.0';
+import {openPhysiqueFit} from './physique-fit-ui.js?v=P26.0';
 import {bodyHeight,standingReferencePose} from './physique-fit.js?v=P18.0';
 import {buildHeadAttachPanel} from './head-attach-ui.js?v=P17.1';
 import {parseHeadPack,readHeadHandoff} from './head-transfer.js?v=P13.1';
@@ -13,7 +13,7 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P25.0';
+import {setupOffline} from './offline-ui.js?v=P26.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -33,13 +33,13 @@ import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P5.1';
 import {createPhotoUI} from './photo-ui.js?v=P15.2';
 import {createPerformanceUI} from './performance-ui.js?v=P5.1';
 import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P5.1';
-import {createOwnUI} from './own-ui.js?v=P25.0';
-import {artistNeutralSource,blendArtistPositions,artistTarget} from './artist-morph.js?v=P25.0';
-import {indexedOrderCandidate} from './indexed-order.js?v=P25.0';
+import {createOwnUI} from './own-ui.js?v=P26.0';
+import {artistNeutralSource,blendArtistPositions,artistTarget} from './artist-morph.js?v=P26.0';
+import {indexedOrderCandidate} from './indexed-order.js?v=P26.0';
 import {importOwnFile,parseOwnOBJ,parseOwnNOM,wireIndices} from './own-mesh.js?v=P6.1';
 import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P13.1';
-import {indexedCompatibility,estimateIndexedFit,indexedBinding,neutralArtistNOM,artistLayerNOM,indexedArtistSampleNOM,indexedArtistAssemblyNOM} from './indexed-artist.js?v=P25.0';
+import {indexedCompatibility,estimateIndexedFit,indexedBinding,neutralArtistNOM,artistLayerNOM,indexedArtistSampleNOM,indexedArtistAssemblyNOM} from './indexed-artist.js?v=P26.0';
 import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P8.0';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
@@ -420,7 +420,7 @@ function ownOrderCandidate(){return !!ownCharacter&&indexedOrderCandidate(ownCha
 function restoreOwnIndexedOrder(){
  const own=ownCharacter;if(!own||own.binding||ownBusy||!ownOrderCandidate()||indexedOwnCompatible())return;
  const token=++ownRevision;ownBusyControls(true);ownStatus('Checking original GNM atlas and oriented topology…');
- try{ownWorker=new Worker(new URL('./indexed-order-worker.js?v=P25.0',import.meta.url),{type:'module'});const w=ownWorker;
+ try{ownWorker=new Worker(new URL('./indexed-order-worker.js?v=P26.0',import.meta.url),{type:'module'});const w=ownWorker;
   const fail=message=>{if(token!==ownRevision)return;w.terminate();ownWorker=null;ownBusyControls(false);ownStatus(message)};
   w.onerror=e=>fail('Index restore failed: '+e.message);
   w.onmessage=e=>{if(token!==ownRevision||own!==ownCharacter)return;if(e.data.progress){ownStatus(e.data.progress);return}if(e.data.error){fail(e.data.error);return}

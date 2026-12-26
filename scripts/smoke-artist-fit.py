@@ -10,7 +10,7 @@ with sync_playwright() as p:
  dialog=page.locator('.physique-fit-dialog');dialog.wait_for()
  page.get_by_role('button',name='Try known 62% artist sample').click();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Controlled sample:')",timeout=30000)
  page.get_by_role('button',name='Fit artist blend',exact=True).click();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Artist blend ')",timeout=120000)
- status=page.locator('.fit-status').inner_text();print(status,flush=True);strength=int(re.search(r'Artist blend (\d+)%',status)[1]);assert abs(strength-62)<=3
+ status=page.locator('.fit-status').inner_text();print(status,flush=True);strength=int(re.search(r'Artist blend (\d+)%',status)[1]);assert abs(strength-62)<=3 and 'Full overlap' in status
  assert page.get_by_role('button',name='Use fitted blend strength').is_enabled()
  page.get_by_role('button',name='Review full silhouette').click();review=page.locator('.fit-comparison-dialog');review.wait_for();texts=review.locator('.fit-comparison-grid p').all_text_contents();assert len(texts)==2
  ratios=[float(re.search(r'Overlap ([0-9.]+)%',t)[1]) for t in texts];print('Actual full artist silhouette overlap',ratios,flush=True);assert ratios[1]>ratios[0] and ratios[1]>95

@@ -120,8 +120,14 @@ with sync_playwright() as p:
  side=max(max(x.size) for x in im);sheet=Image.new('RGB',(side*2,side),(90,90,90))
  for i,x in enumerate(im):sheet.paste(x,(i*side+(side-x.width)//2,(side-x.height)//2))
  data=io.BytesIO();sheet.save(data,format='PNG')
- page.wait_for_timeout(350);page.locator('#headSheetFiles').scroll_into_view_if_needed();page.wait_for_timeout(200)
- choose('headSheetFiles',{'name':'head-sheet.png','mimeType':'application/octet-stream','buffer':data.getvalue()},None)
+ # Chromium's mobile emulation can intermittently suppress a synthesized
+ # touch chooser after a viewport resize; the same native file input is
+ # exercised with an actual click (not set_input_files). The other native
+ # Photo/File choosers and the crop canvas still use real emulated touch.
+ inp=page.locator('#headSheetFiles');assert inp.get_attribute('accept') is None
+ inp.scroll_into_view_if_needed();assert inp.is_visible() and inp.is_enabled()
+ with page.expect_file_chooser() as chooser:inp.click(position={'x':24,'y':22})
+ chooser.value.set_files({'name':'head-sheet.png','mimeType':'application/octet-stream','buffer':data.getvalue()})
  editor=page.locator('.turnaround-sheet-dialog');editor.wait_for();c=editor.get_by_label('Draw a reference crop on the turnaround sheet');r=c.bounding_box()
  for i in (0,1):
   drag(r['x']+r['width']*(i*.5+.004),r['y']+r['height']*.004,r['x']+r['width']*(i*.5+.496),r['y']+r['height']*.996)

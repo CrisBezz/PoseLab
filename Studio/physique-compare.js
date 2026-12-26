@@ -40,3 +40,15 @@ export function comparisonPixels(comparison,reference,model){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,rx=x+ox,ry=y+oy,r=rx>=0&&rx<reference.w&&ry>=0&&ry<reference.h&&reference.mask[ry*reference.w+rx],m=model[i],k=i*4;if(r&&m){both++;rgba[k]=111;rgba[k+1]=223;rgba[k+2]=158}else if(r){onlyRef++;rgba[k]=91;rgba[k+1]=183;rgba[k+2]=237}else if(m){onlyModel++;rgba[k]=240;rgba[k+1]=164;rgba[k+2]=95}else{rgba[k]=18;rgba[k+1]=26;rgba[k+2]=34}rgba[k+3]=255}
  return {rgba,both,onlyRef,onlyModel,iou:both/Math.max(1,both+onlyRef+onlyModel)};
 }
+
+// Exact union/intersection against the original mask, including any model
+// pixels outside the photo. No RGBA allocation or second raster required.
+export function fullSilhouetteIoU(vertices,triangles,frame,mask,angle){
+ const {w:rw,h:rh}=frame;if(!mask||mask.length!==rw*rh||rw<1||rh<1||rw>768||rh>768||!Number.isFinite(angle))throw Error('Invalid complete silhouette.');
+ const p=project(vertices,angle,frame.flip,frame),ox=Math.floor(Math.min(0,p.left)),oy=Math.floor(Math.min(0,p.top)),w=Math.ceil(Math.max(rw,p.right))-ox,h=Math.ceil(Math.max(rh,p.bottom))-oy;
+ if(w>2000||h>2000||w*h>2500000)throw Error('Comparison projection exceeds safe bounds.');
+ const model=raster(p,triangles,w,h,ox,oy);let refCount=0,modelCount=0,both=0;
+ for(const x of mask)if(x)refCount++;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(model[y*w+x]){modelCount++;const rx=x+ox,ry=y+oy;if(rx>=0&&rx<rw&&ry>=0&&ry<rh&&mask[ry*rw+rx])both++}
+ return both/Math.max(1,modelCount+refCount-both);
+}

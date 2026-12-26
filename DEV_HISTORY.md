@@ -217,3 +217,6 @@
 
 ## 2026-12-26 — P25.0 reference matching within authored artist morph range
 - Exact 101-value blend search using shared calibrated silhouettes, same upright authored endpoint pair, reusable private references, full triangle outline review and separate preview/commit. Node controlled 62% recovered exactly with independent held-out error improvement; browser 63% with 99.5% front overlap; real Giant outside modest sample pair correctly refused. Actual offline worker, exact cancel, native rig/layers passed. No free-form geometry deformation or guarantee of arbitrary photo reconstruction.
+
+## 2026-12-26 — P26.0 exact full-mask artist fit refinement and coverage guard
+- Reuse triangle projection and every corrected reference pixel, bounded local ±5% candidate refinement constrained by rows/per-view coverage, minimum 70% IoU per view before auto-use. Genuine controlled browser fit now recovered exact 62% sculpt strength and 100% rounded 2D overlap; sampled-only false-positive comb mask rejected by coverage, preserves manual slider. Node exact off-crop overlap parity, actual browser and offline passed.

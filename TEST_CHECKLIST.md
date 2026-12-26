@@ -262,3 +262,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P25.0 photo-driven authored morph
 - Own → Try indexed sculpt sample → Blend artist physique → Match blend from photos → Try known 62% artist sample → Fit artist blend. Expect about 62–63%, Review full silhouette, Use fitted blend strength. Slider previews fitted result; Cancel blend keeps source exactly or Use blended sculpt commits. Fit indexed skeleton → bind → pose → export editable layers. Your own pair and references must share upright stance/source coordinates; exact photo reconstruction outside the pair is refused. Reprepare P25 offline.
+
+# P26.0 full-pixel fit check
+- Own → Try indexed sculpt sample → Blend artist physique → Match blend from photos → Try known 62% artist sample → Fit artist blend. Expect 62%, ~100% rounded registered overlap in each view. Review actual masks, Use fitted blend strength, Use blended sculpt, Fit indexed skeleton, Bind exact GNM topology, pose/export. If any full outline overlap <70%, automatic fit cannot be applied; inspect/revise references or choose a more appropriate authored sculpt. P26 offline reprepare; Head Studio P22 remains unchanged.

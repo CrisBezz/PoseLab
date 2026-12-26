@@ -69,3 +69,5 @@
 - P24.0 live indexed artist sculpt blend, alternate compatible endpoint from Files and reversible use as new sculpt. Next test calibrated photo fitting constrained to the authored morph pair rather than attempting arbitrary out-of-basis recollection.
 
 - P25.0: use calibrated turnaround silhouettes to choose the strength within a deliberately authored two-sculpt range, with honest out-of-range refusal. Further explore full-mask coverage refinement and multi-target artist basis only with controlled held-out proof.
+
+- P26.0: full mask coverage refinement and per-view refusal gate for artist pair matching, exact 62% known browser sample. More sculpt endpoints and arbitrary pose reference matching remain separate evidence-gated research.
