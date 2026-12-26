@@ -1,7 +1,7 @@
-import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P16.0';
-import {ROWS} from './physique-fit.js?v=P16.0';
-import {frontRegionConstraints} from './physique-regions.js?v=P16.0';
-import {openMaskEditor} from './physique-mask-editor.js?v=P16.0';
+import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P17.0';
+import {ROWS} from './physique-fit.js?v=P17.0';
+import {frontRegionConstraints} from './physique-regions.js?v=P17.0';
+import {openMaskEditor} from './physique-mask-editor.js?v=P17.0';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 async function imagePixels(file){
  if(!file||file.size>32*1024*1024)throw Error('Choose a photo up to 32 MiB.');
@@ -100,7 +100,7 @@ export function openPhysiqueFit(api){
   const anatomical=regionRefine.checked&&constraints().length>=12?constraints():[],extra=activeViews().slice(2),extraAngles=extra.map(v=>+v.yaw.value),target=[...maskFeatures(views[0].mask),...maskFeatures(views[1].mask,direction==='left'),...extra.flatMap(v=>maskFeatures(v.mask)),cm/100*.7];
   invalidate();setBusy(true);setStatus('Preparing local GNM fit…');progress.removeAttribute('value');let token=++generation;
   function done(){worker?.terminate();worker=null;setBusy(false)}
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P16.0',import.meta.url),{type:'module'});
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P17.0',import.meta.url),{type:'module'});
   worker.onmessage=e=>{if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
    done();if(d.error){setStatus(d.error);return}if(!d.result){setStatus('No fit result returned.');return}
    result=d.result;for(const v of views)setPreview(v,'mask');const before=result.shapeRMSBefore,after=result.shapeRMSAfter,valid=Number.isFinite(after)&&after<.025&&(!result.viewRMSAfter||result.viewRMSAfter.every(x=>x<.035))&&(result.regionRMS===null||result.regionRMS===undefined||result.regionRMS<.027)&&result.heightError<.075&&(after<before*.95||before<.008);

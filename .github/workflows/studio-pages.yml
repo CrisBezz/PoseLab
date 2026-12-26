@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-physique.mjs
       - run: node scripts/test-physique-fit.mjs
       - run: POSEL_PHYSIQUE_NATIVE=/tmp/physique-native.nom node scripts/test-physique-native.mjs
+      - run: POSEL_ARTIST_NATIVE=/tmp/artist-roundtrip.nom node scripts/test-indexed-artist.mjs
       - run: POSEL_NOM_FIXTURE=/tmp/own-pose.nom node scripts/test-own.mjs
       - run: POSEL_UV_FIXTURE=/tmp/gnm-atlas.nom node scripts/test-uv-head.mjs
       - run: node scripts/prepare-starter-poses.mjs --check
@@ -50,6 +51,7 @@ jobs:
           python scripts/check-gnm-nom.py /tmp/nom_file.py /tmp/gnm-atlas.nom
           python scripts/check-gnm-layer.py /tmp/nom_file.py /tmp/gnm-layer.nom
           python scripts/check-physique-native.py /tmp/nom_file.py /tmp/physique-native.nom
+          python scripts/check-physique-native.py /tmp/nom_file.py /tmp/artist-roundtrip.nom
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
@@ -62,6 +64,7 @@ jobs:
           python scripts/smoke-physique.py
           python scripts/smoke-physique-fit.py
           python scripts/smoke-own.py
+          python scripts/smoke-indexed-artist.py
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py
           python scripts/smoke-own-weights.py

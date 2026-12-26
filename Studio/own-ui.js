@@ -3,7 +3,7 @@ export function createOwnUI(api){
  section.innerHTML=`<h3>Your character</h3>
  <p>Import a static humanoid mesh in an upright A or T pose. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
  <div class="preset"><button id="ownImport" class="accent">Import mesh</button><button id="ownExample">Try sample</button></div>
- <input id="ownFile" type="file" hidden>
+ <button class="wide" id="ownIndexedExample">Try indexed sculpt sample</button><input id="ownFile" type="file" hidden>
  <div id="ownStatus" class="photo-status" role="status">Choose OBJ, GLB or Nomad v7. Up to 500k vertices, 1M evaluated triangles, 128 MiB.</div>
  <div id="ownBody" hidden><h3 id="ownTitle"></h3><p id="ownCounts"></p><p id="ownWarnings"></p>
  <label class="row"><span>Show GNM guide</span><input type="checkbox" id="ownGuide" checked></label>
@@ -15,6 +15,7 @@ export function createOwnUI(api){
   <div id="ownOffsets"></div>
   <button class="wide" id="ownAuto">Reset / auto align</button>
   <h3>2 · Fit the skeleton</h3>
+  <div id="ownIndexedTools" hidden><p>Original GNM quad order and shared UVs verified. For an upright artist sculpt made from the PoseLab sculpt base, estimate the skeleton from matching vertices and bind by exact GNM skin influence indices.</p><button class="wide" id="ownIndexedFit">Fit indexed skeleton</button><button class="wide accent" id="ownIndexedBind">Bind exact GNM topology</button></div>
   <div class="preset"><button id="ownA">A Pose guide</button><button id="ownT">T Pose guide</button></div>
   <button class="wide accent" id="ownAutoPose">Auto fit posed mesh · Beta</button>
   <p>For a posed humanoid, match the source orientation first. The app checks five 3D views locally and suggests a body rig only when alignment improves. Inspect the joints before binding.</p>
@@ -61,14 +62,14 @@ export function createOwnUI(api){
  }
  function readSettings(){return {up:$('ownUp').value,yaw:+$('ownYaw').value,relativeScale:+$('ownScale').value/100,offset:['X','Y','Z'].map(x=>+$('own'+x).value/100)}}
  function setFields(s){$('ownUp').value=s.up;$('ownYaw').value=s.yaw;$('ownScale').value=Math.round(s.relativeScale*100);$('ownScaleValue').textContent=Math.round(s.relativeScale*100)+'%';['X','Y','Z'].forEach((x,i)=>{$('own'+x).value=s.offset[i]*100;$('own'+x+'Value').textContent=(s.offset[i]*100).toFixed(1)+' cm'})}
- function quality(r){if(!r)return '';return Math.round(r.coverage*100)+'% within '+(r.height*.05*100).toFixed(1)+' cm of guide · mean '+(r.mean*100).toFixed(1)+' cm · 95th percentile '+(r.p95*100).toFixed(1)+' cm. This measures alignment, not guaranteed rig quality.'}
+ function quality(r){if(!r)return '';if(r.method==='indexed-gnm')return '100% indexed skin correspondence · mean shape difference '+(r.mean*100).toFixed(1)+' cm. Inspect deformation; this is not an alignment confidence score.';return Math.round(r.coverage*100)+'% within '+(r.height*.05*100).toFixed(1)+' cm of guide · mean '+(r.mean*100).toFixed(1)+' cm · 95th percentile '+(r.p95*100).toFixed(1)+' cm. This measures alignment, not guaranteed rig quality.'}
  function status(message){$('ownStatus').textContent=message}
  function refresh(){
   const own=api.get(),busy=api.busy(),has=!!own,bound=!!own?.binding,pending=own?.pending;
   $('ownBody').hidden=!has;$('ownSetup').hidden=!has||bound;$('ownBound').hidden=!bound;$('ownCancelWork').hidden=!busy;$('ownAccept').hidden=!pending;
-  for(const id of ['ownImport','ownExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownAutoPose','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownPaintWeights','ownWeightOp','ownWeightMirror','ownWeightRadius','ownWeightStrength','ownFitNodes','ownFitMirror','ownFitWholeHand','ownFitJoint','ownFitReset','ownFitResetAll'])$(id).disabled=busy;
+  for(const id of ['ownImport','ownExample','ownIndexedExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownAutoPose','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownPaintWeights','ownWeightOp','ownWeightMirror','ownWeightRadius','ownWeightStrength','ownFitNodes','ownFitMirror','ownFitWholeHand','ownFitJoint','ownFitReset','ownFitResetAll','ownIndexedFit','ownIndexedBind'])$(id).disabled=busy;
   if(!has){displayed=null;return}
-  const m=own.mesh;$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
+  const m=own.mesh;$('ownIndexedTools').hidden=bound||!api.indexedCompatible();$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
   $('ownWarnings').textContent=(m.positions.length/3>150000||m.triangleIndices.length/3>300000?'Dense mesh: binding and posing may be slower on iPad. ':'')+m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
   if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));$('ownFitJoint').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
   $('ownBone').value=String(Math.max(0,api.selected()));
@@ -76,11 +77,11 @@ export function createOwnUI(api){
   if(!bound){const editing=api.fitMode(),j=api.selected();$('ownFitNodes').setAttribute('aria-pressed',String(editing));$('ownFitNodes').textContent=editing?'Done fitting nodes':'Edit fitting nodes';$('ownFitControls').hidden=!editing;$('ownFitMirror').checked=api.fitMirror();$('ownFitJoint').value=String(j);$('ownFitWholeHand').checked=api.fitWholeHand();$('ownFitWholeHand').disabled=busy;$('ownFitReset').textContent=api.fitWholeHand()&&api.isFitHand(j)?'Reset hand position':'Reset node';$('ownFitReset').disabled=busy||j<0;$('ownFitResetAll').disabled=busy||!own.fitOffsets;$('ownFitPosition').textContent=j>=0?api.nodePosition(j).map((v,i)=>'XYZ'[i]+' '+(v*100).toFixed(1)+' cm').join(' · '):'Select a node';setFields(own.alignment.settings);$('ownQuality').textContent=quality(pending?.binding.report||own.lastReport)}else $('ownBoundQuality').textContent=quality(own.binding.report);
  }
  $('ownImport').onclick=()=>$('ownFile').click();$('ownFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)api.importFile(f)};
- $('ownExample').onclick=api.example;$('ownGuide').onchange=()=>api.guide($('ownGuide').checked);
+ $('ownExample').onclick=api.example;$('ownIndexedExample').onclick=api.indexedExample;$('ownGuide').onchange=()=>api.guide($('ownGuide').checked);
  for(const id of ['ownUp','ownYaw','ownScale'])$(id).oninput=()=>api.align(readSettings());
  $('ownAuto').onclick=()=>api.align({up:$('ownUp').value,yaw:+$('ownYaw').value,relativeScale:1,offset:[0,0,0]});
  $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;$('ownAutoPose').onclick=api.autoPose;$('ownFitNodes').onclick=api.enterFit;$('ownFitMirror').onchange=api.toggleFitMirror;$('ownFitWholeHand').onchange=api.toggleFitHand;$('ownFitJoint').onchange=()=>api.select(+$('ownFitJoint').value);$('ownFitReset').onclick=()=>api.resetFit(false);$('ownFitResetAll').onclick=()=>api.resetFit(true);
- $('ownBind').onclick=()=>api.bind($('ownSmooth').checked);$('ownAccept').onclick=api.accept;
+ $('ownIndexedFit').onclick=api.indexedFit;$('ownIndexedBind').onclick=api.indexedBind;$('ownBind').onclick=()=>api.bind($('ownSmooth').checked);$('ownAccept').onclick=api.accept;
  $('ownCancelWork').onclick=api.cancel;$('ownRestoreBind').onclick=api.restoreBind;$('ownUnbind').onclick=api.unbind;$('ownReturn').onclick=api.returnToGNM;
  $('ownPaintWeights').onclick=api.toggleWeightPaint;$('ownWeightMirror').onchange=api.toggleWeightMirror;
  function brush(){const r=+$('ownWeightRadius').value,v=+$('ownWeightStrength').value;$('ownWeightRadiusValue').textContent=r.toFixed(1)+' cm';$('ownWeightStrengthValue').textContent=v+'%';api.brushSettings($('ownWeightOp').value,r/100,v/100)}

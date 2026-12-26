@@ -222,3 +222,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P16.0 anatomical intervals
 - Load mismatched-physique four-view sample, remove optional views to compare two-view, enable Fit anatomical limb gaps (if enough evidence). Front overlay shows colored intervals, Fit displays anatomical interval error, then Apply. Pose unchanged, Undo/Redo and native PHYSIQUE layer. For original cutouts/shaded pics optional detail fit may improve region correspondence; default off is preserved. Extreme Giant may still refuse, do not force. Reprepare offline P16.0.
+
+
+# P17.0 artist sculpt round trip
+- While a canonical body is posed, Export → NOM · neutral artist sculpt base. Existing working pose should stay. Open base in Nomad; sculpt only (do not remesh, subdivide, reorder vertices or change UVs), save as NOM. Own Import mesh, verify original topology/UV message; alternative Try indexed sculpt sample. Fit indexed skeleton, inspect actual guides and use Undo/Redo / manual edits if needed. Bind exact GNM topology from neutral source. Pose, save/reopen, inspect weights.
+- Export → Editable PHYSIQUE and POSE, Nomad layers PHYSIQUE and BODY POSE: both 0 = aligned original neutral GNM; PHYSIQUE 100 = artist sculpt, BODY POSE 100 = posed sculpt. Original 37,105 vertices, 37,000 quads, 38,655 original UVs. Uncheck pose exports artist source shape. Reimport different topology or changed UVs: indexed buttons/artist checkbox absent, normal Own flow remains. Reprepare P17 offline.

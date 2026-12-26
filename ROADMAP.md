@@ -49,3 +49,5 @@
 - P15.2: explicit shape-only, shape+estimated reference stance, or hand off front image to Photo pose. Independent native layers and history; no arbitrary pose claim. Experimental artist thickness expansion rejected for geometry quality; pursue anatomy-aware constraints and compatible artist targets.
 
 - P16.0: anatomical silhouette interval fit optional when front mask has clear limb gaps; controlled 3D/held-out improvement, no claim of extreme stylised reconstruction. Investigate exact GNM artist-sculpt round trip and retained indexed skin weights for intentionally customised body shapes.
+
+- P17.0: exact original-GNM-topology artist sculpt roundtrip, neutral NOM base, local correspondence skeleton fit and exact original weights, compatible artist PHYSIQUE + BODY POSE layers. Strong controlled proof; allows user-authored extreme shapes while photo fit research remains separate. No arbitrary topology transfer or exact photo reconstruction claim.
