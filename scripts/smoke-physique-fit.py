@@ -40,6 +40,15 @@ with sync_playwright() as p:
  assert size==len(raw) and (m['count_vertex'],m['count_face'],m['count_uv'])==(37105,37000,38655)
  assert [l['name'] for l in m['layers']]==['PHYSIQUE','BODY POSE']
  page.locator('#closeExport').click();assert json.loads(save_text(page))==fitted
+ # Relaxed standing sample estimates nuisance reference stance only; output pose stays as existing Wave.
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ open_fit();page.get_by_role('button',name='Try relaxed standing sample').click();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ assert page.get_by_label('Reference pose').input_value()=='standing'
+ run_fit();assert 'Reference stance estimated' in page.locator('.fit-status').inner_text()
+ page.get_by_role('button',name='Apply fitted physique').click();relaxed=json.loads(save_text(page));assert relaxed['identity']!=original['identity'] and relaxed['rotations']==original['rotations'] and relaxed['expression']==original['expression']
+ page.locator('#undo').click();assert json.loads(save_text(page))==original
+ page.locator('#redo').click();assert json.loads(save_text(page))==relaxed
+ fitted=relaxed
  # Cancel leaves exact current state; sample loading alone never mutates.
  open_fit();sample_fit();page.get_by_role('button',name='Fit physique',exact=True).click();page.get_by_role('button',name='Cancel fit').click();assert json.loads(save_text(page))==fitted
  assert not errors,errors

@@ -1,4 +1,4 @@
-import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight} from '../Studio/physique-fit.js';import {extractMask,maskFeatures} from '../Studio/physique-mask.js';
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync,deflateSync,inflateSync} from 'node:zlib';import {extendModel} from '../Studio/model.js';import {newState,applyPreset} from '../Studio/pose.js';import {features,fit,silhouette,bodyHeight,standingReferencePose,STANCE_INITIAL} from '../Studio/physique-fit.js';import {extractMask,maskFeatures} from '../Studio/physique-mask.js';
 globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
 const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),e=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,e));
 const W=640,H=640;
@@ -44,11 +44,25 @@ for(const p of e.presets.filter(p=>['feminine','stocky','athletic'].includes(p.k
  if(p.key==='stocky')sample={format:'PoseLab sample turnaround',pose,height:Math.round(bodyHeight(target)*1000)/10,front:png(front).toString('base64'),side:png(side).toString('base64')};
 }
 const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,W,H),/No clear/);
-const asset='Studio/assets/physique-reference-sample.json',text=JSON.stringify(sample)+'\n';
-if(process.argv.includes('--write-sample'))fs.writeFileSync(asset,text);else{
+function verifySample(asset,sample){
+ const text=JSON.stringify(sample)+'\n';if(process.argv.includes('--write-sample'))fs.writeFileSync(asset,text);else{
  const saved=JSON.parse(fs.readFileSync(asset,'utf8'));assert.equal(saved.format,sample.format);assert.equal(saved.height,sample.height);assert.equal(saved.pose,sample.pose);
  const unpack=base64=>{const data=Buffer.from(base64,'base64'),parts=[];for(let at=8;at<data.length;){let n=data.readUInt32BE(at);if(data.toString('ascii',at+4,at+8)==='IDAT')parts.push(data.subarray(at+8,at+8+n));at+=12+n}return inflateSync(Buffer.concat(parts))};
  for(const k of ['front','side']){const x=unpack(saved[k]),y=unpack(sample[k]);assert.equal(x.length,y.length);let different=0;for(let i=0;i<x.length;i++)if(x[i]!==y[i])different++;assert(different<x.length*.001,'sample raster mismatch')}
 }
+
+}
+verifySample('Studio/assets/physique-reference-sample.json',sample);
+const stance=[-.75,.18,.55,.5,.1],start=newState(s);standingReferencePose(s,start.rotations,STANCE_INITIAL);
+const initialRef=s.evaluate(start.identity,start.expression,start.rotations,start.translation).slice(),initialNeutral=s.vBind.slice();
+const id=e.presets.find(p=>p.key==='stocky').identity.slice();id[10]+=.3;id[16]+=.25;id[19]-=.4;id[62]+=.35;start.identity.set(id);
+standingReferencePose(s,start.rotations,stance);const targetRef=s.evaluate(start.identity,start.expression,start.rotations,start.translation).slice(),trueNeutral=s.vBind.slice(),front=render(targetRef,0),side=render(targetRef,2);
+const target=[...maskFeatures(extractMask(front,W,H)),...maskFeatures(extractMask(side,W,H)),bodyHeight(trueNeutral)*.7],r=fit(s,target,'standing',null,8);
+standingReferencePose(s,start.rotations,r.referenceStance);const fittedRef=s.evaluate(r.identity,start.expression,start.rotations,start.translation).slice(),neutralFit=s.vBind.slice();
+const b3=error(held(initialRef),held(targetRef)),a3=error(held(fittedRef),held(targetRef)),bn=error(initialNeutral,trueNeutral)*Math.sqrt(3),an=error(neutralFit,trueNeutral)*Math.sqrt(3);
+console.log('Relaxed non-A/T references',r.shapeRMSBefore*100,r.shapeRMSAfter*100,'heldout',b3*100,a3*100,'neutral vertex mm',bn*1000,an*1000,'height cm',r.heightError*100,'calibrated stance',r.referenceStance);
+assert(r.shapeRMSAfter<r.shapeRMSBefore*.4 && a3<b3*.5 && an<bn*.5 && r.heightError<.04);
+const relaxed={format:'PoseLab sample turnaround',pose:'standing',height:Math.round(bodyHeight(trueNeutral)*1000)/10,front:png(front).toString('base64'),side:png(side).toString('base64')};
+verifySample('Studio/assets/physique-reference-relaxed.json',relaxed);
 if(process.env.POSEL_PHYSIQUE_SAMPLE_DIR){fs.mkdirSync(process.env.POSEL_PHYSIQUE_SAMPLE_DIR,{recursive:true});for(const v of ['front','side'])fs.writeFileSync(process.env.POSEL_PHYSIQUE_SAMPLE_DIR+'/'+v+'.png',Buffer.from(sample[v],'base64'))}
 console.log('Independent rasterized GNM A/T reference photo proof; held-out 3/4 view and per-vertex errors, actual coefficients only.');

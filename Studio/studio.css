@@ -160,3 +160,5 @@
 
 #nomPhysiqueRow[hidden],#nomPhysiqueHint[hidden],#assemblyModeRow[hidden]{display:none}
 #exportDialog{max-height:92dvh;overflow:auto}
+
+.fit-samples{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fit-samples button{font-size:13px;line-height:1.3;padding:8px;min-height:48px}

@@ -1,6 +1,6 @@
 // Controlled single-figure silhouette segmentation against uniform background.
 // No ML guessing or uploads; expose mask for inspection.
-import {ROWS} from './physique-fit.js?v=P14.0';
+import {ROWS} from './physique-fit.js?v=P14.2';
 export function extractMask(rgba,w,h,threshold=38){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<64||h<64||w*h>1024*1024||rgba.length!==w*h*4)throw Error('Choose a full-body reference, at least 64 pixels wide and tall.');
  const corners=[];for(const [x,y] of [[1,1],[w-8,1],[1,h-8],[w-8,h-8]])for(let j=0;j<7;j++)for(let i=0;i<7;i++){let k=((y+j)*w+x+i)*4;corners.push([rgba[k],rgba[k+1],rgba[k+2],rgba[k+3]])}

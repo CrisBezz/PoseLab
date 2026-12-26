@@ -184,3 +184,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - After sample or own matched physique, add pose (Photo or Wave). Export → Editable PHYSIQUE layer and Editable POSE sculpt layer. Nomad: set both 0% to original GNM; PHYSIQUE 100% = matched neutral physique; BODY POSE 100% = posed matched physique. With pose layer off, PHYSIQUE 0/100 retains same evaluated pose.
 - Optional fitted head → Head attach → Use latest Head Studio result. Export → Single GNM mesh · shared UVs and PHYSIQUE (enables BODY POSE + EXPRESSION). Nomad: one GNM mesh, set all three 0% then activate PHYSIQUE, BODY POSE, EXPRESSION in order. Original UVs unchanged or optional atlas. Separate output remains available; adjust paired object sliders together. Native intermediate body-rotation offsets are additive mesh deltas, not live FK. Save project/reopen.
 - Prepare P14.1 offline, disconnect, try sample physique and native PHYSIQUE export. Browser origin-disconnected gate passed.
+
+# P14.2 Auto standing reference
+- Shape → Match physique from photos → Try relaxed standing sample. Fit: inspect amber/green outline and estimated-reference-stance notice. Expect ~2.78%→.17% silhouette error when starting Neutral. Apply; working pose (e.g. Wave) stays, only physique changes. Undo/Redo, PHYSIQUE + BODY POSE NOM export.
+- Try corresponding relaxed upright front/side images using Auto standing. Real extreme stylised proportions may be outside the GNM basis; if poor fit, no Apply. Not arbitrary seated/dynamic image or exact sculpt reconstruction.
+- Prepared P14.2 offline: repeat relaxed sample, download native PHYSIQUE.
