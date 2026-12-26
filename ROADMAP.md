@@ -30,5 +30,5 @@
 - Later optional: compact model packaging/quantization, reliable side/stylised fit, and head identity lock + live capture pose/expression only if stable and practical on iPad; otherwise keep capture optional/off-device, prioritise photo workflow.
 
 - P13.0 separate Head/Body assembly: proven full official topology mapping, neck seam, local head transfer, exact native body/expression layers, optional headless custom body; iPad acceptance pending.
-- P13.1: optional single canonical GNM mesh retaining all original topology and UVs; direct local Head→Body handoff.
+- P13.1: implemented optional single canonical GNM mesh retaining all original topology and UVs; direct explicit local Head→Body handoff. Browser and independent native proof passed; device acceptance pending.
 - P14 priority (Cris 26 Dec 11:36): genuine GNM body physique from multiple stylised turnaround photos/sketches plus separately editable pose. Begin with calibrated neutral front/side silhouettes and landmark fitting in genuine existing identity basis; quantify held-out view and shape recovery before promising arbitrary references. Retain same indexed topology/UVs for painting; pose and physique morph endpoints explicitly verified in Nomad. Unknown hidden geometry and extreme stylistic shapes may be outside the learned basis; report residuals and allow manual refinement.

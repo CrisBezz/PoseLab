@@ -21,3 +21,5 @@ Auto-pose Body from photo/sketch → fit head features separately in Head Studio
 - Live capture later only if consistent: sample neutral/oblique calibration frames to lock identity, then update expression/camera without identity drift. Benchmark official small GLR and existing MediaPipe calibration/retarget path, reject failed fit/discontinuities; no live capture integration if iPad cannot maintain stable results. This is lower priority than photo/sketch-to-Nomad workflow.
 
 P13.0 achieved verified shared topology map and canonical neck seam, separate unequal-density native objects, exact BODY POSE and EXPRESSION endpoints, and manual placement on genuinely headless Own body. Next: optional unified canonical native output retaining original UVs, local handoff, and calibrated multiview body identity fitting requested by Cris.
+
+P13.1 achieved optional unified canonical mesh (same 37,105 vertices, 37,000 quads, original UV layout or existing atlas), exact independent Nomad layer endpoints and explicit one-record same-origin local handoff from actual Head Studio to already posed Body. No change to custom arbitrary topology; separate output still available.

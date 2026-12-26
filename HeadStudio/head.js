@@ -6,7 +6,7 @@ import {ownOBJ,ownNOM} from '../Studio/own-export.js?v=P12.1';
 import {download,downloadNomad} from '../Studio/export.js?v=P6.0';
 import {MODEL_URL,MODEL_SHA,GLR_ROOT,GLR_SHA,META_SHA,verifiedAsset,readHeadModel,evaluateHead,headMesh} from './head-model.js?v=P12.1';
 import {expressionNOM} from './head-export.js?v=P12.1';
-import {makeHeadPack} from '../Studio/head-transfer.js?v=P13.0';
+import {makeHeadPack,writeHeadHandoff,clearHeadHandoff} from '../Studio/head-transfer.js?v=P13.1';
 const $=id=>document.getElementById(id),msg=s=>$('status').textContent=s;
 function loadingStage(title,detail=''){
  $('loadStage').textContent=title;$('loadDetail').textContent=detail;$('loadProgress').removeAttribute('value');msg(title);
@@ -21,7 +21,7 @@ function assetProgress(label){
 }
 const WASM_ROOT='https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/';
 let m=null,engine=null,TensorClass=null,faceDetector=null,views=[],selected=-1,fitted=null,worker=null,busy=false,serial=0,loadedExpressionIndex=0,scene,camera,renderer,orbit,display,mesh,latest;
-function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;}
+function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;}
 function createScene(){
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x303943);$('canvas').append(renderer.domElement);
  scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.005,10);orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.16;orbit.maxDistance=3;scene.add(new T.HemisphereLight(0xeaf1ff,0x776d66,1.5));
@@ -158,10 +158,14 @@ $('saveNOM').onclick=()=>{if(!fitted||!latest)return;try{
  msg(layer?'NOM exported · EXPRESSION layer 0% neutral / 100% matched.':'NOM exported · current baked preview.');
  }catch(e){msg(e.message)}};
 $('saveOBJ').onclick=()=>{if(fitted&&latest)download(ownOBJ(mesh,latest),'PoseLab-Head.obj','text/plain')};
-$('sendBody').onclick=()=>{if(!fitted)return;try{
+function currentHeadPack(){
  const neutral=evaluateHead(m,fitted.id,null,+$('strength').value),matched=evaluateHead(m,fitted.id,fitted.expressions[expressionIndex()],+$('strength').value,1);
- const pack=makeHeadPack(m.base,neutral,matched,m.quads,m.uvs);
- download(JSON.stringify(pack),'PoseLab-Fitted-Head.poseheadmesh','application/json');msg('Head for Body exported. Open Body Studio → Head attach and choose the .poseheadmesh file.');
+ return JSON.stringify(makeHeadPack(m.base,neutral,matched,m.quads,m.uvs));
+}
+$('localBody').onclick=async()=>{if(!fitted||busy)return;try{await writeHeadHandoff(currentHeadPack());msg('Head ready on this device. In Body Studio → Head attach, use latest Head Studio result.')}catch(e){msg(e.message)}};
+$('clearHandoff').onclick=async()=>{try{await clearHeadHandoff();msg('Local head handoff cleared. Your current fit is unchanged.')}catch(e){msg(e.message)}};
+$('sendBody').onclick=()=>{if(!fitted)return;try{
+ download(currentHeadPack(),'PoseLab-Fitted-Head.poseheadmesh','application/json');msg('Head for Body exported. Open Body Studio → Head attach and choose the .poseheadmesh file.');
  }catch(e){msg(e.message)}};
 $('saveHead').onclick=()=>{if(fitted)download(JSON.stringify({format:'PoseLab Head',version:1,model:MODEL_SHA,id:fitted.id,expressions:fitted.expressions,strength:+$('strength').value,expression:$('expression').checked,expressionIndex:expressionIndex(),expressionStrength:+$('expressionStrength').value,expressionLayer:$('expressionLayer').checked}),'PoseLab-Head.posehead','application/json')};
 $('openHead').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>128*1024)throw Error('Head parameter file too large');const p=JSON.parse(await f.text());

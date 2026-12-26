@@ -170,3 +170,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - Head Studio → Fit shared head → Export head for Body. Body Studio: choose physique and pose, Head attach → select .poseheadmesh. Inspect neck in Front/Side/three-quarter; adjust scale and offsets, preview expression. Change body pose; head follows.
 - Export assembled NOM. In Nomad inspect separate body and head objects; BODY POSE and EXPRESSION layers at 0/100; both BODY POSE controls must be adjusted together. Save/open PoseLab project, verify pose, head, placement and expression. Remove head restores normal original body and export options.
 - Optional advanced: bind your truly headless Own mesh, confirm headless and attach; adjust manual placement. No automatic cut/weld for arbitrary topology.
+
+# P13.1 single shared-UV body and local handoff
+- In Head Studio fit photo(s), tap Send fitted head to Body. In existing Body tab, pose a character and choose Head attach → Use latest Head Studio result. Confirm pose remains. Export → Head and body topology → Single GNM mesh · shared UVs; Original GNM UVs or Single atlas. Nomad: one quad body/head object, BODY POSE 0/100 and EXPRESSION 0/100. Confirm no neck split. Separate body+head still available.
+- Clear local handoff in Head Studio then try on Body; current attachment remains, new import refuses, portable .poseheadmesh still works. Save .poselab project for permanent backup.

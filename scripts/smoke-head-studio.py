@@ -2,19 +2,20 @@ from playwright.sync_api import sync_playwright
 import os, json, pathlib, struct
 assets=pathlib.Path(os.environ.get('GNM_HEAD_ASSETS','/tmp/headAssets'))
 runtime=pathlib.Path(os.environ.get('GNM_LITERT_RUNTIME','/tmp/headRuntime/node_modules/@litertjs/core/wasm'))
-def native(raw):
+def native(raw,unified=False):
  assert raw.startswith(b'Nomad Sculpt')
  size,jat,jlen,bat,bsize=struct.unpack_from('<5Q',raw,16)
  m=json.loads(raw[jat:jat+jlen])['meshes'][0]
- assert size==len(raw) and m['count_vertex']==17821 and m['count_face']==17662 and m['count_uv']==17662*4
- assert m['vertices']['length']==17821*3*4 and m['faces']['length']==17662*4*4
+ v,f,u=(37105,37000,38655) if unified else (17821,17662,17662*4)
+ assert size==len(raw) and (m['count_vertex'],m['count_face'],m['count_uv'])==(v,f,u)
+ assert m['vertices']['length']==v*3*4 and m['faces']['length']==f*4*4
  def field(desc):return raw[bat+desc['offset']:bat+desc['offset']+desc['length']]
  return m,field
 def floats(raw):return struct.unpack('<%df'%(len(raw)//4),raw)
 with sync_playwright() as p:
  proxy={'server':os.environ['HTTPS_PROXY'],'bypass':'127.0.0.1,localhost'} if os.environ.get('GNM_HEAD_PROXY')=='1' and os.environ.get('HTTPS_PROXY') else None
  b=p.chromium.launch(proxy=proxy,executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
- page=b.new_page(ignore_https_errors=bool(proxy),viewport={'width':1194,'height':834},device_scale_factor=1,has_touch=True,is_mobile=True,accept_downloads=True)
+ ctx=b.new_context(ignore_https_errors=bool(proxy),viewport={'width':1194,'height':834},device_scale_factor=1,has_touch=True,is_mobile=True,accept_downloads=True);page=ctx.new_page()
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:print(m.type,m.text[:160],flush=True) if m.type in ('warning','error') else None)
  if os.environ.get('GNM_HEAD_LOCAL')=='1':
   def route(r):
@@ -54,6 +55,18 @@ with sync_playwright() as p:
  if os.environ.get('POSEL_REAL_HEAD_PACK'):
   with page.expect_download() as out:page.locator('#sendBody').click()
   pack=out.value.path().read_bytes();assert json.loads(pack)['format']=='PoseLab fitted head mesh';pathlib.Path(os.environ['POSEL_REAL_HEAD_PACK']).write_bytes(pack)
+  # Actual browser local handoff across two same-origin tabs; body is already posed.
+  body=page.context.new_page();body.goto('http://127.0.0.1:8765/Studio/');body.wait_for_selector('body[data-ready=true]',timeout=90000)
+  body.get_by_role('button',name='Wave',exact=True).click()
+  page.locator('#localBody').click();page.wait_for_function("document.querySelector('#status').textContent.includes('Head ready on this device')")
+  body.locator('[data-tab=attach]').click();body.get_by_role('button',name='Use latest Head Studio result').click();body.get_by_label('Head scale').wait_for(timeout=30000)
+  body.locator('#export').click();body.locator('#assemblyMode').select_option('unified')
+  with body.expect_download() as out:body.locator('#nom').click()
+  m,_=native(out.value.path().read_bytes(),unified=True);assert m['count_vertex']==37105 and m['count_face']==37000 and [l['name'] for l in m['layers']]==['BODY POSE','EXPRESSION']
+  body.locator('#closeExport').click();body.get_by_role('button',name='Remove attached head').click()
+  page.locator('#clearHandoff').click();page.wait_for_function("document.querySelector('#status').textContent.includes('handoff cleared')")
+  body.get_by_role('button',name='Use latest Head Studio result').click();body.wait_for_function("document.body.textContent.includes('No local Head Studio result yet')");body.close()
+  print('Actual Head → already posed Body local handoff, unified NOM and clear handoff passed',flush=True)
  page.locator('#strength').fill('0');neutral_obj=download('saveOBJ').decode()
  page.locator('#strength').fill('1');obj=download('saveOBJ').decode()
  assert obj.count('\nv ')==17821 and obj.count('\nf ')==17662 and obj!=neutral_obj

@@ -12,3 +12,11 @@ assert np.array_equal(a('body.posed'),b.vertices) and np.array_equal(a('head.exp
 err=max(np.max(np.abs(b.vertices-b.layers[0]['offsets']-a('body.base'))),np.max(np.abs(h.vertices-h.layers[1]['offsets']-a('head.pose'))),np.max(np.abs(h.vertices-h.layers[1]['offsets']-h.layers[0]['offsets']-a('head.base'))))
 assert err<2e-7
 print('Independent Nomad Link: separate body 19,394 + head 17,821 vertices, BODY POSE and EXPRESSION exact endpoint recovery',err)
+
+u=mod.geometry(mod.NomFile(pathlib.Path(str(f)+'.unified')),0)
+assert u.valid() and (u.count_vertex,u.count_face)==(37105,37000)
+assert [x['config']['name'] for x in u.layers]==['BODY POSE','EXPRESSION']
+assert np.array_equal(a('unified.expression'),u.vertices)
+err=max(np.max(np.abs(u.vertices-u.layers[1]['offsets']-a('unified.pose'))),np.max(np.abs(u.vertices-u.layers[1]['offsets']-u.layers[0]['offsets']-a('unified.base'))))
+assert err<2e-7
+print('Independent Nomad Link: unified native GNM, exact layer endpoint recovery',err)

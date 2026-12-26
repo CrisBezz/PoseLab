@@ -1,6 +1,6 @@
 // Keep independent head/body topology; verified GNM head correspondences
 // drive the actual GNM deformation rig, not a second pose solver.
-import {headMap,seamFade,headSeam,HEAD_V,transferHeadMesh} from './head-transfer.js?v=P13.0';
+import {headMap,seamFade,headSeam,HEAD_V,transferHeadMesh} from './head-transfer.js?v=P13.1';
 import {skinOwn,OWN_K} from './own-rig.js?v=P6.1';
 const headMask=new Uint8Array(37105);for(const i of headMap)headMask[i]=1;
 export const defaultHeadSettings=()=>({scale:1,offset:[0,0,0],expression:1,custom:false});
@@ -51,3 +51,9 @@ export function posedAttachment(pack,s,settings,binding=mappedBinding(s)){
  const rest=headRest(pack,s,settings);return {...rest,posedNeutral:skinOwn(rest.neutral,binding,s),posedExpression:skinOwn(rest.expressed,binding,s),mesh:transferHeadMesh(pack)};
 }
 export function seamError(head,body){let e=0;for(const i of headSeam)for(let k=0;k<3;k++)e=Math.max(e,Math.abs(head[i*3+k]-body[headMap[i]*3+k]));return e}
+
+// Insert verified head correspondence into a copy of the original body vertex array.
+export function unifiedVertices(body,head){
+ if(body.length!==37105*3||head.length!==HEAD_V*3)throw Error('Invalid canonical assembly array lengths.');
+ const out=body.slice();for(let i=0;i<HEAD_V;i++)out.set(head.subarray(i*3,i*3+3),headMap[i]*3);return out;
+}

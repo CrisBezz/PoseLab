@@ -22,8 +22,10 @@ with sync_playwright() as p:
   with page.expect_file_chooser() as fc:chooser.tap(position={'x':22,'y':20})
   fc.value.set_files({'name':'head.poseheadmesh','mimeType':'application/octet-stream','buffer':pack.read_bytes()})
   page.get_by_label('Expression preview').wait_for(timeout=30000)
- def nom():
+ def nom(unified=False,atlas=False):
   click('export');assert page.locator('#nomLayer').is_checked() and page.locator('#obj').is_disabled()
+  if unified:page.locator('#assemblyMode').select_option('unified')
+  if atlas:page.locator('#uvMode').select_option('atlas')
   assert page.locator('#nom').is_enabled(),page.locator('#nomShareStatus').text_content()
   with page.expect_download() as out:click('nom')
   raw=out.value.path().read_bytes();click('closeExport');return raw
@@ -35,6 +37,10 @@ with sync_playwright() as p:
  assert [m['count_face'] for m in p0['meshes']]==[19338,17662]
  assert [l['name'] for l in p0['meshes'][1]['layers']]==['BODY POSE','EXPRESSION']
  assert [l['name'] for l in p0['meshes'][0]['layers']]==['BODY POSE']
+ unified=nom(unified=True);u,uf=native(unified);assert len(u['meshes'])==1
+ um=u['meshes'][0];assert (um['count_vertex'],um['count_face'],um['count_uv'])==(37105,37000,38655) and [l['name'] for l in um['layers']]==['BODY POSE','EXPRESSION']
+ atlas=nom(unified=True,atlas=True);am,af=native(atlas);assert am['meshes'][0]['count_uv']==38984
+ assert uf(um,'vertices')==af(am['meshes'][0],'vertices') and uf(um,'faces')==af(am['meshes'][0],'faces')
  if os.environ.get('P13_SCREENSHOTS'):page.screenshot(path='/tmp/p13-canonical.png')
  with page.expect_download() as out:click('save')
  saved=out.value.path().read_bytes();j=json.loads(saved);assert j['format']=='PoseLab assembly' and j['placement']['scale']==1.1
