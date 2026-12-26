@@ -83,3 +83,5 @@
 - P31.0: optional artist camera yaw refinement with independent held-out proof, explicit orthographic limits. Next retain selected artist contribution layers after committing/binding, with compatible native posed export.
 
 - P32.0: preserve selected artist contribution layers through commit/bind/project reopen and export independent native posed components. Next device-validation round checks the P27–P32 palette, calibrated fit and layered export together; prioritize any device defects over new features.
+
+- P32.1: focused device-feedback viewport fix, constant screen-space joint markers. P32 bundle and P32.1 device acceptance pending.

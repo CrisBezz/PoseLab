@@ -238,3 +238,6 @@
 
 ## 2026-12-26 — P32.0 persistent posed artist components
 - Artist palette commitment retains chosen contribution geometry through exact binding, history and versioned Own project reopen. Native bound A/B + optional BODY POSE layers; no parallel rig or topology change. Endpoint proof, native independent reader, actual browser byte-identical project re-export and offline verified; attached-head export retains separate established mode.
+
+## 2026-12-27 — P32.1 screen-space joint nodes
+- Cris reported giant occluding finger markers at close zoom; P32 still under iPad test. Replaced world-size balls with camera-facing, depth-scaled screen-pixel circles, preserving nearest-node touch picking, symmetry/IK colors and selected size emphasis; no geometry or project changes. Actual rendered hand close-up checked; exact 8/10px across 15x zoom, portrait/mitten/Own binding and touch selection verified.

@@ -283,3 +283,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P32.0 posed artist palette components
 - Open portable palette, set 30/45, Use blended sculpt → Fit indexed skeleton → Bind exact GNM topology → Pose → Wave. Export → Editable artist A/B contributions; BODY POSE enabled. Nomad: both ARTIST sliders 100% restore chosen sculpt, zero removes each contribution; BODY POSE 0% unposes, 100% restores pose. Save/reopen .poselab, export same native layers. While fitted head attached, use PHYSIQUE/BODY POSE/EXPRESSION instead. Detaching head restores component export. Reprepare Body offline P32; Head P22 unchanged.
+
+# P32.1 fixed-screen joint nodes
+- Zoom from full body to close hand in Full hands mode; nodes remain small at every depth. Tap adjacent finger nodes, Rotate and fine-tune; selected/mirrored/IK highlights remain. Orbit, pinch, pan and switch portrait; toggle Mitten and Rig. Repeat on bound Own. P32 artist bundle is still under device test; P32.1 changes display only. Reprepare offline if used.
