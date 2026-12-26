@@ -73,3 +73,5 @@
 - P26.0: full mask coverage refinement and per-view refusal gate for artist pair matching, exact 62% known browser sample. More sculpt endpoints and arbitrary pose reference matching remain separate evidence-gated research.
 
 - P27.0: manual convex three-sculpt palette in existing artist preview. Next calibrated two-weight photo fit with independent held-out proof.
+
+- P28.0: photo matching with two authored contributions (three endpoints), bounded simplex search and full mask guard. Next portable artist palette preserving original source topology and authored endpoints.

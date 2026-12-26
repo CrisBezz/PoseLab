@@ -223,3 +223,6 @@
 
 ## 2026-12-26 — P27.0 three-sculpt artist palette
 - P26 iPad PASS. Added optional third exact indexed sculpt, convex base + two weights with explicit remaining base contribution and clamping, sample of distinct hip/leg shape. Actual browser numeric 25/30/45, source preservation and exact cancel/undo/redo.
+
+## 2026-12-26 — P28.0 calibrated two-weight artist fit
+- Bounded convex simplex coarse/fine search, actual projected full masks, P26 refusal guard. Independent GNM 35/25 controlled sample matched both weights, held-out and actual mesh exact; browser native layers and previous pair-fit passed.

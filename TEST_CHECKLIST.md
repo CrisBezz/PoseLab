@@ -268,3 +268,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P27.0 three-sculpt palette
 - Own → Try indexed sculpt sample → Blend artist physique → Try additional sculpt sample. Set imported 30%, additional 45% (base 25%). Move above remaining amount and confirm other slider clamps. Orbit, Use blended sculpt or Cancel. Undo/Redo before binding. Add another real sculpt only if same original GNM quads/UVs and source coordinates. P27 offline reprepare.
+
+# P28.0 three-sculpt calibrated fitting
+- Own → Try indexed sculpt sample → Blend artist physique → Try additional sculpt sample → Match blend from photos → Try known 35% + 25% artist sample → Fit artist blend. Expect 35% and 25%, 40% base, full silhouette review near 100% on this controlled sample. Use fitted blend strength, Use blended sculpt, fit/bind, pose/export. Real reference images require the same upright stance and appropriate authored targets. Pair fitting unchanged.

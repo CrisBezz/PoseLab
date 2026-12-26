@@ -2,7 +2,7 @@ import {verifiedModel,verifiedPhysique,extendModel} from './model.js';
 import {fitCalibrated,standingReferencePose,STANCE_INITIAL} from './physique-fit.js?v=P18.0';
 import {newState,applyPreset} from './pose.js';
 import {buildComparison} from './physique-compare.js?v=P19.0';
-import {fitArtistMorph,artistMorphSample} from './artist-fit.js?v=P26.0';
+import {fitArtistMorph,artistMorphSample} from './artist-fit.js?v=P28.0';
 import './vendor/gnm-body.js';
 self.onmessage=async e=>{
  try{

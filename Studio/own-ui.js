@@ -73,8 +73,8 @@ export function createOwnUI(api){
  $('ownArtistThirdStrength').value=String(Math.round(blend.thirdStrength*100));$('ownArtistThirdOut').textContent=Math.round(blend.thirdStrength*100)+'%';
  $('ownArtistThirdLabel').textContent=blend.thirdLabel||'';
  $('ownArtistWeights').textContent='Base '+Math.round((1-blend.strength-blend.thirdStrength)*100)+'% · Imported '+Math.round(blend.strength*100)+'% · Additional '+Math.round(blend.thirdStrength*100)+'%';
- $('ownArtistPhotoFit').disabled=!!blend.loading||!!blend.third;
- $('ownArtistPhotoFit').title=blend.third?'Remove the third target for two-sculpt photo fitting.':''}$('ownOrderTools').hidden=bound||exact||!api.indexedOrderCandidate();$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
+ $('ownArtistPhotoFit').disabled=!!blend.loading;
+ $('ownArtistPhotoFit').title=blend.third?'Search two sculpt contributions.':''}$('ownOrderTools').hidden=bound||exact||!api.indexedOrderCandidate();$('ownTitle').textContent=m.name;$('ownCounts').textContent=(m.positions.length/3).toLocaleString()+' vertices · '+(m.faceOffsets.length-1).toLocaleString()+' faces · '+(m.completeUV?'indexed UVs':m.partialUV?'partial UVs':'no UVs')+' · '+m.groups.length+' group(s)';
   $('ownWarnings').textContent=(m.positions.length/3>150000||m.triangleIndices.length/3>300000?'Dense mesh: binding and posing may be slower on iPad. ':'')+m.warnings.join(' ');$('ownGuide').checked=own.guide;$('ownWeights').checked=!!own.weightView;$('ownBone').hidden=!own.weightView;
   if(displayed!==own){setFields(own.alignment.settings);$('ownBone').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));$('ownFitJoint').replaceChildren(...api.joints().map((n,i)=>new Option(n.replaceAll('_',' '),i)));displayed=own}
   $('ownBone').value=String(Math.max(0,api.selected()));
