@@ -1,7 +1,7 @@
 """Actual real-mesh negative facial preset refinement in Body and Head."""
 import json,math,os,pathlib
 from playwright.sync_api import sync_playwright
-data=json.loads(pathlib.Path(os.environ.get('POSEL_FACE_FIXTURE','/tmp/signed-face-fixture.json')).read_text())
+data=json.loads(pathlib.Path(os.environ.get('POSEL_FACE_FIXTURE','/tmp/face-fixture.json')).read_text())
 assets=pathlib.Path(os.environ.get('GNM_HEAD_ASSETS','/tmp/headAssets'))
 runtime=pathlib.Path(os.environ.get('GNM_LITERT_RUNTIME','/tmp/headRuntime/node_modules/@litertjs/core/wasm'))
 url=os.environ.get('POSEL_TEST_URL','http://127.0.0.1:8765')
