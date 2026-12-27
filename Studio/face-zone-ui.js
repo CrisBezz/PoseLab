@@ -1,3 +1,4 @@
+import {featherZoneMap} from './zone-feather.js?v=P40.0';
 import * as T from './vendor/three.module.js';
 import {zoneValue,applyZone} from './face-zones.js?v=P38.1';
 import {faceTargets,hitFaceTarget} from './face-targets.js?v=P38.1';
@@ -6,19 +7,21 @@ const pct=(z,a)=>Math.round(clamp(zoneValue(z,a))*100);
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 // One direct manipulation owner, shared by the two studios. Hover and touch
 // use the real mesh ray and local anatomical anchors, never a screen image.
-export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,enabled,getValues,begin,preview,finish,notify,targetBuilder=faceTargets,readValue=zoneValue,applyValue=applyZone,formatValue=null,ui={}}){
+export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,enabled,getValues,begin,preview,finish,notify,targetBuilder=faceTargets,readValue=zoneValue,applyValue=applyZone,formatValue=null,ui={},presentation=null}){
  const names={title:'Direct facial posing',toggle:'Face drag',map:'Show facial zones',picker:'Facial zone picker',auto:'Auto pick facial zone',sliders:'Facial zone sliders',...ui};
  const percent=(z,a)=>Math.round(clamp(readValue(z,a))*100),display=(z,a)=>formatValue?formatValue(z,a):percent(z,a)+'%';
  const ray=new T.Raycaster(),point=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),bary=new T.Vector3(),ndc=new T.Vector2();
  const legend=el('div');legend.className=ui.legendClass||'face-zone-legend';legend.hidden=true;legend.setAttribute('aria-live','polite');canvas.parentElement.append(legend);
  let highlight=null,highlightMesh=null,hover=null,stroke=null,selected=null,forced='',controls=null,slider=null,targets=null,mapVisible=true,mapButton=null,paintKey=null,single=null,highlightVersion=-1;
- function targetData(){const mesh=getMesh();if(!mesh)return null;if(!targets||targets.owner.length!==mesh.geometry.attributes.position.count||targets.zones!==getZones()){clear();targets=targetBuilder(getZones(),mesh.geometry.attributes.position.count);}return targets}
- function colorOf(z){const t=targetData();return t?.colors[t.zones.indexOf(z)]||'#efb36b'}
+ function targetData(){const mesh=getMesh();if(!mesh)return null;if(!targets||targets.owner.length!==mesh.geometry.attributes.position.count||targets.zones!==getZones()){clear();targets=targetBuilder(getZones(),mesh.geometry.attributes.position.count);targets.feather=featherZoneMap(targets,mesh.geometry.index.array);}return targets}
+ function colorOf(z){if(z?.color)return z.color;const t=targetData();return t?.colors[t.zones.indexOf(z)]||'#efb36b'}
  function updateLegend(z){if(!z){legend.hidden=true;return}legend.textContent=z.label+' · '+display(z,getValues());legend.style.borderColor=colorOf(z);legend.style.color=colorOf(z);legend.hidden=false}
- function clear(){if(highlight){scene.remove(highlight);highlight.geometry.dispose();highlight.material.dispose();highlight=null;highlightMesh=null}hover=null;paintKey=null;highlightVersion=-1;legend.hidden=true}
+ function clearSurface(){if(highlight){scene.remove(highlight);highlight.geometry.dispose();highlight.material.dispose();highlight=null;highlightMesh=null}paintKey=null;highlightVersion=-1}
+ function clear(){clearSurface();presentation?.clear();hover=null;legend.hidden=true}
  function show(z){
   if(!enabled()){clear();return}
-  const mesh=getMesh(),t=targetData();if(!mesh||!t)return;
+  if(presentation?.active()){clearSurface();hover=z;presentation.show(z,mapVisible);updateLegend(z);notify();return}
+  presentation?.clear();const mesh=getMesh(),t=targetData();if(!mesh||!t)return;
   hover=z;
   if(!highlight||highlightMesh!==mesh){
    clear();hover=z;const g=new T.BufferGeometry();g.setAttribute('position',mesh.geometry.attributes.position.clone());g.setAttribute('color',new T.BufferAttribute(new Float32Array(t.owner.length*4),4));g.setIndex(mesh.geometry.index.clone());
@@ -27,13 +30,14 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
   const active=z?t.zones.indexOf(z)+1:0,key=active+':'+mapVisible;
   if(key!==paintKey){
    const color=highlight.geometry.attributes.color,rgba=color.array,palette=t.colors.map(hex=>new T.Color(hex));
-   for(let i=0;i<t.owner.length;i++){const id=t.owner[i],v=t.visible[i];if(!id||!v){rgba[i*4+3]=0;continue}const col=palette[id-1],alpha=id===active?.92:mapVisible?(active?.24:.62):0;rgba.set([col.r,col.g,col.b,v*alpha],i*4)}
+   for(let i=0;i<t.owner.length;i++){const id=t.owner[i],v=t.feather[i];if(!id||!v){rgba[i*4+3]=0;continue}const col=palette[id-1],alpha=id===active?.92:mapVisible?(active?.24:.62):0;rgba.set([col.r,col.g,col.b,v*alpha],i*4)}
    color.needsUpdate=true;paintKey=key;
   }
   if(highlightVersion!==mesh.geometry.attributes.position.version){highlight.geometry.attributes.position.array.set(mesh.geometry.attributes.position.array);highlight.geometry.attributes.position.needsUpdate=true;highlightVersion=mesh.geometry.attributes.position.version}
   highlight.visible=mapVisible||!!z;updateLegend(z);notify();
  }
  function pick(e){
+  if(presentation?.active())return presentation.pick(e,forced);
   const mesh=getMesh(),r=canvas.getBoundingClientRect(),t=targetData();if(!mesh||!t||!r.width||!r.height)return null;
   camera.updateMatrixWorld();mesh.updateMatrixWorld();ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ndc,camera);
   const hit=ray.intersectObject(mesh,false)[0];if(!hit?.face)return null;

@@ -1,8 +1,10 @@
+import {bodyFaceZones} from './face-zones.js?v=P38.1';
+import {expressionPresets,mountExpressionGallery} from './expression-presets.js?v=P40.0';
 import {startingPhysiqueBlend,startingPhysiquePosition} from './starting-physique.js?v=P39.1';
 import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P4.0';
 import {download} from './export.js?v=P3.1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
-const detailsState=new Map();
+const detailsState=new Map(),expressionCache=new WeakMap();
 function group(parent,title,open=false){
  const d=el('details',null,'physique-group');d.open=detailsState.get(title)??open;d.append(el('summary',title));d.ontoggle=()=>detailsState.set(title,d.open);parent.append(d);return d;
 }
@@ -67,6 +69,8 @@ export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,f
  const data=solver.raw.physique;
  section(panel,'Face and tongue');
  const focus=el('button','Frame head','wide');focus.onclick=frame;panel.append(focus);const colors=el('button','Eye & mouth colours','wide');const sync=()=>colors.setAttribute('aria-pressed',String(isDetailColored()));colors.onclick=()=>{detailColors(!isDetailColored());sync()};sync();refresh(sync);panel.append(colors);
+ let presets=expressionCache.get(solver);if(!presets){presets=expressionPresets(bodyFaceZones(solver),state.expression.length);expressionCache.set(solver,presets)}
+ const gallery=mountExpressionGallery(panel,presets,{getValues:()=>state.expression,apply:values=>transaction(()=>state.expression.set(values))});refresh(gallery.sync);
  panel.append(el('p','Tongue adjustment is manual. Open the mouth using the opening control before moving it forward; extreme settings can intersect. No automatic tongue tracking.'));
  function expressionMeasure(label,m){
   const row=el('div',null,'slider'),lab=el('label',label),out=el('output'),input=el('input');input.type='range';input.step='.5';input.setAttribute('aria-label',label);row.append(lab,out,input);panel.append(row);

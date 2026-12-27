@@ -240,3 +240,6 @@
 .starting-blend .slider{margin:0;grid-template-columns:1fr auto}.starting-blend .slider input{min-height:38px}
 .starting-blend-anchors{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted)}
 .starting-blend p{font-size:12px;margin:8px 0 0;line-height:1.35}
+.shape-bone-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.shape-bone-overlay[hidden]{display:none}
+.bone-shape-buttons{margin:7px 0}.bone-shape-buttons button{font-size:12px;padding:8px 5px}

@@ -1,5 +1,6 @@
+import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P40.0';
 import {headFaceZones} from '../Studio/face-zones.js?v=P38.1';
-import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P39.0';
+import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P40.0';
 import {headMap} from '../Studio/head-transfer.js?v=P13.1';
 import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';
@@ -29,13 +30,13 @@ function assetProgress(label){
 }
 const WASM_ROOT='https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/';
 let m=null,engine=null,TensorClass=null,faceDetector=null,views=[],selected=-1,fitted=null,worker=null,busy=false,serial=0,loadedExpressionIndex=0,scene,camera,renderer,orbit,display,mesh,latest;
-let manualEx=null,faceDrag=false,faceUI=null,faceZones=[],faceUndo=[],faceRedo=[];
+let manualEx=null,faceDrag=false,faceUI=null,faceZones=[],faceUndo=[],faceRedo=[],expressionGallery=null;
 const copyManual=()=>manualEx?Array.from(manualEx):null;
 const identity=()=>fitted?.id||new Float32Array(m.ni);
 function visibleExpression(){return manualEx||Float32Array.from(fitted&&$('expression').checked?fitted.expressions[expressionIndex()]:new Float32Array(m.ne),v=>v*+$('expressionStrength').value)}
 function outputExpression(){return manualEx||fitted?.expressions[expressionIndex()]||new Float32Array(m.ne)}
 function hasHead(){return !!fitted||!!manualEx}
-function syncManual(){if(!$('manualUndo'))return;$('manualUndo').disabled=busy||!faceUndo.length;$('manualRedo').disabled=busy||!faceRedo.length;$('manualReset').disabled=busy||!manualEx}
+function syncManual(){expressionGallery?.sync();if(!$('manualUndo'))return;$('manualUndo').disabled=busy||!faceUndo.length;$('manualRedo').disabled=busy||!faceRedo.length;$('manualReset').disabled=busy||!manualEx}
 function clearManual(){faceUI?.release();manualEx=null;faceUndo=[];faceRedo=[];syncManual()}
 function manualHistory(redo=false){faceUI?.release();const from=redo?faceRedo:faceUndo,to=redo?faceUndo:faceRedo;if(!from.length)return;to.push(copyManual());manualEx=from.pop();updateHead()}
 function reviewAvailable(){return !!fitted?.points?.length&&fitted.points.length===views.length&&views.every(v=>v.detected)}
@@ -52,6 +53,10 @@ function createScene(){
  markDirty=()=>dirty=true;faceZones=headFaceZones(m,headMap,EX_IDS);
  faceUI=installFaceZoneUI({canvas:renderer.domElement,camera,scene,orbit,getMesh:()=>display,getZones:()=>faceZones,enabled:()=>faceDrag&&!busy&&!!m,getValues:visibleExpression,begin:copyManual,preview:a=>{manualEx=Array.from(a);updateHead()},finish:(prior,cancel)=>{if(cancel){manualEx=prior;updateHead()}else if(JSON.stringify(prior)!==JSON.stringify(manualEx)){faceUndo.push(prior);if(faceUndo.length>60)faceUndo.shift();faceRedo=[];syncManual()}},notify:markDirty});
  $('faceDragPanel').replaceChildren();faceUI.mount($('faceDragPanel'),{toggle:true,onToggle:()=>{faceDrag=!faceDrag;faceUI.sync()}});
+ expressionGallery?.section.remove();expressionGallery=mountExpressionGallery($('faceDragPanel').parentElement,expressionPresets(faceZones,m.ne),{
+  getValues:()=>m?visibleExpression():null,busy:()=>busy||!m,apply:values=>{faceUI?.release();const prior=copyManual();if(prior&&values.every((v,i)=>Math.abs(v-prior[i])<1e-6))return;faceUndo.push(prior);if(faceUndo.length>60)faceUndo.shift();faceRedo=[];manualEx=Array.from(values);updateHead()}
+ });
+ $('faceDragPanel').after(expressionGallery.section);
  frame(0);
 }
 let markDirty=()=>{};

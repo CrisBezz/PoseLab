@@ -316,3 +316,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P39.1 starting shape slider
 - [ ] Pose the character, Shape → Starting physique. Drag Masculine to Neutral to Feminine. Verify exact endpoint cards and continuous live shape; current pose and expression remain. Undo/Redo a single drag.
 - [ ] Refine shape with existing direct zones; slider says Custom physique rather than pretending the edited character exactly matches a preset. Moving blend establishes a fresh starter. Save/reopen a mid-blend project, slider position is recovered from stored identity, NOM export unchanged.
+
+# P40.0 skeleton, expression starters and smoother zones
+- [ ] Shape → Skeletal proportions → Skeleton view ON. Hover actual coloured 16 bone/handle categories; drag an arm, shin, neck, spine and finger length. Check slider sync, undo/redo, symmetry, touch cancel, orbit, Show skin OFF, and return to surface mode.
+- [ ] Face and body compact coloured grab targets have softer fading edges while selection stays the same.
+- [ ] Body Detail and Head Studio → Base expressions: try Happy, Sad, Surprised, Angry, Worried, Sceptical, Pucker and either Wink. Refine using direct face drag; undo/redo. In Head Studio fit a photo, choose a starter, return to photo and verify original expression is retained; export to Nomad.

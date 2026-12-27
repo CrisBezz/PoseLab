@@ -269,3 +269,8 @@
 
 ## 2026-12-27 — P39.2 Studio title
 - Simplified landing page and Body Studio HTML document titles to PoseLab Studio at Cris’s request. No functional change; release cache and manifest updated.
+
+## 2026-12-27 — P40.0 direct skeleton control, feathered highlights and base expressions
+- P39.2 cumulative iPad MASSIVE PASS. Shape → Skeletal proportions → Skeleton view ON projects the actual posed GNM joint/bone skeleton, with mapped coloured bone control handles for all 16 named proportions. Direct response derived from verified joint basis; overlaps disambiguated by compact screen-space handles/leaders and aggregate spine bracket. Show skin OFF temporarily isolates skeleton only in renderer. Same authoritative shape guard, pin constraints, identity and history.
+- Feathered compact face/body target opacity along actual triangle neighbours, retaining all exact pick weights and GNM morph responses.
+- Ten artistic GNM expression presets via bounded coupled semantic landmark target solve, actual Body/Head basis (no guessed vertex offsets), expression-only history. Head manual overrides preserve original photo expressions and identity, exact return to original layer, saved parameters and NOM export.
