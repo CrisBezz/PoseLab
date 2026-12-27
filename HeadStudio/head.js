@@ -1,5 +1,5 @@
 import {headFaceZones} from '../Studio/face-zones.js?v=P38.1';
-import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P38.1';
+import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P39.0';
 import {headMap} from '../Studio/head-transfer.js?v=P13.1';
 import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';

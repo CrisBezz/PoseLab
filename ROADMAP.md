@@ -1,5 +1,5 @@
 # PoseLab roadmap — wide packages
-- P38.0 direct GNM facial-zone posing iPad PASS; P38.1 compact anatomical grab regions and distinct colors for iPad review; P37.0 L1/L2 accepted. Level 3/4 remain separate memory feasibility milestones.
+- P39.0 direct GNM body shaping, 32 named measurement/proportion controls, for iPad review. P38.0 and P38.1 direct GNM facial-zone posing iPad PASS; P37.0 L1/L2 accepted. Level 3/4 remain separate memory feasibility milestones.
 - P1 Character & Posing Studio: GNM body, touch viewport, posing, physique, projects, OBJ/NOM. User PASS 25 Dec 09:17 AEST; protected.
 - P2 Photo-to-pose Studio: MediaPipe image landmarks, retargeting, confidence/occlusion, joint constraint and foot lock, reference overlay, editable results. P2.0 user PASS 25 Dec 09:51 AEST; P2.1 larger editor user PASS 25 Dec 09:59 AEST. Protected.
 - P3 Performance Studio: implemented local webcam/video, body/hand/face retargeting, neutral calibration, smoothing, freeze/snapshot and native bridge assessment. P3.2 adds selectable hand side and hands-free camera timer. P3.2 iPad PASS 25 Dec 10:42 AEST. Direct Nomad chooser limitation and additional toe rig parked by Cris.

@@ -307,3 +307,8 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P38.1 compact face target acceptance
 - [ ] Face drag ON in Body Detail and Head Studio. Confirm small differently coloured eyelid, eyebrow, lower/upper lip, mouth corner, cheek and nose regions. Hover/press each region; its colour intensifies and the name/percentage appears. Drag; the underlying P38 morph response is unchanged. Space between targets or background should orbit, untinted eye aperture selects the eyelid.
 - [ ] Show facial zones OFF hides the idle map but still highlights a hovered or touched zone. Toggle back ON, select upper/lower lip independently, rotate face and confirm targets follow geometry. Verify undo/redo, photo-match reset, saved manual head and NOM.
+
+# P39.0 direct body shaping device acceptance
+- [ ] Shape → Shape drag ON. Hover/touch the chest, waist, hips, arm/thigh/calf targets; drag horizontally and watch the active measured cm slider and real mesh. Test Show shape zones OFF hover-only; background orbit/pinch and undo/redo. Original measurement sliders remain connected.
+- [ ] Change Shape zone category to Skeletal proportions. Test shoulder width, arm/leg length, spine, neck and hands/feet by zooming. Both sides share original GNM identity slider. Change category to Face measurements and test jaw/cheek/nose/mouth width, face height. Advanced global PCA still uses the existing controls.
+- [ ] Save/reopen direct shape, check existing pose and photo mapping, export clean NOM; invalid proportion and foot lock retain prior valid shape. Detail Face drag and Head Studio photo fit/nomad expression export remain unchanged.

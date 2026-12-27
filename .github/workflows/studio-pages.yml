@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
+      - run: POSEL_BODY_ZONE_FIXTURE=/tmp/body-zones-fixture.json node scripts/test-body-zones.mjs
       - run: POSEL_MULTI_FIXTURE=/tmp/multi node scripts/test-multires.mjs
       - run: node scripts/test-project-output.mjs
       - run: node scripts/test-photo-pose.mjs
@@ -75,6 +76,7 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke.py
           python scripts/smoke-face-zones.py
+          python scripts/smoke-body-zones.py
           python scripts/smoke-project-naming.py
           python scripts/smoke-photo.py
           python scripts/smoke-photo-two-view.py

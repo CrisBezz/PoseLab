@@ -6,7 +6,7 @@ function group(parent,title,open=false){
  const d=el('details',null,'physique-group');d.open=detailsState.get(title)??open;d.append(el('summary',title));d.ontoggle=()=>detailsState.set(title,d.open);parent.append(d);return d;
 }
 function section(parent,title){const h=el('h3',title);parent.append(h);return h}
-export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,refresh,say}){
+export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,refresh,say,zoneHover=()=>{}}){
  const data=solver.raw.physique;if(!data)throw Error('Physique data is missing');
  section(panel,'Starting physique');
  panel.append(el('p','Choose an editable starting silhouette on the same GNM mesh. Pose and expression stay as they are.'));
@@ -35,9 +35,9 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  exportButton.onclick=()=>{try{const label=name.value.trim()||'My physique',text=physiqueJSON(label,state.identity),safe=label.replace(/[^a-zA-Z0-9 _-]/g,'_');download(text,safe+'.posephysique','application/json');say('Physique exported.')}catch(e){say(e.message)}};
  importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){if(file.files[0].size>65536)throw Error('Physique file is too large.');const p=parsePhysique(await file.files[0].text());if(transaction(()=>state.identity.set(p.identity)))say('Physique loaded: '+p.name)}}catch(e){say(e.message)}finally{file.value=''}};
  library.append(el('p','Saved starts are stored on this device only. Export a physique to carry it between devices.'));
- const measureRows=[];
+ const measureRows=[];const hover=(row,key)=>{row.addEventListener('pointerenter',()=>zoneHover(key));row.addEventListener('pointerleave',()=>zoneHover(null))};
  function dimSlider(parent,m,factor=100,unit='cm'){
-  const row=el('div',null,'slider'),label=el('label',m.label),output=el('output'),input=el('input');input.type='range';input.step='.1';input.setAttribute('aria-label',m.label);row.append(label,output,input);parent.append(row);
+  const row=el('div',null,'slider'),label=el('label',m.label),output=el('output'),input=el('input');input.type='range';input.step='.1';input.setAttribute('aria-label',m.label);row.append(label,output,input);parent.append(row);hover(row,'measure:'+m.label);
   const update=()=>{const val=measureValue(m,state.identity)*factor;input.min=(Math.floor(Math.min(m.min*factor,val)*10)/10).toFixed(1);input.max=(Math.ceil(Math.max(m.max*factor,val)*10)/10).toFixed(1);input.value=String(val);output.textContent=val.toFixed(1)+' '+unit};
   measureRows.push(update);
   adjust(input,{apply:()=>setMeasurement(m,state.identity,+input.value/factor),update:()=>{measureRows.forEach(f=>f());for(const b of grid.children)b.setAttribute('aria-pressed','false')},identity:true});
@@ -47,8 +47,8 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  const bodyMeasures=group(panel,'Body measurements',true);bodyMeasures.append(el('p','Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
  for(const m of data.measurements.filter(m=>m.region==='body'))dimSlider(bodyMeasures,m);
  const proportions=group(panel,'Skeletal proportions',true);
- solver.raw.boneScaleLabels.forEach((n,i)=>slider(proportions,n,state.identity,8+i,-3,3,.05));
- data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion')slider(proportions,n,state.identity,42+i,-2,2,.05)});
+ solver.raw.boneScaleLabels.forEach((n,i)=>{slider(proportions,n,state.identity,8+i,-3,3,.05);hover(proportions.lastElementChild,'proportion:'+(8+i))});
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion'){slider(proportions,n,state.identity,42+i,-2,2,.05);hover(proportions.lastElementChild,'proportion:'+(42+i))}});
  const facial=group(panel,'Face measurements');for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facial,m);
  const advanced=group(panel,'Advanced body morphs');for(let i=0;i<8;i++)slider(advanced,'Body '+(i+1),state.identity,16+i,-3,3,.05);
  data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='body')slider(advanced,n,state.identity,42+i,-3,3,.05)});

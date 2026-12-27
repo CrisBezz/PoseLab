@@ -6,14 +6,16 @@ const pct=(z,a)=>Math.round(clamp(zoneValue(z,a))*100);
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 // One direct manipulation owner, shared by the two studios. Hover and touch
 // use the real mesh ray and local anatomical anchors, never a screen image.
-export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,enabled,getValues,begin,preview,finish,notify}){
+export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,enabled,getValues,begin,preview,finish,notify,targetBuilder=faceTargets,readValue=zoneValue,applyValue=applyZone,formatValue=null,ui={}}){
+ const names={title:'Direct facial posing',toggle:'Face drag',map:'Show facial zones',picker:'Facial zone picker',auto:'Auto pick facial zone',sliders:'Facial zone sliders',...ui};
+ const percent=(z,a)=>Math.round(clamp(readValue(z,a))*100),display=(z,a)=>formatValue?formatValue(z,a):percent(z,a)+'%';
  const ray=new T.Raycaster(),point=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),bary=new T.Vector3(),ndc=new T.Vector2();
- const legend=el('div');legend.className='face-zone-legend';legend.hidden=true;legend.setAttribute('aria-live','polite');canvas.parentElement.append(legend);
- let highlight=null,highlightMesh=null,hover=null,stroke=null,selected=null,forced='',controls=null,slider=null,targets=null,mapVisible=true,mapButton=null,paintKey=null;
- function targetData(){const mesh=getMesh();if(!mesh)return null;if(!targets||targets.owner.length!==mesh.geometry.attributes.position.count)targets=faceTargets(getZones(),mesh.geometry.attributes.position.count);return targets}
+ const legend=el('div');legend.className=ui.legendClass||'face-zone-legend';legend.hidden=true;legend.setAttribute('aria-live','polite');canvas.parentElement.append(legend);
+ let highlight=null,highlightMesh=null,hover=null,stroke=null,selected=null,forced='',controls=null,slider=null,targets=null,mapVisible=true,mapButton=null,paintKey=null,single=null,highlightVersion=-1;
+ function targetData(){const mesh=getMesh();if(!mesh)return null;if(!targets||targets.owner.length!==mesh.geometry.attributes.position.count||targets.zones!==getZones()){clear();targets=targetBuilder(getZones(),mesh.geometry.attributes.position.count);}return targets}
  function colorOf(z){const t=targetData();return t?.colors[t.zones.indexOf(z)]||'#efb36b'}
- function updateLegend(z){if(!z){legend.hidden=true;return}legend.textContent=z.label+' · '+pct(z,getValues())+'%';legend.style.borderColor=colorOf(z);legend.style.color=colorOf(z);legend.hidden=false}
- function clear(){if(highlight){scene.remove(highlight);highlight.geometry.dispose();highlight.material.dispose();highlight=null;highlightMesh=null}hover=null;paintKey=null;legend.hidden=true}
+ function updateLegend(z){if(!z){legend.hidden=true;return}legend.textContent=z.label+' · '+display(z,getValues());legend.style.borderColor=colorOf(z);legend.style.color=colorOf(z);legend.hidden=false}
+ function clear(){if(highlight){scene.remove(highlight);highlight.geometry.dispose();highlight.material.dispose();highlight=null;highlightMesh=null}hover=null;paintKey=null;highlightVersion=-1;legend.hidden=true}
  function show(z){
   if(!enabled()){clear();return}
   const mesh=getMesh(),t=targetData();if(!mesh||!t)return;
@@ -28,7 +30,7 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
    for(let i=0;i<t.owner.length;i++){const id=t.owner[i],v=t.visible[i];if(!id||!v){rgba[i*4+3]=0;continue}const col=palette[id-1],alpha=id===active?.92:mapVisible?(active?.24:.62):0;rgba.set([col.r,col.g,col.b,v*alpha],i*4)}
    color.needsUpdate=true;paintKey=key;
   }
-  highlight.geometry.attributes.position.array.set(mesh.geometry.attributes.position.array);highlight.geometry.attributes.position.needsUpdate=true;
+  if(highlightVersion!==mesh.geometry.attributes.position.version){highlight.geometry.attributes.position.array.set(mesh.geometry.attributes.position.array);highlight.geometry.attributes.position.needsUpdate=true;highlightVersion=mesh.geometry.attributes.position.version}
   highlight.visible=mapVisible||!!z;updateLegend(z);notify();
  }
  function pick(e){
@@ -40,9 +42,9 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
   if(!T.Triangle.getBarycoord(point,a,b,c,bary))return null;
   return hitFaceTarget(t,ids,[bary.x,bary.y,bary.z],forced);
  }
- function sync(){if(!controls)return;for(const [z,row] of controls){const p=pct(z,getValues());row.input.value=String(p);row.out.textContent=p+'%';row.input.disabled=!enabled();row.row.classList.toggle('face-zone-active',z===selected)}if(mapButton){mapButton.disabled=!enabled();mapButton.setAttribute('aria-pressed',String(mapVisible));mapButton.textContent='Show facial zones · '+(mapVisible?'ON':'OFF')}if(enabled())show(hover);else clear()}
- function start(z){selected=z;return {before:begin(),values:Float32Array.from(getValues()),start:clamp(zoneValue(z,getValues())),zone:z}}
- function apply(s,target){preview(applyZone(s.zone,s.values,target));sync();show(s.zone)}
+ function sync(){if(!controls)return;for(const [z,row] of controls){const p=percent(z,getValues());row.input.value=String(p);row.out.textContent=display(z,getValues());row.input.disabled=!enabled();row.row.classList.toggle('face-zone-active',z===selected)}if(mapButton){mapButton.disabled=!enabled();mapButton.setAttribute('aria-pressed',String(mapVisible));mapButton.textContent=names.map+' · '+(mapVisible?'ON':'OFF')}if(single){const z=selected||getZones()[0];single.input.disabled=!enabled()||!z;single.label.textContent=z?z.label:'Select a zone';if(z){single.input.value=String(percent(z,getValues()));single.out.textContent=display(z,getValues())}}if(enabled())show(hover);else clear()}
+ function start(z){selected=z;return {before:begin(),values:Float32Array.from(getValues()),start:clamp(readValue(z,getValues())),zone:z}}
+ function apply(s,target){preview(applyValue(s.zone,s.values,target));sync();show(s.zone)}
  function stop(cancel=false){if(!stroke)return;const s=stroke;stroke=null;orbit.enabled=true;try{if(canvas.hasPointerCapture(s.id))canvas.releasePointerCapture(s.id)}catch{}finish(s.before,cancel);sync();if(!enabled())clear();else show(s.zone)}
  function cancelSlider(cancel=false){if(!slider)return;const s=slider;slider=null;finish(s.before,cancel);sync()}
  function release(cancel=false){stop(cancel);cancelSlider(cancel);clear();notify()}
@@ -59,12 +61,18 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
  for(const [n,f] of listeners)canvas.addEventListener(n,f,true);
  window.addEventListener('blur',()=>release(true));window.addEventListener('pagehide',()=>release(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)release(true)});
  function mount(container,{toggle,onToggle,description}={}){
-  controls=new Map();const wrap=el('section');wrap.className='face-zone-panel';const title=el('h3','Direct facial posing');wrap.append(title);
-  if(toggle){const b=el('button','Face drag · '+(enabled()?'ON':'OFF'));b.type='button';b.setAttribute('aria-pressed',String(enabled()));b.onclick=()=>{release();onToggle();b.textContent='Face drag · '+(enabled()?'ON':'OFF');b.setAttribute('aria-pressed',String(enabled()));sync()};wrap.append(b)}
+  controls=new Map();single=null;if(selected&&!getZones().includes(selected))selected=null;if(forced&&!getZones().some(z=>z.key===forced))forced='';const wrap=el('section');wrap.className=ui.panelClass||'face-zone-panel';const title=el('h3',names.title);wrap.append(title);
+  if(toggle){const b=el('button',names.toggle+' · '+(enabled()?'ON':'OFF'));b.type='button';b.setAttribute('aria-pressed',String(enabled()));b.onclick=()=>{release();onToggle();b.textContent=names.toggle+' · '+(enabled()?'ON':'OFF');b.setAttribute('aria-pressed',String(enabled()));sync()};wrap.append(b)}
   wrap.append(el('p',description||'Colour marks the compact facial grab point, not the wider morph influence. Hover or touch a coloured feature and drag left/right. Drag background to orbit; switch off for unrestricted view gestures. Each gesture is one edit. Choose a zone to disambiguate nearby features.'));
   mapButton=el('button');mapButton.type='button';mapButton.onclick=()=>{mapVisible=!mapVisible;sync()};wrap.append(mapButton);
-  const select=el('select');select.setAttribute('aria-label','Facial zone picker');select.append(new Option('Auto pick facial zone',''));for(const z of getZones())select.append(new Option(z.label,z.key));select.value=forced;select.onchange=()=>{forced=select.value;const z=getZones().find(z=>z.key===forced);if(z)show(z);else show(null)};wrap.append(select);
-  const details=el('details');details.append(el('summary','Facial zone sliders'));for(const z of getZones()){
+  const select=el('select');select.setAttribute('aria-label',names.picker);select.append(new Option(names.auto,''));for(const z of getZones())select.append(new Option(z.label,z.key));select.value=forced;select.onchange=()=>{forced=select.value;const z=getZones().find(z=>z.key===forced);if(z){selected=z;sync();show(z)}else show(null)};wrap.append(select);
+  if(ui.singleSlider){const row=el('label');row.className='face-zone-row';const label=el('span'),out=el('output'),input=el('input');input.type='range';input.min='0';input.max='100';input.step='1';input.setAttribute('aria-label','Direct shape strength');row.append(label,out,input);wrap.append(row);single={label,out,input};
+   const get=()=>selected||getZones()[0];
+   row.addEventListener('pointerenter',()=>{if(get())show(get())});row.addEventListener('pointerleave',()=>{if(!slider)show(null)});
+   input.addEventListener('pointerdown',()=>{cancelSlider();slider=start(get());show(get())});input.addEventListener('keydown',()=>{if(!slider)slider=start(get())});input.addEventListener('input',()=>{if(!slider)slider=start(get());apply(slider,+input.value/100)});input.addEventListener('change',()=>cancelSlider());input.addEventListener('pointerup',()=>cancelSlider());input.addEventListener('pointercancel',()=>cancelSlider(true));input.addEventListener('blur',()=>cancelSlider());
+   container.append(wrap);sync();return wrap;
+  }
+  const details=el('details');details.append(el('summary',names.sliders));for(const z of getZones()){
    const row=el('label');row.className='face-zone-row';const label=el('span',z.label),out=el('output'),input=el('input');input.type='range';input.min='0';input.max='100';input.step='1';input.setAttribute('aria-label',z.label);const swatch=el('span');swatch.className='face-zone-swatch';swatch.style.backgroundColor=colorOf(z);label.prepend(swatch);row.append(label,out,input);details.append(row);controls.set(z,{row,input,out});
    row.addEventListener('pointerenter',()=>show(z));row.addEventListener('pointerleave',()=>{if(!slider)show(null)});
    input.addEventListener('pointerdown',()=>{cancelSlider();slider=start(z);show(z)});input.addEventListener('keydown',()=>{if(!slider)slider=start(z)});
@@ -72,5 +80,5 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
    input.addEventListener('change',()=>cancelSlider());input.addEventListener('pointerup',()=>cancelSlider());input.addEventListener('pointercancel',()=>cancelSlider(true));input.addEventListener('blur',()=>cancelSlider());
   }wrap.append(details);container.append(wrap);sync();return wrap
  }
- return {mount,sync,release,active:()=>!!stroke||!!slider};
+ return {mount,sync,release,highlightZone:z=>{if(!stroke&&!slider&&enabled())show(z)},active:()=>!!stroke||!!slider};
 }
