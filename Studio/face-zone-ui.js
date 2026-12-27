@@ -46,7 +46,7 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
   if(!T.Triangle.getBarycoord(point,a,b,c,bary))return null;
   return hitFaceTarget(t,ids,[bary.x,bary.y,bary.z],forced);
  }
- function sync(){if(!controls)return;for(const [z,row] of controls){const p=percent(z,getValues());row.input.value=String(p);row.out.textContent=display(z,getValues());row.input.disabled=!enabled();row.row.classList.toggle('face-zone-active',z===selected)}if(mapButton){mapButton.disabled=!enabled();mapButton.setAttribute('aria-pressed',String(mapVisible));mapButton.textContent=names.map+' · '+(mapVisible?'ON':'OFF')}if(single){const z=selected||getZones()[0];single.input.disabled=!enabled()||!z;single.label.textContent=z?z.label:'Select a zone';if(z){single.input.value=String(percent(z,getValues()));single.out.textContent=display(z,getValues())}}if(enabled())show(hover);else clear()}
+ function sync(){if(!controls)return;for(const [z,row] of controls){const p=percent(z,getValues());row.input.value=String(p);row.out.textContent=display(z,getValues());row.input.disabled=!enabled();row.row.classList.toggle('face-zone-active',z===selected)}if(mapButton){mapButton.disabled=!enabled();mapButton.setAttribute('aria-pressed',String(mapVisible));mapButton.textContent=names.map+' · '+(mapVisible?'ON':'OFF')}if(single){const z=selected||getZones()[0];single.input.disabled=!enabled()||!z;single.label.textContent=z?z.label:'Select a zone';if(z){single.input.value=String(percent(z,getValues()));single.out.textContent=display(z,getValues());ui.selectionChanged?.(z)}}if(enabled())show(hover);else clear()}
  function start(z){selected=z;return {before:begin(),values:Float32Array.from(getValues()),start:clamp(readValue(z,getValues())),zone:z}}
  function apply(s,target){preview(applyValue(s.zone,s.values,target));sync();show(s.zone)}
  function stop(cancel=false){if(!stroke)return;const s=stroke;stroke=null;orbit.enabled=true;try{if(canvas.hasPointerCapture(s.id))canvas.releasePointerCapture(s.id)}catch{}finish(s.before,cancel);sync();if(!enabled())clear();else show(s.zone)}
@@ -84,5 +84,5 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
    input.addEventListener('change',()=>cancelSlider());input.addEventListener('pointerup',()=>cancelSlider());input.addEventListener('pointercancel',()=>cancelSlider(true));input.addEventListener('blur',()=>cancelSlider());
   }wrap.append(details);container.append(wrap);sync();return wrap
  }
- return {mount,sync,release,highlightZone:z=>{if(!stroke&&!slider&&enabled())show(z)},active:()=>!!stroke||!!slider};
+ return {mount,sync,release,selectedZone:()=>selected||getZones()[0],highlightZone:z=>{if(!stroke&&!slider&&enabled())show(z)},active:()=>!!stroke||!!slider};
 }

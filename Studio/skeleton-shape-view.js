@@ -81,5 +81,5 @@ export function installSkeletonShapeView({canvas,camera,solver,zones,active,dirt
   }
   overlay.replaceChildren(layer);
  }
- return {active,show:(z,m)=>{hover=z;map=m;dirty()},clear:()=>{hover=null;overlay.setAttribute('hidden','')},drawFrame,pick:(e,forced)=>{const {r,...p}=projection();return pickSkeletalControl(p,[e.clientX-r.left,e.clientY-r.top],forced,e.pointerType==='touch')}};
+ return {active,controlFor:z=>controls.find(c=>c.zone===z),show:(z,m)=>{hover=z;map=m;dirty()},clear:()=>{hover=null;overlay.setAttribute('hidden','')},drawFrame,pick:(e,forced)=>{const {r,...p}=projection();return pickSkeletalControl(p,[e.clientX-r.left,e.clientY-r.top],forced,e.pointerType==='touch')}};
 }

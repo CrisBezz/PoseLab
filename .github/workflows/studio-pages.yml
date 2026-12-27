@@ -29,6 +29,7 @@ jobs:
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
       - run: POSEL_BODY_ZONE_FIXTURE=/tmp/body-zones-fixture.json node scripts/test-body-zones.mjs
       - run: node scripts/test-skeleton-shape.mjs
+      - run: node scripts/test-bone-length.mjs
       - run: node scripts/test-expression-presets.mjs
       - run: POSEL_MULTI_FIXTURE=/tmp/multi node scripts/test-multires.mjs
       - run: node scripts/test-project-output.mjs
@@ -81,6 +82,7 @@ jobs:
           python scripts/smoke-face-zones.py
           python scripts/smoke-body-zones.py
           python scripts/smoke-skeleton-shape.py
+          python scripts/smoke-bone-length.py
           python scripts/smoke-expression-presets.py
           python scripts/smoke-project-naming.py
           python scripts/smoke-photo.py

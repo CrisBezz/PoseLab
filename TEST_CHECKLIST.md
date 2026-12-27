@@ -321,3 +321,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Shape → Skeletal proportions → Skeleton view ON. Hover actual coloured 16 bone/handle categories; drag an arm, shin, neck, spine and finger length. Check slider sync, undo/redo, symmetry, touch cancel, orbit, Show skin OFF, and return to surface mode.
 - [ ] Face and body compact coloured grab targets have softer fading edges while selection stays the same.
 - [ ] Body Detail and Head Studio → Base expressions: try Happy, Sad, Surprised, Angry, Worried, Sceptical, Pucker and either Wink. Refine using direct face drag; undo/redo. In Head Studio fit a photo, choose a starter, return to photo and verify original expression is retained; export to Nomad.
+
+# P40.1 exact skeletal length entry
+- [ ] Skeleton view ON. Tap a bone handle. Read neutral length in cm and strength; Set cm after typing an achievable value. Check actual mesh and rig, pose unchanged. Undo/Redo, select another bone and confirm readout changes. Test an impossible value: no changes and allowed range shown.

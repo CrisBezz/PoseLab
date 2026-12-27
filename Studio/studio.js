@@ -1,7 +1,8 @@
-import {installSkeletonShapeView} from './skeleton-shape-view.js?v=P40.0';
+import {boneLengthCm,boneLengthFit} from './bone-length.js?v=P40.1';
+import {installSkeletonShapeView} from './skeleton-shape-view.js?v=P40.1';
 import {buildBodyZones,bodyTargets,bodyZoneValue,bodyZoneDisplay,bodyZoneApply} from './body-zones.js?v=P39.0';
 import {bodyFaceZones} from './face-zones.js?v=P38.1';
-import {installFaceZoneUI} from './face-zone-ui.js?v=P40.0';
+import {installFaceZoneUI} from './face-zone-ui.js?v=P40.1';
 import {multiresProject,readMultiresProject} from './multires.js?v=P37.0';
 import {cleanProjectName,projectOutputName,namedProjectText,preparedNOMSummary,nativeOutputSuffix} from './project-output.js?v=P36.0';
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
@@ -52,20 +53,35 @@ import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P36.
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
 let solver,state,topology,scene,camera,renderer,orbit,gizmo,mesh,wire,grid,rig,proxy,dots=[],segments,selected=-1,mode='orbit',tab='pose',dirty=true,dragging=false,history=[],redo=[],noticeTimer,sliderStart=null,skipTransform=false,photoUI=null,performanceUI=null,captureSession=null,pins={left_foot:null,right_foot:null};
 let faceZones=[],faceUI=null,faceDrag=false,faceRigSaved=null;
-let bodyUI=null,bodyZoneModel=null,bodyGroup=0,bodyDrag=false,bodyRigSaved=null,skeletonShapeView=null,boneShapeMode=false,boneShowSkin=true;
+let bodyUI=null,bodyZoneModel=null,bodyGroup=0,bodyDrag=false,bodyRigSaved=null,skeletonShapeView=null,boneShapeMode=false,boneShowSkin=true,boneReadout=null;
 const shapeDragEnabled=()=>bodyDrag&&tab==='shape'&&mode==='orbit'&&!ownCharacter&&!attachment&&!ownBusy&&!captureSession&&!poseBlendSession&&!projectOpening;
 const boneShapeActive=()=>shapeDragEnabled()&&bodyGroup===1&&boneShapeMode;
-function stopBodyDrag(){boneShapeMode=false;skeletonShapeView?.clear();
+function stopBodyDrag(){boneReadout=null;boneShapeMode=false;skeletonShapeView?.clear();
 if(bodyRigSaved!==null&&rig){rig.visible=bodyRigSaved;press('bones',rig.visible);bodyRigSaved=null;dirty=true}bodyDrag=false;}
 function bodyZones(){return bodyZoneModel.groups[bodyGroup].zones}
 function enableBodyDrag(){if(mode!=='orbit')setMode('orbit');bodyDrag=true;bodyRigSaved=rig.visible;rig.visible=false;press('bones',false);if(bodyZoneModel.groups[bodyGroup].key==='face')frameHead();else frame('front');say('Shape drag · hover or touch a coloured region.')}
+function skeletonShapeDisplay(z,a){
+ const c=boneShapeActive()?skeletonShapeView?.controlFor(z):null;
+ return c?boneLengthCm(solver,c,a).toFixed(1)+' cm · '+bodyZoneDisplay(z,a):bodyZoneDisplay(z,a)
+}
+function syncBoneReadout(z){
+ const r=boneReadout,c=boneShapeActive()?skeletonShapeView?.controlFor(z):null;if(!r||!c)return;
+ const q=boneLengthFit(solver,c,state.identity),lo=Math.ceil(q.min*10)/10,hi=Math.floor(q.max*10)/10;
+ r.label.textContent=z.label+' · neutral length (cm)';r.hint.textContent=q.kind+' · '+lo.toFixed(1)+' to '+hi.toFixed(1)+' cm at current shape';
+ r.input.min=String(lo);r.input.max=String(hi);r.input.step='.1';if(r.key!==z.key||document.activeElement!==r.input){r.input.value=q.current.toFixed(1);r.key=z.key}
+}
+function mountBoneReadout(panel){
+ const r=document.createElement('section');r.className='bone-length-readout';const label=document.createElement('label');label.htmlFor='boneLengthValue';const input=document.createElement('input');input.id='boneLengthValue';input.type='number';input.inputMode='decimal';input.setAttribute('aria-label','Selected bone length in centimetres');const go=panelButton('Set cm',apply),hint=document.createElement('p');hint.className='bone-length-hint';const row=document.createElement('div');row.append(input,go);r.append(label,row,hint);panel.append(r);
+ function apply(){const z=bodyUI.selectedZone(),c=boneShapeActive()?skeletonShapeView?.controlFor(z):null;if(!c)return;const v=input.valueAsNumber,q=boneLengthFit(solver,c,state.identity,v);if(!q.ok){say('Choose a length between '+(Math.ceil(q.min*10)/10).toFixed(1)+' and '+(Math.floor(q.max*10)/10).toFixed(1)+' cm.');return}bodyUI.release();if(transaction(()=>{state.identity[z.index]=q.coefficient}))say('Set '+z.label+' to '+q.length.toFixed(1)+' cm.')}
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply()}});boneReadout={label,input,hint,key:null};syncBoneReadout(bodyUI.selectedZone());
+}
 function mountBodyDrag(p){
- const groups=bodyZoneModel.groups,select=document.createElement('select');select.setAttribute('aria-label','Shape zone category');groups.forEach((g,i)=>select.append(new Option(g.label,i)));select.value=String(bodyGroup);
+ boneReadout=null;const groups=bodyZoneModel.groups,select=document.createElement('select');select.setAttribute('aria-label','Shape zone category');groups.forEach((g,i)=>select.append(new Option(g.label,i)));select.value=String(bodyGroup);
  select.onchange=()=>{bodyUI.release();boneShapeMode=false;skeletonShapeView?.clear();bodyGroup=+select.value;renderPanel();if(shapeDragEnabled()){if(groups[bodyGroup].key==='face')frameHead();else frame('front')}};
  p.append(select);
  if(bodyGroup===1){const row=document.createElement('div');row.className='preset bone-shape-buttons';const bone=panelButton('Skeleton view · '+(boneShapeActive()?'ON':'OFF'),()=>{bodyUI.release();if(!shapeDragEnabled())enableBodyDrag();boneShapeMode=!boneShapeMode;if(!boneShapeMode)skeletonShapeView.clear();renderPanel();dirty=true});bone.setAttribute('aria-pressed',String(boneShapeActive()));row.append(bone);
  const skin=panelButton('Show skin · '+(boneShowSkin?'ON':'OFF'),()=>{boneShowSkin=!boneShowSkin;renderPanel();dirty=true});skin.setAttribute('aria-pressed',String(boneShowSkin));skin.disabled=!boneShapeActive();row.append(skin);p.append(row)}
- bodyUI.mount(p,{toggle:true,onToggle:()=>{const next=!shapeDragEnabled();if(next)enableBodyDrag();else stopBodyDrag();renderPanel()},description:boneShapeActive()?'Drag coloured bone segments or handles left/right. Both sides share the original length slider. The skeleton follows the actual pose; Show skin OFF isolates it.':'Choose body measurements, skeletal proportions or face measurements. Touch a coloured grab zone and drag left/right to shrink or grow. Both sides share the original GNM shape slider. The colours identify controls, not the full deformation.'});refresh(()=>bodyUI.sync())
+ const direct=bodyUI.mount(p,{toggle:true,onToggle:()=>{const next=!shapeDragEnabled();if(next)enableBodyDrag();else stopBodyDrag();renderPanel()},description:boneShapeActive()?'Drag coloured bone segments or handles left/right. Both sides share the original length slider. The skeleton follows the actual pose; Show skin OFF isolates it.':'Choose body measurements, skeletal proportions or face measurements. Touch a coloured grab zone and drag left/right to shrink or grow. Both sides share the original GNM shape slider. The colours identify controls, not the full deformation.'});if(boneShapeActive())mountBoneReadout(direct);refresh(()=>bodyUI.sync())
 }
 function hoverBodyControl(key){if(!bodyUI||!shapeDragEnabled())return;bodyUI.highlightZone(key?bodyZones().find(z=>z.key===key)||null:null)}
 
@@ -750,7 +766,7 @@ function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.
  faceZones=bodyFaceZones(solver);faceUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:()=>faceZones,enabled:faceDragEnabled,getValues:()=>state.expression,begin:()=>snapshot(),preview:a=>{state.expression.set(a);update();refreshPanel()},finish:(prior,cancel)=>{if(cancel){deserialize(state,prior);update();refreshPanel()}else record(prior)},notify:()=>dirty=true});
  bodyZoneModel=buildBodyZones(solver);
  skeletonShapeView=installSkeletonShapeView({canvas,camera,solver,zones:bodyZoneModel.groups[1].zones,active:boneShapeActive,dirty:()=>dirty=true});
- bodyUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:bodyZones,enabled:shapeDragEnabled,getValues:()=>state.identity,begin:()=>snapshot(),preview:a=>{const prior=snapshot();state.identity.set(a);if(safeShape(prior))constrainPins(prior);update();refreshPanel()},finish:(prior,cancel)=>{if(cancel){deserialize(state,prior);update();refreshPanel()}else record(prior)},notify:()=>dirty=true,targetBuilder:(zones,count)=>bodyTargets(bodyZoneModel,zones,count),readValue:bodyZoneValue,applyValue:bodyZoneApply,formatValue:bodyZoneDisplay,presentation:skeletonShapeView,ui:{title:'Direct body shaping',toggle:'Shape drag',map:'Show shape zones',picker:'Body shape zone picker',auto:'Auto pick shape zone',panelClass:'face-zone-panel body-zone-panel',legendClass:'body-zone-legend',singleSlider:true}});
+ bodyUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:bodyZones,enabled:shapeDragEnabled,getValues:()=>state.identity,begin:()=>snapshot(),preview:a=>{const prior=snapshot();state.identity.set(a);if(safeShape(prior))constrainPins(prior);update();refreshPanel()},finish:(prior,cancel)=>{if(cancel){deserialize(state,prior);update();refreshPanel()}else record(prior)},notify:()=>dirty=true,targetBuilder:(zones,count)=>bodyTargets(bodyZoneModel,zones,count),readValue:bodyZoneValue,applyValue:bodyZoneApply,formatValue:skeletonShapeDisplay,presentation:skeletonShapeView,ui:{selectionChanged:syncBoneReadout,title:'Direct body shaping',toggle:'Shape drag',map:'Show shape zones',picker:'Body shape zone picker',auto:'Auto pick shape zone',panelClass:'face-zone-panel body-zone-panel',legendClass:'body-zone-legend',singleSlider:true}});
  installWeightInteraction(canvas);
  let resize=()=>{let w=$('canvas').clientWidth,h=$('canvas').clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);dirty=true};new ResizeObserver(resize).observe($('canvas'));resize();update();frame('angle');function draw(){requestAnimationFrame(draw);orbit.update();if(dirty){resizeRigMarkers();const hide=boneShapeActive()&&!boneShowSkin,mv=mesh.visible,wv=wire.visible;if(hide){mesh.visible=false;wire.visible=false}renderer.render(scene,camera);mesh.visible=mv;wire.visible=wv;skeletonShapeView?.drawFrame();dirty=false}}draw()}
 // Paint mode owns pointer streams; View switches back to normal navigation.
