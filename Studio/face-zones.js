@@ -12,7 +12,7 @@ export const FACE_ZONES=[
  {key:'left-brow',label:'Left brow · lift',anchor:[334,282,295],family:'left',terms:[term(334,1,.5),term(282,1,.25),term(295,1,.25)],limit:.009,radius:.020},
  {key:'right-smile',label:'Right mouth corner · lift',anchor:[61],family:'mouth',terms:[term(61,1)],limit:.009,radius:.016},
  {key:'left-smile',label:'Left mouth corner · lift',anchor:[291],family:'mouth',terms:[term(291,1)],limit:.009,radius:.016},
- {key:'mouth',label:'Mouth · open',anchor:[14,17],family:'mouth',terms:gap(13,14),limit:.022,radius:.018},
+ {key:'mouth',label:'Lower lip · mouth open',anchor:[14,17],family:'mouth',terms:gap(13,14),limit:.022,radius:.018},
  {key:'pucker',label:'Upper lip · pucker',anchor:[0,13],family:'mouth',terms:[term(0,2,.5),term(13,2,.5)],limit:.009,radius:.014},
  {key:'right-cheek',label:'Right cheek · lift',anchor:[1001],family:'mouth',terms:[term(1001,1)],limit:.006,radius:.018},
  {key:'left-cheek',label:'Left cheek · lift',anchor:[1002],family:'mouth',terms:[term(1002,1)],limit:.006,radius:.018},

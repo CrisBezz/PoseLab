@@ -16,12 +16,22 @@ def point(page,kind,key):
 def slider(page,label):return page.get_by_label(label,exact=True)
 def value(page,label):return int(slider(page,label).input_value())
 def check(page,kind):
+    # Every compact visible facial feature is uniquely selectable. The
+    # undeformed forehead and spaces outside them remain navigation.
+    labels={'right-lid':'Right eyelid','left-lid':'Left eyelid','right-brow':'Right brow','left-brow':'Left brow','right-smile':'Right mouth corner','left-smile':'Left mouth corner','mouth':'Lower lip','pucker':'Upper lip','right-cheek':'Right cheek','left-cheek':'Left cheek','nose':'Nose'}
+    legend=page.locator('.face-zone-legend')
+    for key,label in labels.items():
+        x,y=point(page,kind,key);page.mouse.move(x,y);legend.wait_for(state='visible');assert label in legend.inner_text(),(key,legend.inner_text())
+    print(kind,'all eleven actual rendered feature targets resolve individually',flush=True)
     # Hover over actual eye in the rendered model, not over UI slider.
     x,y=point(page,kind,'right-lid');page.mouse.move(20,220);before=page.locator('#canvas canvas').screenshot();page.mouse.move(x,y)
     legend=page.locator('.face-zone-legend');legend.wait_for(state='visible')
     assert 'Right eyelid' in legend.inner_text(),legend.inner_text()
-    page.wait_for_timeout(120);after=page.locator('#canvas canvas').screenshot();a=Image.open(io.BytesIO(after)).convert('RGB');b=Image.open(io.BytesIO(before)).convert('RGB');assert sum(1 for x,y in zip(a.getdata(),b.getdata()) if x[0]>y[0]+12 and x[0]>x[2]+25)>100,'visible amber surface shading missing'
+    page.wait_for_timeout(120);after=page.locator('#canvas canvas').screenshot();a=Image.open(io.BytesIO(after)).convert('RGB');b=Image.open(io.BytesIO(before)).convert('RGB');assert sum(1 for px,py in zip(a.getdata(),b.getdata()) if sum(abs(c-d) for c,d in zip(px,py))>25)>100,'visible selected feature shading missing'
     a.save('/tmp/face-hover-'+kind+'.png')
+    # Color map and selected target differ; the map can be hidden without disabling drag.
+    page.get_by_role('button',name='Show facial zones · ON').click();page.mouse.move(x,y);assert legend.is_visible()
+    page.get_by_role('button',name='Show facial zones · OFF').click()
     x,y=point(page,kind,'right-lid')
     page.locator('.face-zone-panel details summary').click()
     page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+90,y,steps=6);page.mouse.up()

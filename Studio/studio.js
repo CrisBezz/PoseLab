@@ -1,5 +1,5 @@
-import {bodyFaceZones} from './face-zones.js?v=P38.0';
-import {installFaceZoneUI} from './face-zone-ui.js?v=P38.0';
+import {bodyFaceZones} from './face-zones.js?v=P38.1';
+import {installFaceZoneUI} from './face-zone-ui.js?v=P38.1';
 import {multiresProject,readMultiresProject} from './multires.js?v=P37.0';
 import {cleanProjectName,projectOutputName,namedProjectText,preparedNOMSummary,nativeOutputSuffix} from './project-output.js?v=P36.0';
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
@@ -214,7 +214,7 @@ function update(){if(hideFinger(selected)){selected=wristFor(selected);selection
 function syncGizmo(){if(!gizmo)return;skipTransform=true;gizmo.detach();if(!ownBusy&&!poseBlendSession&&selected>=0&&mode!=='orbit'&&rig.visible&&!blockedMirror(selected)&&(mode!=='ik'||(chainFor(solver,selected)&&!pins[solver.jointNames[selected]]))){proxy.position.copy(vectorAt(solver.worldT,selected));proxy.quaternion.copy(mode==='fk'?getFrame(solver,selected).multiply(quatAt(state.rotations,selected)):new T.Quaternion());gizmo.setMode(mode==='fk'?'rotate':'translate');gizmo.setSpace(mode==='fk'?'local':'world');gizmo.attach(proxy)}skipTransform=false}
 function select(j){if(captureSession||ownBusy||poseBlendSession)return;if(hideFinger(j))j=wristFor(j);if(weightPointer)releaseViewport();if(dragging)releaseViewport();selected=j;selectionText();if(blockedMirror(j))mirrorNotice();else if(mode==='ik'&&j>=0&&!chainFor(solver,j))say('IK is available on wrists and ankles');else if(mode==='ik'&&j>=0&&pins[solver.jointNames[j]])say('Unpin this ankle before moving its IK target.');update();renderPanel()}
 function setMode(m){if(ownBusy||poseBlendSession||captureSession&&m!=='orbit'||m==='fit'&&!canFit())return;releaseViewport();exitWeightPaint();mode=m;if(m!=='orbit')stopFaceDrag();if(m==='fit'){if(mitten)fitWholeHand=true;if(tab!=='own')goTab('own');clearPins();if(selected<0)selected=solver.jointMap.hips;}for(let k of ['orbit','fk','ik','fit'])press(k,k===m);fitModeUI();selectionText();if(m!=='orbit'&&!rig.visible){rig.visible=true;press('bones',true)}update();renderPanel()}
-function frame(view='front'){releaseViewport();let box=new T.Box3().setFromBufferAttribute((ownRender||mesh).geometry.attributes.position);if(attachedRender)box.union(new T.Box3().setFromBufferAttribute(attachedRender.geometry.attributes.position));let center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),dist=Math.max(size.y,size.x/(camera.aspect||1),.4)*.62/Math.tan(T.MathUtils.degToRad(camera.fov/2));orbit.target.copy(center);camera.position.copy(center).add(view==='side'?new T.Vector3(dist,0,0):new T.Vector3(view==='front'?0:dist*.18,0,dist));orbit.update();dirty=true}
+function frame(view='front'){releaseViewport();let box=new T.Box3().setFromBufferAttribute((ownRender||mesh).geometry.attributes.position);if(attachedRender)box.union(new T.Box3().setFromBufferAttribute(attachedRender.geometry.attributes.position));let center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),dist=Math.max(size.y,size.x/(camera.aspect||1),.4)*.62/Math.tan(T.MathUtils.degToRad(camera.fov/2));orbit.target.copy(center);camera.position.copy(center).add(view==='side'?new T.Vector3(dist,0,0):new T.Vector3(view==='front'?0:dist*.18,0,dist));orbit.update();dirty=true;faceUI?.sync()}
 function panelButton(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
 function heading(p,t){let h=document.createElement('h3');h.textContent=t;p.append(h)}
 function refresh(fn){panelRefresh.push(fn)}
@@ -240,7 +240,7 @@ function slider(p,label,array,index,min,max,step,angle=false){
  row.append(lab,out,input);p.append(row)
 }
 function detailColors(enabled){if(!mesh)return;detailColored=!!enabled;mesh.material.vertexColors=detailColored;mesh.material.color.set(detailColored?0xffffff:0xb6b0a7);mesh.material.needsUpdate=true;press('anatomyView',detailColored);dirty=true}
-function frameHead(){releaseViewport();if(!ownCharacter)detailColors(true);const c=vectorAt(solver.worldT,solver.jointMap.head).add(new T.Vector3(0,.06,.02));orbit.target.copy(c);camera.position.copy(c).add(new T.Vector3(0,0,.58));orbit.update();dirty=true}
+function frameHead(){releaseViewport();if(!ownCharacter)detailColors(true);const c=vectorAt(solver.worldT,solver.jointMap.head).add(new T.Vector3(0,.06,.02));orbit.target.copy(c);camera.position.copy(c).add(new T.Vector3(0,0,.58));orbit.update();dirty=true;faceUI?.sync()}
 function footControls(p){
  heading(p,'Foot lock (ankles)');let g=document.createElement('div');g.className='foot-pins';
  for(let [name,label] of [['left_foot','Left foot'],['right_foot','Right foot']]){

@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import {extendModel} from '../Studio/model.js';
 import {bodyFaceZones,headFaceZones,zonePoint,zoneValue,applyZone} from '../Studio/face-zones.js';
 import {newState} from '../Studio/pose.js';
+import {faceTargets,hitFaceTarget} from '../Studio/face-targets.js';
 import {headMap} from '../Studio/head-transfer.js';
 import {EX_IDS,readHeadModel,evaluateHead} from '../HeadStudio/head-model.js';
 globalThis.window=globalThis;
@@ -12,6 +13,17 @@ const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.re
 const s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz')))));
 const st=newState(s);s.evaluate(st.identity,st.expression,st.rotations,st.translation);
 const bodyZones=bodyFaceZones(s);
+function verifyTargets(zones,count){
+ const t=faceTargets(zones,count);assert.equal(new Set(t.colors).size,11);assert(t.visible.filter(v=>v>0).length<1800);
+ for(let i=0;i<zones.length;i++){
+  const z=zones[i],owned=t.owner.findIndex((k,j)=>k===i+1&&t.visible[j]>.3);assert(owned>=0,z.key);
+  assert.equal(hitFaceTarget(t,[owned,owned,owned],[.2,.4,.4]),z);
+  const ix=t.owner.findIndex(k=>k===0);assert.equal(hitFaceTarget(t,[ix,ix,ix],[.3,.3,.4]),null);
+  const tint=t.visible.filter((w,j)=>w>0&&t.owner[j]===i+1).length;assert(tint>15&&tint<450,[z.key,tint]);
+ }
+ return t;
+}
+const bodyTargets=verifyTargets(bodyZones,37105);
 function verify(zones,n,base,evaluate){
  assert.equal(zones.length,11);
  for(const z of zones){
@@ -33,6 +45,8 @@ const path=process.env.GNM_HEAD_ASSETS||'/tmp/headAssets';
 if(fs.existsSync(path+'/gnm_head.npz')){
  const m=await readHeadModel(new Uint8Array(fs.readFileSync(path+'/gnm_head.npz')),JSON.parse(fs.readFileSync(path+'/metadata.json'))),zones=headFaceZones(m,headMap,EX_IDS),id=new Float32Array(m.ni);
  verify(zones,m.ne,m.base,a=>evaluateHead(m,id,a));
+ const h=verifyTargets(zones,m.base.length/3);for(let i=0;i<headMap.length;i++){assert.equal(h.owner[i],bodyTargets.owner[headMap[i]]);assert.equal(h.visible[i],bodyTargets.visible[headMap[i]])}
+ console.log('Exact compact, disjoint anatomical mask mapping across both models.');
  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<m.base.length;i++){min[i%3]=Math.min(min[i%3],m.base[i]);max[i%3]=Math.max(max[i%3],m.base[i])}
  out.head={center:min.map((v,i)=>(v+max[i])/2),size:min.map((v,i)=>max[i]-v),anchors:Object.fromEntries(zones.map(z=>[z.key,zonePoint(z,m.base)]))};
 }if(process.env.POSEL_FACE_FIXTURE)fs.writeFileSync(process.env.POSEL_FACE_FIXTURE,JSON.stringify(out));

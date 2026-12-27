@@ -1,5 +1,5 @@
-import {headFaceZones} from '../Studio/face-zones.js?v=P38.0';
-import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P38.0';
+import {headFaceZones} from '../Studio/face-zones.js?v=P38.1';
+import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P38.1';
 import {headMap} from '../Studio/head-transfer.js?v=P13.1';
 import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';
@@ -55,7 +55,7 @@ function createScene(){
  frame(0);
 }
 let markDirty=()=>{};
-function frame(a){if(!display)return;faceUI?.release();const box=new T.Box3().setFromBufferAttribute(display.geometry.attributes.position),centre=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),d=Math.max(size.y,size.x/(camera.aspect||1))*.63/Math.tan(camera.fov*Math.PI/360);orbit.target.copy(centre);camera.position.copy(centre).add(new T.Vector3(Math.sin(a)*d,0,Math.cos(a)*d));orbit.update();markDirty()}
+function frame(a){if(!display)return;faceUI?.release();const box=new T.Box3().setFromBufferAttribute(display.geometry.attributes.position),centre=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),d=Math.max(size.y,size.x/(camera.aspect||1))*.63/Math.tan(camera.fov*Math.PI/360);orbit.target.copy(centre);camera.position.copy(centre).add(new T.Vector3(Math.sin(a)*d,0,Math.cos(a)*d));orbit.update();markDirty();faceUI?.sync()}
 function expressionIndex(){return fitted?Math.min(Math.max(loadedExpressionIndex,0),fitted.expressions.length-1):0}
 function expressionOptions(){
  const select=$('expressionRef');select.replaceChildren();if(!fitted)return;

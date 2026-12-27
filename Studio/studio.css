@@ -232,3 +232,5 @@
 .face-zone-active{background:#efb36b1e}
 .face-zone-legend{position:absolute;top:62px;left:12px;padding:8px 12px;border:1px solid #efb36b;color:#ffce91;background:#182029e8;border-radius:8px;font-size:13px;z-index:2;pointer-events:none}
 .face-zone-legend[hidden]{display:none}
+
+.face-zone-swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}

@@ -303,3 +303,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Test both eyelids separately, mouth opening, brow lifts and sliders. Undo/Redo each drag, change Body pose, Save/Open and export NOM.
 - [ ] Head Studio → Load Head Studio → Face drag ON. Try neutral and fitted photo preview; edit an eyelid, use Undo/Redo and return to photo. New fitted head parameters retain manual edit; NOM EXPRESSION layer and Send fitted head to Body use edited target. Existing fit, reference editor, photo strength still work.
 - [ ] Cancel an interrupted gesture, verify orbit and new touch work. Some paired lower-face movements naturally couple; no arbitrary imported-face direct controls.
+
+# P38.1 compact face target acceptance
+- [ ] Face drag ON in Body Detail and Head Studio. Confirm small differently coloured eyelid, eyebrow, lower/upper lip, mouth corner, cheek and nose regions. Hover/press each region; its colour intensifies and the name/percentage appears. Drag; the underlying P38 morph response is unchanged. Space between targets or background should orbit, untinted eye aperture selects the eyelid.
+- [ ] Show facial zones OFF hides the idle map but still highlights a hovered or touched zone. Toggle back ON, select upper/lower lip independently, rotate face and confirm targets follow geometry. Verify undo/redo, photo-match reset, saved manual head and NOM.

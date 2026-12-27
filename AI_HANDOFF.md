@@ -1,4 +1,6 @@
-# Current handoff — P38.0 direct facial zone posing
+# Current handoff — P38.1 compact facial grab zones
+P38.0 iPad PASS 27 Dec 22:26 AEST. P38.1 replaces the broad displacement field highlight with compact colour-coded anatomical skin targets from the verified GNM Head group data, mapped exactly to both GNM meshes. Barycentric picking uses the same target ownership as the overlay; eyelid aperture is selectable but untinted. Show facial zones ON by default in Face drag mode, can be turned off for hover-only display. Colour regions identify the control, not the full extent of deformation. P38 coefficient, history, photo fit and export engines are unchanged.
+
 P37.0 iPad PASS 27 Dec 22:05 AEST. Protect Level 1/2 multires workflow. P38 adds opt-in direct expression posing in both canonical Body Detail and Head Studio; model-specific coefficients are derived from true GNM expression basis and official anatomical surface bindings. Photo fitting remains separate. Manual Head Studio edits have their own Undo/Redo, saved coefficients, independent NOM expression layer and fitted-head handoff. Bound unrelated Own meshes and attached-head follow-on regional editing in Body Studio are not supported by the direct canonical editor.
 
 Studio/ web app and original native Swift project remain independent. P1 PASS 25 Dec 09:17 AEST, P2.0 PASS 09:51, P2.1 PASS 09:59, P3.2 PASS 10:42. Protect these. P3.1 direct iPad Nomad app picker still lacked Nomad; user parked this, native NOM download/Files works. Foot/toe rig extension also explicitly parked 10:50.
