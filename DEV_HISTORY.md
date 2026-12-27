@@ -287,3 +287,6 @@
 ## 2026-12-28 — P41.0 comprehensive direct-control UI
 - Requested full touch-first controls for all eight groups. 32 local named measurement/proportion controls plus 123 raw genuine GNM PCA modes now directly editable; each group explicitly enters/exits its mode. Named bones default to actual projected skeleton; both skeleton editors support isolate skin preview. Overlapping PCA modes are selected from original slider/picker; actual sparse displacement or joint influence map, horizontal signed drag, existing shape guard, one history transaction. No new morph engine or export schema. Head Studio unchanged.
 - Real model parity tests all 123 modes, exact bind displacement for 75 Detail modes; browser named/group selection, actual skeletal/mesh drag, touch cancel, mode switching, exact project array comparison and Undo/Redo. P41.0 iPad acceptance pending.
+
+## 2026-12-28 — P41.1 direct-mode context and hand framing
+- Add viewport active-mode context and one-tap Done for all direct editors. Distinct correct instructions for skeletal and surface PCA. Left/right hand framing uses actual posed joints, with no coefficient or pose edits. Real browser landscape/portrait Done and hand-camera round trip with exact project bytes, existing gesture regression and offline release manifest.

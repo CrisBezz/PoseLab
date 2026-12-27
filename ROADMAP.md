@@ -92,3 +92,5 @@
 - P37.0: verified GNM Nomad multiresolution Levels 1/2, coarse pose preview plus high-detail native export with preserved geometry layers and regenerated hidden index tag; explicit full project save/reopen. Cris accepted standalone true Level 2 proof before integration; P37 device acceptance is pending. Next P38 investigate Level 3 (2.368M quads) via bounded worker memory and lightweight preview, then Level 4 (9.472M quads) only if tested/responsive; no generic import cap increase or unmeasured device claim.
 
 - P41.0: complete direct Shape/Detail UI across the eight requested groups. Preserve P40 tested face/skeleton workflows, tie each raw PCA mode to exact original slider and actual influence shading. Next device-feedback polish and ergonomic refinements; no change to core GNM/SUBD workflows.
+
+- P41.1: visible active context, Done, hand frame shortcuts. Consolidated P40/P41 device acceptance before further control refinements.

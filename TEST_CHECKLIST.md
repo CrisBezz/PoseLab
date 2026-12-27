@@ -337,3 +337,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Shape → Advanced body morphs (32) / Advanced skeletal PCA (16): choose a mode, Viewport drag ON, hover a slider or choose mode in picker; coloured real GNM influence appears. Drag horizontally on mesh or coloured bones and confirm signed original coefficient, Undo/Redo; try isolate PCA skeleton and orbit.
 - [ ] Detail → Face identity (24), Hand identity (8), Expression modes (43) → choose mode → Viewport drag ON. Frame automatically; colour is actual basis response and one mode at a time because PCA influence overlaps. Hover/tap a different slider to choose mode. Try negative and positive, Undo/Redo, switch to semantic Face drag and verify modes exclusive.
 - [ ] Leave mode or tab, confirm orbit and rig visibility restored; project save/reopen, posed NOM export and offline workspace retain behavior. Existing Head Studio P40.3 untouched.
+
+# P41.1 direct viewport UX
+- [ ] Enable any named or raw drag mode, verify bottom active-mode label and Done, exit with one tap without scrolling panel; group toggle switches OFF and normal rig/navigation restored. Check portrait/landscape.
+- [ ] Hand identity → Viewport drag ON → Frame left hand / Frame right hand, inspect actual hand and zoom, same selected morph and mesh/pose unchanged until edited.

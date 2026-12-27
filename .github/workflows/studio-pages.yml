@@ -86,6 +86,7 @@ jobs:
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py
           python scripts/smoke-named-drag.py
+          python scripts/smoke-direct-dock.py
           python scripts/smoke-pca-direct.py
           python scripts/smoke-detail-pca.py
           python scripts/smoke-pca-offline.py
