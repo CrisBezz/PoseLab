@@ -266,3 +266,6 @@
 
 ## 2026-12-27 — P39.1 starting physique blend
 - P39.0 iPad MASSIVE PASS. User requested a masculine-to-feminine starting shape slider after reviewing GNM Body docs. New native touch slider passes through the exact existing Masculine, Neutral and Feminine 96-coefficient presets. Piecewise continuous linear interpolation, no demographic classifier or new GNM dimension. All 101 integer samples valid with GNM shape guard, monotonic chest projection; one history edit per drag, existing pose/expression and UV topology unchanged. Custom shape status and nearest starter derived from current identity, no new project field. Moving slider establishes a new starting shape; refine with existing direct controls.
+
+## 2026-12-27 — P39.2 Studio title
+- Simplified landing page and Body Studio HTML document titles to PoseLab Studio at Cris’s request. No functional change; release cache and manifest updated.
