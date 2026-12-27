@@ -2,7 +2,7 @@ name: PoseLab Head Studio | verification
 on:
   push:
     branches: [main]
-    paths: ['HeadStudio/**','Studio/head-*.js','Studio/face-*.js','Studio/expression-presets.js','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
+    paths: ['HeadStudio/**','Studio/head-*.js','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
       - run: node scripts/test-expression-presets.mjs
+      - run: node scripts/test-expression-library.mjs
       - run: node scripts/test-head-reference-set.mjs
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HEAD_LAYER_FIXTURE=/tmp/head-layer.nom node scripts/test-head-fit.mjs
       - run: POSEL_ASSEMBLY_FIXTURE=/tmp/p13-assembly.nom node scripts/test-head-assembly.mjs
@@ -38,6 +39,7 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke-face-zones.py
           python scripts/smoke-expression-presets.py
+          python scripts/smoke-expression-library.py
           GNM_HEAD_LOCAL=1 POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-studio.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-attach.py
           POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-indexed-head.py

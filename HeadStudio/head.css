@@ -44,3 +44,5 @@
 
 /* Base expression starters keep the side panel compact and touchable. */
 .expression-gallery .preset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.expression-gallery .preset button{margin:0;padding:6px;min-height:44px;font-size:13px}
+
+.expression-library{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding:8px}.expression-library summary{cursor:pointer;font-size:13px;font-weight:600}.expression-library input[type=text],.expression-library select{width:100%;min-height:40px;margin:5px 0;background:#282f39;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px;font:13px system-ui}

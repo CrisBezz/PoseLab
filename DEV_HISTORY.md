@@ -277,3 +277,6 @@
 
 ## 2026-12-27 — P40.1 exact skeletal proportions
 - Add live neutral skeletal cm plus strength readout in Skeleton view, actual joint widths and mean/combined chain lengths, touch numeric Set cm. Bounded coefficient-only inverse solve against actual GNM bind-joint basis, existing .18..3 rest-direction guard and final authoritative transaction. 96 exact solves across six real physique presets, all named controls, independent pose and unrelated coefficients. Browser actual posed arm length type-in, impossible-value refusal, single undo/redo and side view measurement proven.
+
+## 2026-12-27 — P40.2 expression intensity and personal library
+- Both studios gain live neutral-to-selected-starter/captured-custom intensity, one gesture history, custom detection after manual edits, local named expression records, portable .poseexpressions backups and atomic basis-specific import merge without overwriting. Real GNM Body/Head endpoint and browser gesture/library tests, manual Head photo override preserves original identity/coefficients, Undo/Redo and Return to photo restore byte-identical original NOM; Body reapply saved custom restores identical native mesh.

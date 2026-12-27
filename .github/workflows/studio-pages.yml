@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-skeleton-shape.mjs
       - run: node scripts/test-bone-length.mjs
       - run: node scripts/test-expression-presets.mjs
+      - run: node scripts/test-expression-library.mjs
       - run: POSEL_MULTI_FIXTURE=/tmp/multi node scripts/test-multires.mjs
       - run: node scripts/test-project-output.mjs
       - run: node scripts/test-photo-pose.mjs
@@ -84,6 +85,7 @@ jobs:
           python scripts/smoke-skeleton-shape.py
           python scripts/smoke-bone-length.py
           python scripts/smoke-expression-presets.py
+          python scripts/smoke-expression-library.py
           python scripts/smoke-project-naming.py
           python scripts/smoke-photo.py
           python scripts/smoke-photo-two-view.py

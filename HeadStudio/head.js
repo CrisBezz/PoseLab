@@ -1,6 +1,6 @@
-import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P40.0';
+import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P40.2';
 import {headFaceZones} from '../Studio/face-zones.js?v=P38.1';
-import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P40.0';
+import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P40.1';
 import {headMap} from '../Studio/head-transfer.js?v=P13.1';
 import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';
@@ -37,8 +37,17 @@ function visibleExpression(){return manualEx||Float32Array.from(fitted&&$('expre
 function outputExpression(){return manualEx||fitted?.expressions[expressionIndex()]||new Float32Array(m.ne)}
 function hasHead(){return !!fitted||!!manualEx}
 function syncManual(){expressionGallery?.sync();if(!$('manualUndo'))return;$('manualUndo').disabled=busy||!faceUndo.length;$('manualRedo').disabled=busy||!faceRedo.length;$('manualReset').disabled=busy||!manualEx}
-function clearManual(){faceUI?.release();manualEx=null;faceUndo=[];faceRedo=[];syncManual()}
-function manualHistory(redo=false){faceUI?.release();const from=redo?faceRedo:faceUndo,to=redo?faceUndo:faceRedo;if(!from.length)return;to.push(copyManual());manualEx=from.pop();updateHead()}
+function clearManual(){faceUI?.release();manualEx=null;faceUndo=[];faceRedo=[];expressionGallery?.resetSource();syncManual()}
+function recordManual(prior){if(JSON.stringify(prior)===JSON.stringify(manualEx))return;faceUndo.push(prior);if(faceUndo.length>60)faceUndo.shift();faceRedo=[];syncManual()}
+function bindExpressionIntensity(input,{apply,update}){
+ let pending=false,prior=null;
+ const begin=()=>{if(pending||busy)return;faceUI?.release();prior=copyManual();pending=true};
+ function finish(){if(!pending)return;pending=false;recordManual(prior);prior=null;update()}
+ input.addEventListener('pointerdown',begin);input.addEventListener('keydown',begin);
+ input.oninput=()=>{if(busy)return;begin();const a=apply();if(a){manualEx=Array.from(a);updateHead()}};
+ input.onchange=finish;input.onblur=finish;input.addEventListener('pointercancel',finish);
+}
+function manualHistory(redo=false){faceUI?.release();const from=redo?faceRedo:faceUndo,to=redo?faceUndo:faceRedo;if(!from.length)return;to.push(copyManual());manualEx=from.pop();if(!manualEx)expressionGallery?.resetSource();updateHead()}
 function reviewAvailable(){return !!fitted?.points?.length&&fitted.points.length===views.length&&views.every(v=>v.detected)}
 function reviewControls(){$('reviewHead').hidden=!reviewAvailable();$('reviewHead').disabled=busy;$('saveHeadRefs').disabled=busy||!views.length}
 function busyUI(on){if(on)faceUI?.release();busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','openHeadRefs','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!hasHead();for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;reviewControls();syncManual();faceUI?.sync();}
@@ -54,7 +63,7 @@ function createScene(){
  faceUI=installFaceZoneUI({canvas:renderer.domElement,camera,scene,orbit,getMesh:()=>display,getZones:()=>faceZones,enabled:()=>faceDrag&&!busy&&!!m,getValues:visibleExpression,begin:copyManual,preview:a=>{manualEx=Array.from(a);updateHead()},finish:(prior,cancel)=>{if(cancel){manualEx=prior;updateHead()}else if(JSON.stringify(prior)!==JSON.stringify(manualEx)){faceUndo.push(prior);if(faceUndo.length>60)faceUndo.shift();faceRedo=[];syncManual()}},notify:markDirty});
  $('faceDragPanel').replaceChildren();faceUI.mount($('faceDragPanel'),{toggle:true,onToggle:()=>{faceDrag=!faceDrag;faceUI.sync()}});
  expressionGallery?.section.remove();expressionGallery=mountExpressionGallery($('faceDragPanel').parentElement,expressionPresets(faceZones,m.ne),{
-  getValues:()=>m?visibleExpression():null,busy:()=>busy||!m,apply:values=>{faceUI?.release();const prior=copyManual();if(prior&&values.every((v,i)=>Math.abs(v-prior[i])<1e-6))return;faceUndo.push(prior);if(faceUndo.length>60)faceUndo.shift();faceRedo=[];manualEx=Array.from(values);updateHead()}
+  model:'head',getValues:()=>m?visibleExpression():null,busy:()=>busy||!m,adjust:bindExpressionIntensity,apply:values=>{faceUI?.release();const prior=copyManual();if(prior&&values.every((v,i)=>Math.abs(v-prior[i])<1e-6))return;manualEx=Array.from(values);updateHead();recordManual(prior)}
  });
  $('faceDragPanel').after(expressionGallery.section);
  frame(0);
@@ -202,9 +211,9 @@ $('strength').oninput=updateHead;const photoExpression=()=>{clearManual();update
 $('front').onclick=()=>frame(0);$('side').onclick=()=>frame(Math.PI/2);$('threeQuarter').onclick=()=>frame(Math.PI/5);
 $('wire').onclick=()=>{if(!display)return;display.material.wireframe=!display.material.wireframe;$('wire').setAttribute('aria-pressed',String(display.material.wireframe));markDirty()};
 $('saveNOM').onclick=()=>{if(!hasHead()||!latest)return;try{
- const layer=$('expressionLayer').checked,bytes=layer?expressionNOM(m,mesh,identity(),outputExpression(),+$('strength').value):ownNOM(mesh,latest);
+ const requested=$('expressionLayer').checked,ex=outputExpression(),layer=requested&&ex.some(v=>Math.abs(v)>1e-7),bytes=layer?expressionNOM(m,mesh,identity(),ex,+$('strength').value):ownNOM(mesh,latest);
  downloadNomad(bytes,layer?'PoseLab-Head-Expression.nom':'PoseLab-Head.nom');
- msg(layer?'NOM exported · EXPRESSION layer 0% neutral / 100% selected expression.':'NOM exported · current baked preview.');
+ msg(layer?'NOM exported · EXPRESSION layer 0% neutral / 100% selected expression.':requested?'Neutral expression exported as editable mesh; no nonzero expression layer.':'NOM exported · current baked preview.');
  }catch(e){msg(e.message)}};
 $('saveOBJ').onclick=()=>{if(hasHead()&&latest)download(ownOBJ(mesh,latest),'PoseLab-Head.obj','text/plain')};
 function currentHeadPack(){

@@ -4,6 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import {extendModel} from '../Studio/model.js';
 import {bodyFaceZones,headFaceZones} from '../Studio/face-zones.js';
 import {expressionPresets} from '../Studio/expression-presets.js';
+import {expressionAtStrength,expressionStrengthOf} from '../Studio/expression-library.js';
 import {newState} from '../Studio/pose.js';
 import {headMap} from '../Studio/head-transfer.js';
 import {EX_IDS,readHeadModel,evaluateHead} from '../HeadStudio/head-model.js';
@@ -19,6 +20,10 @@ function verify(title,zones,n,base,evaluate){
   const mesh=evaluate(p.values);assert(mesh.every(Number.isFinite));
   let max=0;for(let i=0;i<base.length;i++)max=Math.max(max,Math.abs(mesh[i]-base[i]));
   if(p.key==='neutral')assert(max<1e-7);else assert(max>.001);
+  const half=expressionAtStrength(p.values,50),halfMesh=evaluate(half),zeroMesh=evaluate(expressionAtStrength(p.values,0));
+  if(p.key!=='neutral')assert.equal(expressionStrengthOf(p.values,half),50);
+  let halfError=0,zeroError=0;for(let i=0;i<base.length;i++){halfError=Math.max(halfError,Math.abs(halfMesh[i]-(base[i]+mesh[i])/2));zeroError=Math.max(zeroError,Math.abs(zeroMesh[i]-base[i]))}
+  assert(halfError<2e-6&&zeroError<2e-6,[title,p.key,halfError,zeroError]);
   console.log(title,p.key,'max movement mm',(max*1000).toFixed(2),Object.fromEntries(Object.entries(p.measured).map(([k,v])=>[k,+v.toFixed(2)])));
  }
  const p=k=>presets.find(x=>x.key===k).measured;

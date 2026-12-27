@@ -2,6 +2,8 @@
 // response basis. Signed targets describe physical landmark motion, in units
 // of each existing manual zone's measured range, not authored vertex offsets.
 import {zoneValue} from './face-zones.js';
+import {EXPRESSION_BASIS,MAX_EXPRESSION_FILE,expressionRecord,readExpressions,writeExpressions,expressionLibraryJSON,parseExpressionLibrary,mergeExpressions,expressionAtStrength,expressionStrengthOf} from './expression-library.js?v=P40.2';
+import {download} from './export.js?v=P3.1';
 const both=(part,value)=>({['left-'+part]:value,['right-'+part]:value});
 export const EXPRESSION_STARTERS=[
  {key:'neutral',label:'Neutral',targets:{}},
@@ -38,10 +40,64 @@ export function expressionPresets(zones,count){
   return {...p,values,measured:Object.fromEntries(zones.map(z=>[z.key,zoneValue(z,values)]))};
  });
 }
-export function mountExpressionGallery(parent,presets,{getValues,apply,busy=()=>false}){
- const section=document.createElement('section'),title=document.createElement('h3'),hint=document.createElement('p'),grid=document.createElement('div');
- section.className='expression-gallery';title.textContent='Base expressions';hint.textContent='Editable artistic starts. Refine using facial zones or expression sliders.';grid.className='preset';section.append(title,hint,grid);
- for(const p of presets){const b=document.createElement('button');b.type='button';b.textContent=p.label;b.dataset.expressionPreset=p.key;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(!busy())apply(p.values)};grid.append(b)}
- function sync(){const current=getValues();for(const [i,b] of [...grid.children].entries()){b.disabled=busy();b.setAttribute('aria-pressed',String(current?.length===presets[i].values.length&&presets[i].values.every((v,j)=>Math.abs(v-current[j])<1e-5)))}}
- parent.append(section);sync();return {section,sync};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const hasMotion=v=>v?.some(x=>Math.abs(x)>1e-7);
+export function mountExpressionGallery(parent,presets,{getValues,apply,adjust,busy=()=>false,model,controller={}}){
+ const basis=EXPRESSION_BASIS[model];
+ if(!basis||basis.count!==presets[0].values.length)throw Error('Expression library model mismatch.');
+ const section=el('section',null,'expression-gallery'),title=el('h3','Base expressions'),hint=el('p','Editable artistic starts. Refine using facial zones or expression sliders.'),grid=el('div',null,'preset');
+ section.append(title,hint,grid);
+ let records=[],storageError=false;
+ const status=el('p');status.setAttribute('role','status');
+ const message=s=>{status.textContent=s};
+ try{records=readExpressions(basis)}catch(e){storageError=true;message('Saved expressions could not be read. Existing data has not been replaced.')}
+ function choose(p){if(busy())return;controller.active={key:p.key,label:p.label,values:Array.from(p.values)};apply(p.values);sync()}
+ for(const p of presets){const b=el('button',p.label);b.type='button';b.dataset.expressionPreset=p.key;b.setAttribute('aria-pressed','false');b.onclick=()=>choose(p);grid.append(b)}
+ const row=el('div',null,'slider'),lab=el('label','Expression intensity'),out=el('output'),input=el('input');input.type='range';input.min='0';input.max='100';input.step='1';input.setAttribute('aria-label','Expression intensity');row.append(lab,out,input);section.append(row);
+ const activeHint=el('p'),useCurrent=el('button','Use current as intensity source');useCurrent.type='button';useCurrent.onclick=()=>{const current=getValues();if(!busy()&&hasMotion(current)){controller.active={key:'current',label:'Current custom',values:Array.from(current)};controller.custom=controller.active;sync()}};
+ section.append(activeHint,useCurrent);
+ const group=el('details',null,'expression-library physique-group');group.open=!!controller.libraryOpen;group.ontoggle=()=>controller.libraryOpen=group.open;group.append(el('summary','My expressions'));
+ const name=el('input');name.type='text';name.maxLength=48;name.placeholder='Name current expression';name.setAttribute('aria-label','Expression name');
+ name.value=controller.name||'';name.oninput=()=>controller.name=name.value;
+ const select=el('select');select.setAttribute('aria-label','Saved expressions');
+ const buttons=el('div',null,'preset');const save=el('button','Save current'),load=el('button','Apply saved'),remove=el('button','Delete saved'),backup=el('button','Backup library'),open=el('button','Import library'),file=el('input');
+ for(const b of [save,load,remove,backup,open])b.type='button';
+ file.type='file';file.hidden=true;buttons.append(save,load,remove,backup,open);group.append(name,select,buttons,file,el('p','Saved expressions contain only GNM facial coefficients, on this device. Backup to Files to transfer. Body and Head libraries are separate. Imports never overwrite saved names.'),status);section.append(group);
+ const saved=()=>select.value===''?null:records[+select.value];
+ const savedSource=r=>({key:'saved:'+r.name,label:r.name,values:r.values});
+ function rebuild(){select.replaceChildren(new Option('Choose saved expression',''));records.forEach((r,i)=>select.append(new Option(r.name,String(i))));const idx=records.findIndex(x=>x.name===controller.selectedName);select.value=idx<0?'':String(idx);sync()}
+ select.onchange=()=>{controller.selectedName=saved()?.name||'';sync()};
+ save.onclick=()=>{try{
+  if(storageError)throw Error('Saved expressions storage is unavailable.');const p=expressionRecord(basis,name.value,getValues());
+  const next=mergeExpressions(basis,readExpressions(basis),[p]);if(!next.added)throw Error('Name already saved. Choose a different name.');
+  records=writeExpressions(basis,next.records);controller.selectedName=p.name;message('Saved '+p.name+'.');rebuild();
+ }catch(e){message(e.message)}};
+ load.onclick=()=>{const r=saved();if(r)choose(savedSource(r))};
+ remove.onclick=()=>{const r=saved();if(!r||!confirm('Delete the saved expression “'+r.name+'”? The current expression stays unchanged.'))return;
+  try{const latest=readExpressions(basis),existing=latest.find(x=>x.name===r.name);if(existing&&JSON.stringify(existing)!==JSON.stringify(r))throw Error('This saved name changed in another tab. Reopen the gallery and try again.');records=writeExpressions(basis,latest.filter(x=>x.name!==r.name));controller.selectedName='';if(controller.active?.key===savedSource(r).key)controller.active={key:'current',label:'Current custom',values:controller.active.values};message('Deleted saved expression.');rebuild()}catch(e){message(e.message)}
+ };
+ backup.onclick=()=>{try{download(expressionLibraryJSON(basis,readExpressions(basis)),'PoseLab-'+(model==='head'?'Head':'Body')+'-Expressions.poseexpressions','application/json');message('Expression library exported.')}catch(e){message(e.message)}};
+ open.onclick=()=>file.click();file.onchange=async()=>{try{
+   if(storageError)throw Error('Saved expressions storage is unavailable.');const f=file.files[0];if(!f)return;if(f.size>MAX_EXPRESSION_FILE)throw Error('Expression file is too large.');
+   const incoming=parseExpressionLibrary(basis,await f.text()),next=mergeExpressions(basis,readExpressions(basis),incoming);records=writeExpressions(basis,next.records);message('Imported '+next.added+' expression(s); '+next.skipped+' existing name(s) retained.');rebuild();
+  }catch(e){message(e.message)}finally{file.value=''}};
+ function sync(){
+  const current=getValues(),disabled=busy()||!current;
+  let active=controller.active,strength=expressionStrengthOf(active?.values,current);
+  if(strength===null){
+   const candidates=[...presets,...records.map(savedSource),...(controller.custom?[controller.custom]:[])];
+   // Prefer exact stored starts; a nonzero partial expression can also be
+   // recovered after Undo/reopen. Do not infer a random preset at neutral.
+   const matches=candidates.map(p=>({p,t:expressionStrengthOf(p.values,current)})).filter(x=>x.t!==null);
+   const known=matches.find(x=>x.t===100)||matches.find(x=>x.t>0);
+   active=known?.p||null;strength=known?.t??null;controller.active=active;
+  }
+  for(const [i,b] of [...grid.children].entries()){b.disabled=disabled;b.setAttribute('aria-pressed',String(active?.key===presets[i].key))}
+  input.disabled=disabled||!hasMotion(active?.values);input.value=String(strength??100);out.textContent=input.disabled&&strength===null?'Custom':input.value+'%';
+  activeHint.textContent=active?active.label+' · intensity adjusts from neutral.':'Custom expression · fine-tuned independently. Capture it as an intensity source to scale it.';
+  useCurrent.disabled=disabled||!hasMotion(current);
+  name.disabled=disabled||storageError;select.disabled=disabled||storageError;save.disabled=disabled||storageError;load.disabled=disabled||!saved();remove.disabled=disabled||storageError||!saved();backup.disabled=disabled||storageError||!records.length;open.disabled=disabled||storageError;
+ }
+ adjust(input,{apply:()=>{if(controller.active)return expressionAtStrength(controller.active.values,+input.value);return null},update:sync});
+ parent.append(section);rebuild();return {section,sync,resetSource:()=>{controller.active=null;sync()}};
 }

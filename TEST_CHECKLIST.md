@@ -324,3 +324,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P40.1 exact skeletal length entry
 - [ ] Skeleton view ON. Tap a bone handle. Read neutral length in cm and strength; Set cm after typing an achievable value. Check actual mesh and rig, pose unchanged. Undo/Redo, select another bone and confirm readout changes. Test an impossible value: no changes and allowed range shown.
+
+# P40.2 expression intensity and library
+- [ ] Select Happy or Surprised in Body Detail/Head Studio and drag Intensity 0–100%; one undo returns prior expression, pose and identity retained. Fine tune a facial zone, capture current expression as a new intensity source.
+- [ ] Name and save a custom expression, switch preset and recall it; export library, import safely with duplicate-name protection. Head and Body libraries are intentionally separate. Fit a head from photo, apply custom expression, return to photo and compare original native NOM.
