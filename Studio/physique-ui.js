@@ -1,4 +1,4 @@
-import {bodyFaceZones} from './face-zones.js?v=P38.1';
+import {bodyFaceZones} from './face-zones.js?v=P40.3';
 import {expressionPresets,mountExpressionGallery} from './expression-presets.js?v=P40.2';
 import {startingPhysiqueBlend,startingPhysiquePosition} from './starting-physique.js?v=P39.1';
 import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P4.0';

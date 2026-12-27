@@ -280,3 +280,6 @@
 
 ## 2026-12-27 — P40.2 expression intensity and personal library
 - Both studios gain live neutral-to-selected-starter/captured-custom intensity, one gesture history, custom detection after manual edits, local named expression records, portable .poseexpressions backups and atomic basis-specific import merge without overwriting. Real GNM Body/Head endpoint and browser gesture/library tests, manual Head photo override preserves original identity/coefficients, Undo/Redo and Return to photo restore byte-identical original NOM; Body reapply saved custom restores identical native mesh.
+
+## 2026-12-27 — P40.3 signed direct facial fine-tuning
+- Fix first movement on a negative starter/photo expression so drag starts from actual signed projection, not clamped zero. Optional explicit Opposite direction toggle enables conservative negative bounds; positive 0–100% baseline unchanged. OFF permits recovery without deepening existing negative, and mouth opening does not newly extend below neutral. Real Body/Head measured signed direction and actual browser surface pointer/CDP touch, Undo/Redo and bounds proven.

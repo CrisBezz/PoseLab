@@ -328,3 +328,6 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P40.2 expression intensity and library
 - [ ] Select Happy or Surprised in Body Detail/Head Studio and drag Intensity 0–100%; one undo returns prior expression, pose and identity retained. Fine tune a facial zone, capture current expression as a new intensity source.
 - [ ] Name and save a custom expression, switch preset and recall it; export library, import safely with duplicate-name protection. Head and Body libraries are intentionally separate. Fit a head from photo, apply custom expression, return to photo and compare original native NOM.
+
+# P40.3 opposite expressions
+- [ ] Choose Angry or Sad, Face drag ON. A brow or mouth corner may read negative; drag modestly right to recover smoothly towards neutral, no initial jump. With Opposite direction OFF it cannot deepen negativity; enable ON to lower brow/mouth corner or open eyelid safely, mouth opening cannot go below neutral. Undo/Redo and body shape/skeleton controls unaffected.

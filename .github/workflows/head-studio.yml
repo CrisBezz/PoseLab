@@ -18,6 +18,7 @@ jobs:
       - run: python scripts/hydrate-head-test-assets.py
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
+      - run: node scripts/test-signed-face-zones.mjs
       - run: node scripts/test-expression-presets.mjs
       - run: node scripts/test-expression-library.mjs
       - run: node scripts/test-head-reference-set.mjs
@@ -38,6 +39,7 @@ jobs:
       - run: |
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke-face-zones.py
+          python scripts/smoke-signed-face-zones.py
           python scripts/smoke-expression-presets.py
           python scripts/smoke-expression-library.py
           GNM_HEAD_LOCAL=1 POSEL_REAL_HEAD_PACK=/tmp/p13-real.poseheadmesh python scripts/smoke-head-studio.py

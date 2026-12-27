@@ -6,24 +6,32 @@ const term=(id,axis,weight=1)=>({id,axis,weight});
 const gap=(a,b,axis=1)=>[term(a,axis),term(b,axis,-1)];
 // Left/right refer to the character, not the viewing screen.
 export const FACE_ZONES=[
- {key:'right-lid',label:'Right eyelid · close',anchor:[159,145],family:'right',terms:gap(145,159),limit:.010,radius:.014},
- {key:'left-lid',label:'Left eyelid · close',anchor:[386,374],family:'left',terms:gap(374,386),limit:.010,radius:.014},
- {key:'right-brow',label:'Right brow · lift',anchor:[105,52,65],family:'right',terms:[term(105,1,.5),term(52,1,.25),term(65,1,.25)],limit:.009,radius:.020},
- {key:'left-brow',label:'Left brow · lift',anchor:[334,282,295],family:'left',terms:[term(334,1,.5),term(282,1,.25),term(295,1,.25)],limit:.009,radius:.020},
- {key:'right-smile',label:'Right mouth corner · lift',anchor:[61],family:'mouth',terms:[term(61,1)],limit:.009,radius:.016},
- {key:'left-smile',label:'Left mouth corner · lift',anchor:[291],family:'mouth',terms:[term(291,1)],limit:.009,radius:.016},
+ {key:'right-lid',opposite:-0.18,oppositeLabel:'open',label:'Right eyelid · close',anchor:[159,145],family:'right',terms:gap(145,159),limit:.010,radius:.014},
+ {key:'left-lid',opposite:-0.18,oppositeLabel:'open',label:'Left eyelid · close',anchor:[386,374],family:'left',terms:gap(374,386),limit:.010,radius:.014},
+ {key:'right-brow',opposite:-0.55,oppositeLabel:'lower',label:'Right brow · lift',anchor:[105,52,65],family:'right',terms:[term(105,1,.5),term(52,1,.25),term(65,1,.25)],limit:.009,radius:.020},
+ {key:'left-brow',opposite:-0.55,oppositeLabel:'lower',label:'Left brow · lift',anchor:[334,282,295],family:'left',terms:[term(334,1,.5),term(282,1,.25),term(295,1,.25)],limit:.009,radius:.020},
+ {key:'right-smile',opposite:-0.5,oppositeLabel:'lower',label:'Right mouth corner · lift',anchor:[61],family:'mouth',terms:[term(61,1)],limit:.009,radius:.016},
+ {key:'left-smile',opposite:-0.5,oppositeLabel:'lower',label:'Left mouth corner · lift',anchor:[291],family:'mouth',terms:[term(291,1)],limit:.009,radius:.016},
  {key:'mouth',label:'Lower lip · mouth open',anchor:[14,17],family:'mouth',terms:gap(13,14),limit:.022,radius:.018},
- {key:'pucker',label:'Upper lip · pucker',anchor:[0,13],family:'mouth',terms:[term(0,2,.5),term(13,2,.5)],limit:.009,radius:.014},
- {key:'right-cheek',label:'Right cheek · lift',anchor:[1001],family:'mouth',terms:[term(1001,1)],limit:.006,radius:.018},
- {key:'left-cheek',label:'Left cheek · lift',anchor:[1002],family:'mouth',terms:[term(1002,1)],limit:.006,radius:.018},
- {key:'nose',label:'Nose · flare',anchor:[98,327],family:'mouth',terms:gap(327,98,0),limit:.005,radius:.014}
+ {key:'pucker',opposite:-0.2,oppositeLabel:'retract',label:'Upper lip · pucker',anchor:[0,13],family:'mouth',terms:[term(0,2,.5),term(13,2,.5)],limit:.009,radius:.014},
+ {key:'right-cheek',opposite:-0.32,oppositeLabel:'lower',label:'Right cheek · lift',anchor:[1001],family:'mouth',terms:[term(1001,1)],limit:.006,radius:.018},
+ {key:'left-cheek',opposite:-0.32,oppositeLabel:'lower',label:'Left cheek · lift',anchor:[1002],family:'mouth',terms:[term(1002,1)],limit:.006,radius:.018},
+ {key:'nose',opposite:-0.22,oppositeLabel:'narrow',label:'Nose · flare',anchor:[98,327],family:'mouth',terms:gap(327,98,0),limit:.005,radius:.014}
 ];
 export function zonePoint(zone,positions){
  const out=[0,0,0];for(const p of zone.anchors)for(let k=0;k<3;k++)for(let a=0;a<3;a++)out[a]+=positions[p.ids[k]*3+a]*p.w[k]/zone.anchors.length;return out;
 }
 export const zoneValue=(zone,values)=>zone.gradient.reduce((a,v,i)=>a+v*values[i],0)/zone.range;
-export function applyZone(zone,source,target){
- const dest=Float32Array.from(source),wanted=(clamp(target,0,1)-zoneValue(zone,source)),d=zone.direction;let low=-Infinity,high=Infinity;
+// Existing fitted/preset values may lie outside the manual range. They are
+// always a valid starting point, including with opposite directions disabled.
+// A gesture may approach neutral but never push beyond that existing value
+// unless the explicit conservative opposite range permits it.
+export function faceZoneLimits(zone,current,opposite=false){
+ const baseMin=opposite?zone.opposite||0:0;
+ return {min:Math.min(baseMin,current),max:Math.max(1,current)};
+}
+export function applyZone(zone,source,target,{opposite=false}={}){
+ const dest=Float32Array.from(source),current=zoneValue(zone,source),range=faceZoneLimits(zone,current,opposite),wanted=clamp(target,range.min,range.max)-current,d=zone.direction;let low=-Infinity,high=Infinity;
  for(let i=0;i<d.length;i++){if(!d[i])continue;const a=(-3-source[i])/d[i],b=(3-source[i])/d[i];low=Math.max(low,Math.min(a,b));high=Math.min(high,Math.max(a,b))}
  const t=clamp(wanted,low,high);for(let i=0;i<d.length;i++)dest[i]=clamp(source[i]+d[i]*t,-3,3);return dest;
 }
