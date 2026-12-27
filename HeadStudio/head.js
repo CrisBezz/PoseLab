@@ -1,3 +1,7 @@
+import {headFaceZones} from '../Studio/face-zones.js?v=P38.0';
+import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P38.0';
+import {headMap} from '../Studio/head-transfer.js?v=P13.1';
+import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';
 import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
 import {decodePhoto,MEDIAPIPE_ROOT} from '../Studio/photo-detector.js?v=P21.0';
@@ -25,9 +29,18 @@ function assetProgress(label){
 }
 const WASM_ROOT='https://cdn.jsdelivr.net/npm/@litertjs/core@2.6.0/wasm/';
 let m=null,engine=null,TensorClass=null,faceDetector=null,views=[],selected=-1,fitted=null,worker=null,busy=false,serial=0,loadedExpressionIndex=0,scene,camera,renderer,orbit,display,mesh,latest;
+let manualEx=null,faceDrag=false,faceUI=null,faceZones=[],faceUndo=[],faceRedo=[];
+const copyManual=()=>manualEx?Array.from(manualEx):null;
+const identity=()=>fitted?.id||new Float32Array(m.ni);
+function visibleExpression(){return manualEx||Float32Array.from(fitted&&$('expression').checked?fitted.expressions[expressionIndex()]:new Float32Array(m.ne),v=>v*+$('expressionStrength').value)}
+function outputExpression(){return manualEx||fitted?.expressions[expressionIndex()]||new Float32Array(m.ne)}
+function hasHead(){return !!fitted||!!manualEx}
+function syncManual(){if(!$('manualUndo'))return;$('manualUndo').disabled=busy||!faceUndo.length;$('manualRedo').disabled=busy||!faceRedo.length;$('manualReset').disabled=busy||!manualEx}
+function clearManual(){faceUI?.release();manualEx=null;faceUndo=[];faceRedo=[];syncManual()}
+function manualHistory(redo=false){faceUI?.release();const from=redo?faceRedo:faceUndo,to=redo?faceUndo:faceRedo;if(!from.length)return;to.push(copyManual());manualEx=from.pop();updateHead()}
 function reviewAvailable(){return !!fitted?.points?.length&&fitted.points.length===views.length&&views.every(v=>v.detected)}
 function reviewControls(){$('reviewHead').hidden=!reviewAvailable();$('reviewHead').disabled=busy;$('saveHeadRefs').disabled=busy||!views.length}
-function busyUI(on){busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','openHeadRefs','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!fitted;for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;reviewControls();}
+function busyUI(on){if(on)faceUI?.release();busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','openHeadRefs','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!hasHead();for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;reviewControls();syncManual();faceUI?.sync();}
 function createScene(){
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x303943);$('canvas').append(renderer.domElement);
  scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.005,10);orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.16;orbit.maxDistance=3;scene.add(new T.HemisphereLight(0xeaf1ff,0x776d66,1.5));
@@ -36,10 +49,13 @@ function createScene(){
  let dirty=true;orbit.addEventListener('change',()=>dirty=true);new ResizeObserver(()=>{const {clientWidth:w,clientHeight:h}=$('canvas');if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true}}).observe($('canvas'));
  renderer.setAnimationLoop(()=>{orbit.update();if(dirty){renderer.render(scene,camera);dirty=false}});
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();msg('Graphics context lost. Reload Head Studio.')});
- markDirty=()=>dirty=true;frame(0);
+ markDirty=()=>dirty=true;faceZones=headFaceZones(m,headMap,EX_IDS);
+ faceUI=installFaceZoneUI({canvas:renderer.domElement,camera,scene,orbit,getMesh:()=>display,getZones:()=>faceZones,enabled:()=>faceDrag&&!busy&&!!m,getValues:visibleExpression,begin:copyManual,preview:a=>{manualEx=Array.from(a);updateHead()},finish:(prior,cancel)=>{if(cancel){manualEx=prior;updateHead()}else if(JSON.stringify(prior)!==JSON.stringify(manualEx)){faceUndo.push(prior);if(faceUndo.length>60)faceUndo.shift();faceRedo=[];syncManual()}},notify:markDirty});
+ $('faceDragPanel').replaceChildren();faceUI.mount($('faceDragPanel'),{toggle:true,onToggle:()=>{faceDrag=!faceDrag;faceUI.sync()}});
+ frame(0);
 }
 let markDirty=()=>{};
-function frame(a){if(!display)return;const box=new T.Box3().setFromBufferAttribute(display.geometry.attributes.position),centre=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),d=Math.max(size.y,size.x/(camera.aspect||1))*.63/Math.tan(camera.fov*Math.PI/360);orbit.target.copy(centre);camera.position.copy(centre).add(new T.Vector3(Math.sin(a)*d,0,Math.cos(a)*d));orbit.update();markDirty()}
+function frame(a){if(!display)return;faceUI?.release();const box=new T.Box3().setFromBufferAttribute(display.geometry.attributes.position),centre=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),d=Math.max(size.y,size.x/(camera.aspect||1))*.63/Math.tan(camera.fov*Math.PI/360);orbit.target.copy(centre);camera.position.copy(centre).add(new T.Vector3(Math.sin(a)*d,0,Math.cos(a)*d));orbit.update();markDirty()}
 function expressionIndex(){return fitted?Math.min(Math.max(loadedExpressionIndex,0),fitted.expressions.length-1):0}
 function expressionOptions(){
  const select=$('expressionRef');select.replaceChildren();if(!fitted)return;
@@ -48,12 +64,14 @@ function expressionOptions(){
 }
 function updateHead(){
  if(!m||!display)return;const strength=+$('strength').value,expressionStrength=+$('expressionStrength').value;
- const ex=fitted&&$('expression').checked?fitted.expressions[expressionIndex()]:null;
- latest=fitted?evaluateHead(m,fitted.id,ex,strength,expressionStrength):m.base.slice();
+ const ex=manualEx||(fitted&&$('expression').checked?fitted.expressions[expressionIndex()]:null);
+ latest=hasHead()?evaluateHead(m,identity(),ex,strength,manualEx?1:expressionStrength):m.base.slice();
  display.geometry.attributes.position.array.set(latest);display.geometry.attributes.position.needsUpdate=true;display.geometry.computeVertexNormals();display.geometry.computeBoundingSphere();markDirty();
  $('strengthOut').textContent=Math.round(strength*100)+'%';$('expressionOut').textContent=Math.round(expressionStrength*100)+'%';
  $('expressionStrength').disabled=busy||!$('expression').checked;
- reviewControls();$('viewportHint').textContent=fitted?'Genuine GNM Head · '+(ex?'expression preview':'neutral fitted identity'):'Neutral GNM Head · choose a photo';
+ if(manualEx&&!fitted){$('result').hidden=false;$('quality').textContent='Manual expression on the neutral GNM head.'}else if(!hasHead())$('result').hidden=true;
+ for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=busy||!hasHead();syncManual();faceUI?.sync();
+ reviewControls();$('viewportHint').textContent=manualEx?'GNM Head · manual facial expression':fitted?'Genuine GNM Head · '+(ex?'expression preview':'neutral fitted identity'):'Neutral GNM Head · choose a photo';
 }
 async function prepare(){
  if(m||busy)return;busyUI(true);$('headLoading').hidden=false;
@@ -89,11 +107,11 @@ function crop(v){const c=document.createElement('canvas');c.width=c.height=448;c
  const s=v.size*Math.max(v.image.width,v.image.height),scale=448/s,dx=(.5-v.x*v.image.width/s)*448,dy=(.5-v.y*v.image.height/s)*448;
  ctx.drawImage(v.image,dx,dy,v.image.width*scale,v.image.height*scale);return c;}
 function refreshPhotos(){
- const list=$('photoList');list.replaceChildren();views.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Photo '+(i+1));b.setAttribute('aria-pressed',String(i===selected));const thumb=crop(v);b.append(thumb,document.createTextNode('Photo '+(i+1)));b.onclick=()=>{selected=i;if(fitted){loadedExpressionIndex=i;expressionOptions()}refreshPhotos();updateHead()};list.append(b)});
+ const list=$('photoList');list.replaceChildren();views.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Photo '+(i+1));b.setAttribute('aria-pressed',String(i===selected));const thumb=crop(v);b.append(thumb,document.createTextNode('Photo '+(i+1)));b.onclick=()=>{selected=i;if(fitted){clearManual();loadedExpressionIndex=i;expressionOptions()}refreshPhotos();updateHead()};list.append(b)});
  $('cropControls').hidden=selected<0;const v=views[selected];if(v){$('cropTitle').textContent='Photo '+(selected+1)+' / '+views.length+' · '+v.name;$('cropSize').value=v.size;$('cropX').value=v.x;$('cropY').value=v.y;drawCrop()}
  $('fit').disabled=busy||!views.length;reviewControls();
 }
-function invalidateFit(){fitted=null;$('result').hidden=true;updateHead()}
+function invalidateFit(){clearManual();fitted=null;$('result').hidden=true;updateHead()}
 function drawCrop(){
  const v=views[selected];if(!v)return;const ctx=$('preview').getContext('2d');ctx.drawImage(crop(v),0,0);
  if(v.detected){const {points,variance}=v.detected;ctx.fillStyle='#5aea99';for(let i=0;i<729;i++)if(variance[i]<100){ctx.beginPath();ctx.arc(points[i*2],points[i*2+1],1.45,0,Math.PI*2);ctx.fill()}}
@@ -118,7 +136,7 @@ async function addPhotos(files,{sample=false,decoded=false}={}){
    }catch(e){failures.push((f.name||'Photo')+': '+e.message)}
   }
  }finally{try{faceDetector?.close()}catch{}faceDetector=null;busyUI(false)}
- if(added){selected=views.length-1;fitted=null;$('result').hidden=true;updateHead();refreshPhotos();}
+ if(added){clearManual();selected=views.length-1;fitted=null;$('result').hidden=true;updateHead();refreshPhotos();}
  let status=views.length?views.length+' photo(s) ready. Adjust crops if necessary; then Fit shared head.':'No photos were added. Try another image.';
  if(failures.length)status+=' '+failures.join(' · ');
  if(files.length>remaining)status+=' Maximum five photos; remaining selection not added.';
@@ -138,7 +156,7 @@ async function fit(){
   worker=new Worker('./fit-worker.js?v=P12.0',{type:'module'});$('cancelFit').hidden=false;
   worker.onmessage=e=>{if(token!==serial)return;if(e.data.progress){msg(e.data.progress);return}worker?.terminate();worker=null;
    if(e.data.error){msg(e.data.error);busyUI(false);return}
-   fitted=e.data.result;loadedExpressionIndex=Math.max(0,selected);expressionOptions();$('strength').value=1;$('expression').checked=false;$('expressionStrength').value=1;$('expressionLayer').checked=true;$('result').hidden=false;
+   clearManual();fitted=e.data.result;loadedExpressionIndex=Math.max(0,selected);expressionOptions();$('strength').value=1;$('expression').checked=false;$('expressionStrength').value=1;$('expressionLayer').checked=true;$('result').hidden=false;
    $('quality').textContent='Landmark RMS '+fitted.rms.toFixed(1)+' px (448px crops); neutral before fitting '+(fitted.neutral.reduce((s,x)=>s+x,0)/fitted.neutral.length).toFixed(1)+' px. This measures reprojection, not exact likeness.';
    updateHead();drawCrop();frame(.35);msg('Fit ready · compare identity strength, rotate and export.');busyUI(false);
   };
@@ -171,31 +189,32 @@ $('saveHeadRefs').onclick=async()=>{if(busy||!views.length)return;busyUI(true);t
 $('openHeadRefs').onchange=async e=>{const input=e.currentTarget,file=input.files?.[0];if(!file||busy||!m){input.value='';return}busyUI(true);try{msg('Reading saved head references locally…');const pack=await readHeadReferenceSet(file,decodePhoto);views=pack.views;selected=pack.selected;invalidateFit();refreshPhotos();msg(views.length+' photo(s) ready. Head references restored with their original crops. Fit again.')}catch(e){msg('Could not open head references: '+e.message+' · previous references and fitted head retained.')}finally{busyUI(false);input.value=''}};
 $('reviewHead').onclick=()=>{if(busy||!reviewAvailable())return;busyUI(true);openHeadReview({model:m,views,fitted,selected,crop,onClose:()=>busyUI(false)})};
 $('sample').onclick=async()=>{if(busy)return;if(views.length){msg('Clear photos before trying the separate Google sample.');return}busyUI(true);try{const r=await fetch('https://raw.githubusercontent.com/google/GNM/69a73d4e70c0daacdb2af9e71cc8e52260868781/gnm/prediction/fitter/sample_data/same_person_images/set_01/image_01.jpg');if(!r.ok)throw Error('Sample photo unavailable.');const file=new File([await r.blob()],'Google synthetic sample.jpg',{type:'image/jpeg'});busyUI(false);await addPhotos([file],{sample:true})}catch(e){busyUI(false);msg(e.message)}};
-$('clear').onclick=()=>{views=[];selected=-1;fitted=null;$('result').hidden=true;refreshPhotos();updateHead();msg('Photos cleared.')};
+$('clear').onclick=()=>{clearManual();views=[];selected=-1;fitted=null;$('result').hidden=true;refreshPhotos();updateHead();msg('Photos cleared.')};
 for(const [id,key] of [['cropSize','size'],['cropX','x'],['cropY','y']])$(id).oninput=e=>{const v=views[selected];if(!v)return;v[key]=+e.target.value;v.detected=null;if(fitted)invalidateFit();drawCrop()};
 $('fit').onclick=fit;$('cancelFit').onclick=()=>{serial++;worker?.terminate();worker=null;busyUI(false);msg('Fit cancelled; existing head unchanged.')};
-$('strength').oninput=updateHead;$('expression').onchange=updateHead;$('expressionStrength').oninput=updateHead;$('expressionRef').onchange=e=>{loadedExpressionIndex=+e.target.value;updateHead()};
+$('strength').oninput=updateHead;const photoExpression=()=>{clearManual();updateHead()};$('expression').onchange=photoExpression;$('expressionStrength').oninput=photoExpression;$('expressionRef').onchange=e=>{loadedExpressionIndex=+e.target.value;photoExpression()};
+ $('manualUndo').onclick=()=>manualHistory();$('manualRedo').onclick=()=>manualHistory(true);$('manualReset').onclick=photoExpression;
 $('front').onclick=()=>frame(0);$('side').onclick=()=>frame(Math.PI/2);$('threeQuarter').onclick=()=>frame(Math.PI/5);
 $('wire').onclick=()=>{if(!display)return;display.material.wireframe=!display.material.wireframe;$('wire').setAttribute('aria-pressed',String(display.material.wireframe));markDirty()};
-$('saveNOM').onclick=()=>{if(!fitted||!latest)return;try{
- const layer=$('expressionLayer').checked,bytes=layer?expressionNOM(m,mesh,fitted.id,fitted.expressions[expressionIndex()],+$('strength').value):ownNOM(mesh,latest);
+$('saveNOM').onclick=()=>{if(!hasHead()||!latest)return;try{
+ const layer=$('expressionLayer').checked,bytes=layer?expressionNOM(m,mesh,identity(),outputExpression(),+$('strength').value):ownNOM(mesh,latest);
  downloadNomad(bytes,layer?'PoseLab-Head-Expression.nom':'PoseLab-Head.nom');
- msg(layer?'NOM exported · EXPRESSION layer 0% neutral / 100% matched.':'NOM exported · current baked preview.');
+ msg(layer?'NOM exported · EXPRESSION layer 0% neutral / 100% selected expression.':'NOM exported · current baked preview.');
  }catch(e){msg(e.message)}};
-$('saveOBJ').onclick=()=>{if(fitted&&latest)download(ownOBJ(mesh,latest),'PoseLab-Head.obj','text/plain')};
+$('saveOBJ').onclick=()=>{if(hasHead()&&latest)download(ownOBJ(mesh,latest),'PoseLab-Head.obj','text/plain')};
 function currentHeadPack(){
- const neutral=evaluateHead(m,fitted.id,null,+$('strength').value),matched=evaluateHead(m,fitted.id,fitted.expressions[expressionIndex()],+$('strength').value,1);
+ const neutral=evaluateHead(m,identity(),null,+$('strength').value),matched=evaluateHead(m,identity(),outputExpression(),+$('strength').value,1);
  return JSON.stringify(makeHeadPack(m.base,neutral,matched,m.quads,m.uvs));
 }
-$('localBody').onclick=async()=>{if(!fitted||busy)return;try{await writeHeadHandoff(currentHeadPack());msg('Head ready on this device. In Body Studio → Head attach, use latest Head Studio result.')}catch(e){msg(e.message)}};
+$('localBody').onclick=async()=>{if(!hasHead()||busy)return;try{await writeHeadHandoff(currentHeadPack());msg('Head ready on this device. In Body Studio → Head attach, use latest Head Studio result.')}catch(e){msg(e.message)}};
 $('clearHandoff').onclick=async()=>{try{await clearHeadHandoff();msg('Local head handoff cleared. Your current fit is unchanged.')}catch(e){msg(e.message)}};
-$('sendBody').onclick=()=>{if(!fitted)return;try{
+$('sendBody').onclick=()=>{if(!hasHead())return;try{
  download(currentHeadPack(),'PoseLab-Fitted-Head.poseheadmesh','application/json');msg('Head for Body exported. Open Body Studio → Head attach and choose the .poseheadmesh file.');
  }catch(e){msg(e.message)}};
-$('saveHead').onclick=()=>{if(fitted)download(JSON.stringify({format:'PoseLab Head',version:1,model:MODEL_SHA,id:fitted.id,expressions:fitted.expressions,strength:+$('strength').value,expression:$('expression').checked,expressionIndex:expressionIndex(),expressionStrength:+$('expressionStrength').value,expressionLayer:$('expressionLayer').checked}),'PoseLab-Head.posehead','application/json')};
+$('saveHead').onclick=()=>{if(hasHead())download(JSON.stringify({format:'PoseLab Head',version:1,model:MODEL_SHA,id:Array.from(identity()),expressions:fitted?.expressions||[Array.from(new Float32Array(m.ne))],manualExpression:copyManual(),strength:+$('strength').value,expression:$('expression').checked,expressionIndex:expressionIndex(),expressionStrength:+$('expressionStrength').value,expressionLayer:$('expressionLayer').checked}),'PoseLab-Head.posehead','application/json')};
 $('openHead').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>128*1024)throw Error('Head parameter file too large');const p=JSON.parse(await f.text());
  if(p.format!=='PoseLab Head'||p.version!==1||p.model!==MODEL_SHA||!Array.isArray(p.expressions)||p.expressions.length<1||p.expressions.length>5||!Number.isFinite(p.strength)||p.strength<0||p.strength>1)throw Error('Unsupported fitted head file');
- evaluateHead(m,p.id);for(const ex of p.expressions)evaluateHead(m,p.id,ex);
+ evaluateHead(m,p.id);for(const ex of p.expressions)evaluateHead(m,p.id,ex);if(p.manualExpression!=null)evaluateHead(m,p.id,p.manualExpression);clearManual();manualEx=p.manualExpression?Array.from(p.manualExpression):null;
  loadedExpressionIndex=Number.isInteger(p.expressionIndex)&&p.expressionIndex>=0&&p.expressionIndex<p.expressions.length?p.expressionIndex:0;fitted={id:p.id,expressions:p.expressions,points:[]};views=[];selected=-1;refreshPhotos();expressionOptions();$('result').hidden=false;$('strength').value=p.strength;$('expression').checked=!!p.expression;$('expressionStrength').value=Number.isFinite(p.expressionStrength)&&p.expressionStrength>=0&&p.expressionStrength<=1?p.expressionStrength:p.strength;$('expressionLayer').checked=p.expressionLayer!==false;$('quality').textContent='Saved fitted head parameters · source photos not stored.';updateHead();frame(.35);msg('Fitted head restored.')
  }catch(err){msg(err.message)}finally{e.target.value=''}};
 window.addEventListener('pagehide',e=>{if(e.persisted)return;worker?.terminate();faceDetector?.close();engine?.delete()});

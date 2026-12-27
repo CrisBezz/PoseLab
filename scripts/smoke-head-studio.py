@@ -94,6 +94,16 @@ with sync_playwright() as p:
  page.wait_for_function("document.querySelector('#status').textContent.includes('Fitted head restored')")
  assert page.locator('#expressionRef').input_value()=='1' and page.locator('#expressionStrength').input_value()=='0.45'
  assert download('saveNOM')==raw
+ # P38 manual control overlays the current photo preview, but never replaces its fitted coefficients.
+ page.get_by_role('button',name='Face drag · OFF').click()
+ page.locator('.face-zone-panel details summary').click()
+ page.get_by_label('Left eyelid · close',exact=True).fill('90')
+ manual=json.loads(download('saveHead'));assert manual['expressions']==payload['expressions'] and manual['id']==payload['id'] and manual['manualExpression']
+ assert download('saveNOM')!=raw
+ page.locator('#manualReset').click()
+ assert download('saveNOM')==raw
+ page.get_by_role('button',name='Face drag · ON').click()
+ print('P38 manual facial edit on fitted head preserves and restores exact original photo expression',flush=True)
  # Invalid replacement retains fitted head and provides actionable error.
  choose('photoFiles',{'name':'wrong.jpg','mimeType':'application/octet-stream','buffer':b'not a raster'},None)
  page.wait_for_function("document.querySelector('#status').textContent.includes('Previous fitted head retained')")
