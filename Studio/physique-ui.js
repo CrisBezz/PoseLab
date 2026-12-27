@@ -9,7 +9,7 @@ function group(parent,title,open=false){
  const d=el('details',null,'physique-group');d.open=detailsState.get(title)??open;d.append(el('summary',title));d.ontoggle=()=>detailsState.set(title,d.open);parent.append(d);return d;
 }
 function section(parent,title){const h=el('h3',title);parent.append(h);return h}
-export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,refresh,say,zoneHover=()=>{}}){
+export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,refresh,say,zoneHover=()=>{},mountPca=()=>{},mountNamedDrag=()=>{}}){
  const data=solver.raw.physique;if(!data)throw Error('Physique data is missing');
  section(panel,'Starting physique');
  panel.append(el('p','Choose an editable starting silhouette on the same GNM mesh. Pose and expression stay as they are.'));
@@ -52,20 +52,37 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
   // Bind actual values after all helpers exist.
   update();
  }
- const bodyMeasures=group(panel,'Body measurements',true);bodyMeasures.append(el('p','Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
+ const bodyMeasures=group(panel,'Body measurements',true);mountNamedDrag(bodyMeasures,0);bodyMeasures.append(el('p','Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
  for(const m of data.measurements.filter(m=>m.region==='body'))dimSlider(bodyMeasures,m);
- const proportions=group(panel,'Skeletal proportions',true);
+ const proportions=group(panel,'Skeletal proportions',true);mountNamedDrag(proportions,1);
  solver.raw.boneScaleLabels.forEach((n,i)=>{slider(proportions,n,state.identity,8+i,-3,3,.05);hover(proportions.lastElementChild,'proportion:'+(8+i))});
  data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion'){slider(proportions,n,state.identity,42+i,-2,2,.05);hover(proportions.lastElementChild,'proportion:'+(42+i))}});
- const facial=group(panel,'Face measurements');for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facial,m);
- const advanced=group(panel,'Advanced body morphs');for(let i=0;i<8;i++)slider(advanced,'Body '+(i+1),state.identity,16+i,-3,3,.05);
- data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='body')slider(advanced,n,state.identity,42+i,-3,3,.05)});
- const skeleton=group(panel,'Advanced skeletal PCA');for(let i=0;i<8;i++)slider(skeleton,'Skeleton '+(i+1),state.identity,i,-3,3,.05);
- data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='skeletal')slider(skeleton,n,state.identity,42+i,-3,3,.05)});
+ const facial=group(panel,'Face measurements');mountNamedDrag(facial,2);for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facial,m);
+ const advanced=group(panel,'Advanced body morphs'),bodyPca=[];
+ const add=(parent,controls,label,index)=>{const c={label,index,min:-3,max:3};controls.push(c);slider(parent,label,state.identity,index,c.min,c.max,.05)};
+ for(let i=0;i<8;i++)add(advanced,bodyPca,'Body '+(i+1),16+i);
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='body')add(advanced,bodyPca,n,42+i)});
+ mountPca(advanced,'body-morphs','identity',bodyPca);
+ const skeleton=group(panel,'Advanced skeletal PCA'),skeletalPca=[];
+ for(let i=0;i<8;i++)add(skeleton,skeletalPca,'Skeleton '+(i+1),i);
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='skeletal')add(skeleton,skeletalPca,n,42+i)});
+ mountPca(skeleton,'skeletal-pca','identity',skeletalPca);
  const reset=el('button','Reset shape','wide');reset.onclick=()=>transaction(()=>state.identity.fill(0));panel.append(reset);
  refresh(()=>{measureRows.forEach(f=>f());for(const b of grid.children){const p=data.presets.find(x=>x.key===b.dataset.physique);b.setAttribute('aria-pressed',String(p.identity.every((v,i)=>Math.abs(v-state.identity[i])<1e-6)))}});
 }
-export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,frame,refresh,detailColors,isDetailColored}){
+// The complete authoritative Detail PCA list drives both the existing raw
+// sliders and the direct surface editor. No parallel index catalogue.
+export function detailPcaGroups(solver){
+ const data=solver.raw.physique,control=(index,label)=>({index,label,min:-3,max:3});
+ const face=Array.from({length:10},(_,i)=>control(24+i,'Face '+(i+1)));
+ data.identityLabels.forEach((name,i)=>{if(data.identityKinds[i]==='face')face.push(control(42+i,name))});
+ return [
+  {key:'face-identity',title:'Face identity',field:'identity',open:true,controls:face},
+  {key:'hand-identity',title:'Hand identity',field:'identity',open:false,controls:Array.from({length:8},(_,i)=>control(34+i,'Hand '+(i+1)))},
+  {key:'expression-modes',title:'Expression modes',field:'expression',open:true,controls:solver.raw.expressionLabels.map((name,i)=>control(i,name))}
+ ];
+}
+export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,frame,refresh,detailColors,isDetailColored,mountPca=()=>{}}){
  const data=solver.raw.physique;
  section(panel,'Face and tongue');
  const focus=el('button','Frame head','wide');focus.onclick=frame;panel.append(focus);const colors=el('button','Eye & mouth colours','wide');const sync=()=>colors.setAttribute('aria-pressed',String(isDetailColored()));colors.onclick=()=>{detailColors(!isDetailColored());sync()};sync();refresh(sync);panel.append(colors);
@@ -81,10 +98,11 @@ export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,f
  if(data.mouth)expressionMeasure('Mouth opening change',data.mouth);
  expressionMeasure('Tongue forward / back',data.tongue);
  const eyes=group(panel,'Manual eyes');for(const side of ['left','right']){const j=solver.jointMap[side+'_eye'];for(let a=0;a<2;a++)slider(eyes,side+' eye '+['pitch','yaw'][a],state.rotations,j*3+a,-25,25,1,true)}
- const face=group(panel,'Face identity',true);for(let i=0;i<10;i++)slider(face,'Face '+(i+1),state.identity,24+i,-3,3,.05);
- data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='face')slider(face,n,state.identity,42+i,-3,3,.05)});
- const hands=group(panel,'Hand identity');for(let i=0;i<8;i++)slider(hands,'Hand '+(i+1),state.identity,34+i,-3,3,.05);
- const expression=group(panel,'Expression modes',true);solver.raw.expressionLabels.forEach((n,i)=>slider(expression,n,state.expression,i,-3,3,.05));
+ for(const modes of detailPcaGroups(solver)){
+  const section=group(panel,modes.title,modes.open),values=state[modes.field];
+  for(const c of modes.controls)slider(section,c.label,values,c.index,c.min,c.max,.05);
+  mountPca(section,modes.key,modes.field,modes.controls);
+ }
  const resetExp=el('button','Reset expression / gaze','wide');resetExp.onclick=()=>transaction(()=>{state.expression.fill(0);for(let side of ['left','right'])state.rotations.fill(0,solver.jointMap[side+'_eye']*3,solver.jointMap[side+'_eye']*3+3)});panel.append(resetExp);
  const reset=el('button','Reset character','wide');reset.onclick=()=>transaction(()=>{for(let a of Object.values(state))a.fill(0)},{resetPins:true});panel.append(reset);
 }

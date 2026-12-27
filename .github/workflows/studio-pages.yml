@@ -28,6 +28,8 @@ jobs:
       - run: node scripts/test-studio.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
       - run: node scripts/test-signed-face-zones.mjs
+      - run: node scripts/test-pca-direct.mjs
+      - run: POSEL_DETAIL_PCA_FIXTURE=/tmp/detail-pca-fixture.json node scripts/test-detail-pca.mjs
       - run: POSEL_BODY_ZONE_FIXTURE=/tmp/body-zones-fixture.json node scripts/test-body-zones.mjs
       - run: node scripts/test-skeleton-shape.mjs
       - run: node scripts/test-bone-length.mjs
@@ -83,6 +85,10 @@ jobs:
           python scripts/smoke.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py
+          python scripts/smoke-named-drag.py
+          python scripts/smoke-pca-direct.py
+          python scripts/smoke-detail-pca.py
+          python scripts/smoke-pca-offline.py
           python scripts/smoke-body-zones.py
           python scripts/smoke-skeleton-shape.py
           python scripts/smoke-bone-length.py

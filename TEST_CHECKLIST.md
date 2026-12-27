@@ -331,3 +331,9 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 
 # P40.3 opposite expressions
 - [ ] Choose Angry or Sad, Face drag ON. A brow or mouth corner may read negative; drag modestly right to recover smoothly towards neutral, no initial jump. With Opposite direction OFF it cannot deepen negativity; enable ON to lower brow/mouth corner or open eyelid safely, mouth opening cannot go below neutral. Undo/Redo and body shape/skeleton controls unaffected.
+
+# P41.0 complete Shape and Detail direct UI
+- [ ] Shape → Body measurements drag ON, Skeletal proportions drag ON, Facial measurements drag ON. Each activates its own map and switches off the previous mode. Skeletal entry immediately shows 16 colour-coded actual bones, Isolate skeleton optionally hides skin, drag left/right and verify actual proportional change and cm entry.
+- [ ] Shape → Advanced body morphs (32) / Advanced skeletal PCA (16): choose a mode, Viewport drag ON, hover a slider or choose mode in picker; coloured real GNM influence appears. Drag horizontally on mesh or coloured bones and confirm signed original coefficient, Undo/Redo; try isolate PCA skeleton and orbit.
+- [ ] Detail → Face identity (24), Hand identity (8), Expression modes (43) → choose mode → Viewport drag ON. Frame automatically; colour is actual basis response and one mode at a time because PCA influence overlaps. Hover/tap a different slider to choose mode. Try negative and positive, Undo/Redo, switch to semantic Face drag and verify modes exclusive.
+- [ ] Leave mode or tab, confirm orbit and rig visibility restored; project save/reopen, posed NOM export and offline workspace retain behavior. Existing Head Studio P40.3 untouched.
