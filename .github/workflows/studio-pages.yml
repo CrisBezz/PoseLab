@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
+      - run: POSEL_MULTI_FIXTURE=/tmp/multi node scripts/test-multires.mjs
       - run: node scripts/test-project-output.mjs
       - run: node scripts/test-photo-pose.mjs
       - run: node scripts/test-photo-two-view.mjs
@@ -81,6 +82,7 @@ jobs:
           python scripts/smoke-reference-set.py
           python scripts/smoke-turnaround-sheet.py
           python scripts/smoke-own.py
+          POSEL_MULTI_OFFLINE=1 python scripts/smoke-multires.py
           POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom python scripts/smoke-indexed-artist.py
           python scripts/smoke-artist-blend.py
           python scripts/smoke-artist-palette.py

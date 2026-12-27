@@ -87,3 +87,5 @@
 - P32.1: focused device-feedback viewport fix, constant screen-space joint markers. P32 bundle and P32.1 device acceptance pending.
 
 - P33–P36.0 delivered together: exact recoverable Nomad sculpt source, calibrated two-view Photo, five-layer indexed head assembly, named project/export and actual native summary. Next prioritize consolidated user device testing, especially true Nomad tagged save/reopen and real reference matching; fix device defects before extrapolating to arbitrary perspective or untagged changed topology.
+
+- P37.0: verified GNM Nomad multiresolution Levels 1/2, coarse pose preview plus high-detail native export with preserved geometry layers and regenerated hidden index tag; explicit full project save/reopen. Cris accepted standalone true Level 2 proof before integration; P37 device acceptance is pending. Next P38 investigate Level 3 (2.368M quads) via bounded worker memory and lightweight preview, then Level 4 (9.472M quads) only if tested/responsive; no generic import cap increase or unmeasured device claim.

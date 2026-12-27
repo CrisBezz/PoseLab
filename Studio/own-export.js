@@ -14,7 +14,7 @@ export function ownOBJ(mesh,v){
   lines.push('f '+face.join(' '));
  }return enc.encode(lines.join('\n')+'\n');
 }
-export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,artistRoundtrip=false}={}){
+export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,artistRoundtrip=false,nativeSculptOffsets=null,multiresIndexTag=null,nativeUV=null}={}){
  if(v.length!==mesh.positions.length||!v.every(Number.isFinite))throw Error('Invalid posed mesh.');
  if(mesh.partialUV)throw Error('NOM requires a complete UV map or no UVs. OBJ retains partial UVs without loss.');
  let offset=0,parts=[];
@@ -27,7 +27,7 @@ export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,ar
   let k=i*4+j-mesh.faceOffsets[i];faces[k]=mesh.faceIndices[j];facesUV[k]=mesh.uvIndices[j]
  }
  const native={mesh_type:'mesh',count_vertex:v.length/3,count_face:count,count_uv:mesh.completeUV?mesh.uvs.length/2:0,vertices:field(v,'f32vec3',3,4,'setFloat32'),faces:field(faces,'i32vec4',4,4,'setInt32'),faces_group:field(mesh.faceGroups,'u16',1,2,'setUint16'),groups:mesh.groups.map(name=>({name,color:[.65,.65,.65]})),material:0,layers:[]};
- if(mesh.completeUV){const uv=mesh.uvs.map((x,i)=>i%2?1-x:x);native.uvs=field(uv,'f32vec2',2,4,'setFloat32');native.faces_uv=field(facesUV,'i32vec4',4,4,'setInt32')}
+ if(mesh.completeUV){const uv=nativeUV||mesh.uvs.map((x,i)=>i%2?1-x:x);native.uvs=field(uv,'f32vec2',2,4,'setFloat32');native.faces_uv=field(facesUV,'i32vec4',4,4,'setInt32')}
  if(layer){
   if(typeof layerName!=="string"||!layerName.trim()||layerName.length>64||/[\u0000-\u001f]/.test(layerName))throw Error("Invalid sculpt layer name.");
   const offsets=Float32Array.from(v,(x,i)=>Math.fround(x)-Math.fround(mesh.positions[i]));
@@ -47,6 +47,13 @@ export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,ar
   if(native.layers.length)native.active_layer=native.layers.length-1;
  }
 
+ if(nativeSculptOffsets!==null||multiresIndexTag!==null){
+  if(layer||sculptLayers!==null||artistRoundtrip||![148199,592387].includes(v.length/3)||![148000,592000].includes(count)||!Array.isArray(nativeSculptOffsets)||nativeSculptOffsets.length>12||!multiresIndexTag||multiresIndexTag.length!==v.length||!multiresIndexTag.every(Number.isFinite)||!nativeUV||nativeUV.length!==mesh.uvs.length)throw Error('Invalid verified multires sculpt export.');
+  for(const l of nativeSculptOffsets){if(typeof l.name!=='string'||!l.name||l.name.length>64||l.name===ARTIST_INDEX_TAG||!Number.isFinite(l.factor)||l.factor<0||l.factor>1||l.offsets?.length!==v.length||!l.offsets.every(Number.isFinite))throw Error('Invalid multires sculpt layer.');
+   native.layers.push({name:l.name,factor:l.factor,factor_offset:1,visible:!!l.visible,visible_offset:true,offsets:field(l.offsets,'f32vec3',3,4,'setFloat32')});}
+  native.active_layer=native.layers.length-1;
+  native.layers.push({name:ARTIST_INDEX_TAG,factor:0,factor_offset:1,visible:false,visible_offset:true,offsets:field(multiresIndexTag,'f32vec3',3,4,'setFloat32')});
+ }
  if(artistRoundtrip){
   if(v.length!==ARTIST_INDEX_COUNT*3||count!==37000||!mesh.completeUV||mesh.uvs.length!==38655*2||!mesh.faceOffsets.every((x,i)=>x===i*4)||layer||native.layers.length)throw Error('A round-trip sculpt source must be an original indexed GNM mesh without active sculpt layers.');
   // Vertices above already contain the chosen evaluated sculpt. The tag
