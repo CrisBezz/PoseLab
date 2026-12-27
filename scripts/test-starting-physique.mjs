@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {extendModel} from '../Studio/model.js';
+import {newState,applyPreset} from '../Studio/pose.js';
+import {measureValue,validatePhysique} from '../Studio/physique.js';
+import {startingPhysiqueBlend,startingPhysiquePosition} from '../Studio/starting-physique.js';
+globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
+const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-0'+i+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,''));
+const extra=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),p=extra.presets,s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra)),st=newState(s);
+const preset=k=>Float32Array.from(p.find(q=>q.key===k).identity);
+assert.deepEqual(startingPhysiqueBlend(p,0),preset('masculine'));assert.deepEqual(startingPhysiqueBlend(p,50),preset('neutral'));assert.deepEqual(startingPhysiqueBlend(p,100),preset('feminine'));
+applyPreset(s,st.rotations,'wave');st.expression[0]=.2;
+const pose=st.rotations.slice(),expr=st.expression.slice(),measure=extra.measurements.find(x=>x.label==='Chest projection');
+let prev=-Infinity,min=Infinity,max=-Infinity;
+for(let i=0;i<=100;i++){st.identity.set(startingPhysiqueBlend(p,i));assert(validatePhysique(s,st),i);assert(st.identity.every(v=>Math.abs(v)<=3));const pos=startingPhysiquePosition(p,st.identity);assert(pos.exact&&Math.abs(i-pos.percent)<1e-4,[i,pos]);
+ const v=s.evaluate(st.identity,st.expression,st.rotations,st.translation);assert(v.every(Number.isFinite));assert.equal(v.length,37105*3);assert.deepEqual(st.rotations,pose);assert.deepEqual(st.expression,expr);
+ const val=measureValue(measure,st.identity);assert(val>=prev-1e-7,[i,val,prev]);prev=val;min=Math.min(min,val);max=Math.max(max,val)
+}assert(max-min>.01);
+const intermediate=startingPhysiqueBlend(p,25);for(let i=0;i<96;i++)assert(Math.abs(intermediate[i]-(preset('masculine')[i]+preset('neutral')[i])/2)<1e-6);
+st.identity[8]+=.15;assert(!startingPhysiquePosition(p,st.identity).exact);assert.throws(()=>startingPhysiqueBlend(p,101));
+console.log('P39.1 exact masculine/neutral/feminine endpoints, all 101 real GNM samples valid, monotonic chest projection',min,max,'pose/expression unchanged and custom detection passed');

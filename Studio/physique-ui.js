@@ -1,3 +1,4 @@
+import {startingPhysiqueBlend,startingPhysiquePosition} from './starting-physique.js?v=P39.1';
 import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P4.0';
 import {download} from './export.js?v=P3.1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -10,6 +11,11 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  const data=solver.raw.physique;if(!data)throw Error('Physique data is missing');
  section(panel,'Starting physique');
  panel.append(el('p','Choose an editable starting silhouette on the same GNM mesh. Pose and expression stay as they are.'));
+ const blend=el('section',null,'starting-blend'),blendRow=el('div',null,'slider'),blendLabel=el('label','Starting physique blend'),blendOut=el('output'),blendInput=el('input');blendInput.type='range';blendInput.min='0';blendInput.max='100';blendInput.step='1';blendInput.setAttribute('aria-label','Masculine to Feminine physique');blendRow.append(blendLabel,blendOut,blendInput);blend.append(blendRow);
+ const anchors=el('div',null,'starting-blend-anchors');anchors.append(el('span','Masculine'),el('span','Neutral'),el('span','Feminine'));blend.append(anchors);
+ const hint=el('p');blend.append(hint);panel.append(blend);
+ function syncBlend(){const q=startingPhysiquePosition(data.presets,state.identity),p=Math.round(q.percent);blendInput.value=String(p);blendOut.textContent=p===0?'Masculine':p===50?'Neutral':p===100?'Feminine':p+'%';hint.textContent=q.exact?'Live starting shape. Refine with the shape zones afterwards.':'Custom physique. Moving this slider sets a fresh starting shape; pose and expression stay.';blendInput.setAttribute('aria-valuetext',(q.exact?'':'Custom, nearest starter ')+blendOut.textContent)}
+ adjust(blendInput,{apply:()=>{state.identity.set(startingPhysiqueBlend(data.presets,+blendInput.value));return true},update:syncBlend,identity:true});syncBlend();refresh(syncBlend);
  const grid=el('div',null,'physique-gallery');
  for(const p of data.presets){
   const b=el('button',null,'physique-card');b.dataset.physique=p.key;

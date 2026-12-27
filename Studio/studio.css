@@ -236,3 +236,7 @@
 .face-zone-swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .body-zone-legend{position:absolute;top:62px;left:12px;padding:8px 12px;border:1px solid #efb36b;color:#ffce91;background:#182029e8;border-radius:8px;font-size:13px;z-index:2;pointer-events:none}
 .body-zone-legend[hidden]{display:none}
+.starting-blend{border:1px solid var(--line);border-radius:10px;padding:10px;margin:7px 0 12px;background:#202833}
+.starting-blend .slider{margin:0;grid-template-columns:1fr auto}.starting-blend .slider input{min-height:38px}
+.starting-blend-anchors{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted)}
+.starting-blend p{font-size:12px;margin:8px 0 0;line-height:1.35}

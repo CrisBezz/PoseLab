@@ -34,6 +34,7 @@ jobs:
       - run: node scripts/test-photo-two-view.mjs
       - run: node scripts/test-performance.mjs
       - run: node scripts/test-physique.mjs
+      - run: node scripts/test-starting-physique.mjs
       - run: node scripts/test-physique-fit.mjs
       - run: node scripts/test-reference-set.mjs
       - run: node scripts/test-physique-compare.mjs
@@ -82,6 +83,7 @@ jobs:
           python scripts/smoke-photo-two-view.py
           python scripts/smoke-performance.py
           python scripts/smoke-physique.py
+          python scripts/smoke-starting-physique.py
           python scripts/smoke-physique-fit.py
           python scripts/smoke-reference-set.py
           python scripts/smoke-turnaround-sheet.py

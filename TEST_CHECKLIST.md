@@ -312,3 +312,7 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 - [ ] Shape → Shape drag ON. Hover/touch the chest, waist, hips, arm/thigh/calf targets; drag horizontally and watch the active measured cm slider and real mesh. Test Show shape zones OFF hover-only; background orbit/pinch and undo/redo. Original measurement sliders remain connected.
 - [ ] Change Shape zone category to Skeletal proportions. Test shoulder width, arm/leg length, spine, neck and hands/feet by zooming. Both sides share original GNM identity slider. Change category to Face measurements and test jaw/cheek/nose/mouth width, face height. Advanced global PCA still uses the existing controls.
 - [ ] Save/reopen direct shape, check existing pose and photo mapping, export clean NOM; invalid proportion and foot lock retain prior valid shape. Detail Face drag and Head Studio photo fit/nomad expression export remain unchanged.
+
+# P39.1 starting shape slider
+- [ ] Pose the character, Shape → Starting physique. Drag Masculine to Neutral to Feminine. Verify exact endpoint cards and continuous live shape; current pose and expression remain. Undo/Redo a single drag.
+- [ ] Refine shape with existing direct zones; slider says Custom physique rather than pretending the edited character exactly matches a preset. Moving blend establishes a fresh starter. Save/reopen a mid-blend project, slider position is recovered from stored identity, NOM export unchanged.
