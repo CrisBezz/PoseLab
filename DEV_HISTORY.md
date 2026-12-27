@@ -290,3 +290,10 @@
 
 ## 2026-12-28 — P41.1 direct-mode context and hand framing
 - Add viewport active-mode context and one-tap Done for all direct editors. Distinct correct instructions for skeletal and surface PCA. Left/right hand framing uses actual posed joints, with no coefficient or pose edits. Real browser landscape/portrait Done and hand-camera round trip with exact project bytes, existing gesture regression and offline release manifest.
+
+
+## 2026-12-28 — P42.0 Level 3 multiresolution
+- P41.1 iPad PASS 09:12 AEST. Requested Level 3/4; confirmed Level 4 optional if practical. Exact Level 3 2,368,763 vertices, 2,368,000 quads. Compact typed oriented parent/child, adjacency and linked face verification; unchanged Catmull-Clark coefficients, exact tag/companion proof. File-backed native array decoding reads individual raw or LZ4 blocks; no full input copy. Native exporter retains typed array bytes and avoids duplicate quad corner arrays.
+- 512 MiB dedicated file/project cap and 384 MiB decoded-field budget, not general Own cap. Level 4 projected 9,473,515 vertices and 9,472,000 quads; current dense Level 3 measured Node 1,342 MiB peak RSS including full native output/test, so blindly scaling to 4 is unsafe. Level 4 metadata rejected before array read. Future chunked export and sparse weight calculation require target-memory testing.
+- Real GNM-derived Level 3 synthetic proof, source 211,251,924 bytes, native output 213,248,580 bytes, exact source topology/UV/layer offsets and 1.49e-8 m zero-pose endpoint error. No-companion worker-style File-slice test 55.9 s cloud Node; tagged companion proof also passed. Physical iPad/Nomad acceptance pending.
+- Actual disconnected Chromium: raw Level 1/2 and Level 3 native export verified; full LZ4 Level 3 synthetic input imported, bound, posed, independently read native output, saved and reopened project with byte-identical re-export, and invalid file preserved the current rig. Level 3 companion optional, no-companion numerical proof passed. Desktop browser only. Dense verification workflow triggers only on multires/export/rig changes; ordinary regression retains Levels 1/2.

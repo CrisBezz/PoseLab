@@ -3,11 +3,11 @@ export function createOwnUI(api){
  section.innerHTML=`<h3>Your character</h3>
  <p>Import a static humanoid mesh in an upright A or T pose. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
  <div class="preset"><button id="ownImport" class="accent">Import mesh</button><button id="ownExample">Try sample</button></div>
- <details id="ownMultiPanel"><summary>High-resolution GNM sculpt · Levels 1–2</summary>
+ <details id="ownMultiPanel"><summary>High-resolution GNM sculpt · Levels 1–3</summary>
  <p>Start with the recoverable Artist Base, subdivide in Nomad, and sculpt with the hidden INDEX layer at 0%. Save at the highest Multiresolution level. No remeshing.</p>
  <button class="wide" id="ownMultiSource">Choose subdivided NOM</button><input type="file" id="ownMultiFile" hidden><p id="ownMultiName">No sculpt selected.</p>
- <button class="wide" id="ownMultiRef">Choose matching tagged Level 1 reference (optional)</button><input type="file" id="ownMultiRefFile" hidden><p id="ownMultiRefName">Only needed for earlier untagged proofs.</p><button class="wide accent" id="ownMultiOpen" disabled>Verify and bind high-resolution sculpt</button>
- <p>The rig previews the recovered original 37,105 vertices; full-detail NOM retains your high-resolution quads, UVs and editable sculpt layers. Keep BODY POSE at 0% before reimport. The output is a single detailed level; recover Multiresolution in Nomad before another subdivision. Geometry and UVs only; paint and materials are not transferred.</p></details>
+ <button class="wide" id="ownMultiRef">Choose matching tagged Level 1 reference (optional)</button><input type="file" id="ownMultiRefFile" hidden><p id="ownMultiRefName">Required for untagged sculpts; recommended for Level 3 for faster verification.</p><button class="wide accent" id="ownMultiOpen" disabled>Verify and bind high-resolution sculpt</button>
+ <p>The rig previews the recovered original 37,105 vertices; full-detail NOM retains your high-resolution quads, UVs and editable sculpt layers. Keep BODY POSE at 0% before reimport. The output is a single detailed level; recover Multiresolution in Nomad before another subdivision. Geometry and UVs only; paint and materials are not transferred. Level 3 is a high-memory preview: save your source first; allow time for preparation. Level 4 remains disabled pending memory verification.</p></details>
  <button class="wide" id="ownPaletteOpen">Open artist palette</button><input type="file" id="ownPaletteFile" hidden><button class="wide" id="ownIndexedExample">Try indexed sculpt sample</button><input id="ownFile" type="file" hidden>
  <div id="ownStatus" class="photo-status" role="status">Choose OBJ, GLB or Nomad v7. Up to 500k vertices, 1M evaluated triangles, 128 MiB.</div>
  <div id="ownBody" hidden><h3 id="ownTitle"></h3><p id="ownCounts"></p><p id="ownWarnings"></p>

@@ -341,3 +341,10 @@ Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not sep
 # P41.1 direct viewport UX
 - [ ] Enable any named or raw drag mode, verify bottom active-mode label and Done, exit with one tap without scrolling panel; group toggle switches OFF and normal rig/navigation restored. Check portrait/landscape.
 - [ ] Hand identity → Viewport drag ON → Frame left hand / Frame right hand, inspect actual hand and zoom, same selected morph and mesh/pose unchanged until edited.
+
+
+# P42.0 Level 3 high-resolution sculpt
+- [ ] P41.1 cumulative PASS 28 Dec 09:12 AEST protected. Begin from recoverable Artist Base NOM; keep hidden INDEX at 0%, Nomad smooth Catmull-Clark subdivide three times without remesh, save at highest Multiresolution level. For an older untagged source or faster Level 3 verification choose the matching tagged Level 1 file too. Save independent originals before testing.
+- [ ] Own → High-resolution GNM sculpt · Levels 1–3 → Choose subdivided NOM → Verify and bind. Wait for phase progress; cancel if needed. Level 3 is 2,368,763 vertices and 2,368,000 quads, with 37,105 lightweight posing preview. Full-detail NOM retains the source topology/UVs and sculpt geometry layers.
+- [ ] Wave/Stride, FK/IK, Undo/Redo; Export → NOM (wait for full detail ready). In Nomad test BODY POSE 0%/100%, sculpt detail layers and UVs. Project Save to Files, return to GNM, Open saved project, verify equivalent pose and export. File/project limit 512 MiB; decoded arrays 384 MiB. Level 4 is not enabled. Standard Own import limits remain unchanged.
+- [ ] Reprepare P42 offline. Actual iPad latency/memory and Nomad acceptance still unverified; avoid multiple high-resolution sessions. Report if the OS reloads the tab or export fails.

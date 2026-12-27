@@ -7,4 +7,4 @@ Google GNM Body v4 interactive model, authentic local geometry, FK/IK, shape con
 ## Native capture — preserved
 The original `PoseLab.swiftpm` ARKit body tracking, iPhone Camera and iPad Monitor project is unchanged. [Original documentation](docs/native-2026-10.md).
 ## Development
-Read AGENTS.md, AI_WORKFLOW.md, AI_HANDOFF.md, ROADMAP.md, TEST_CHECKLIST.md and the latest DEV_HISTORY.md. P36.0 accepted on iPad; P37 introduces verified Level 1/2 GNM multiresolution sculpt posing with full-detail native NOM export.
+Read AGENTS.md, AI_WORKFLOW.md, AI_HANDOFF.md, ROADMAP.md, TEST_CHECKLIST.md and the latest DEV_HISTORY.md. P41.1 accepted on iPad; P42 extends verified GNM multiresolution sculpt posing to Level 3 with full-detail native NOM export. Level 4 remains memory-gated.

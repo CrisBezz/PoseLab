@@ -19,11 +19,12 @@ export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,ar
  if(mesh.partialUV)throw Error('NOM requires a complete UV map or no UVs. OBJ retains partial UVs without loss.');
  let offset=0,parts=[];
  function field(values,type,channels,width,method){
-  const data=new Uint8Array(values.length*width),view=new DataView(data.buffer);for(let i=0;i<values.length;i++)view[method](i*width,values[i],true);
+  const direct=((method==='setFloat32'&&values instanceof Float32Array)||(method==='setInt32'&&(values instanceof Int32Array||values instanceof Uint32Array))||(method==='setUint16'&&values instanceof Uint16Array))&&new Uint8Array(new Uint16Array([1]).buffer)[0]===1;
+  const data=direct?new Uint8Array(values.buffer,values.byteOffset,values.byteLength):new Uint8Array(values.length*width);if(!direct){const view=new DataView(data.buffer);for(let i=0;i<values.length;i++)view[method](i*width,values[i],true)}
   const entry={count:values.length/channels,type,offset,length:data.length,lz4:false};parts.push([offset,data]);offset+=align4(data.length);return entry;
  }
- const count=mesh.faceOffsets.length-1,faces=new Int32Array(count*4),facesUV=new Int32Array(count*4);faces.fill(-1);facesUV.fill(-1);
- for(let i=0;i<count;i++)for(let j=mesh.faceOffsets[i];j<mesh.faceOffsets[i+1];j++){
+ const count=mesh.faceOffsets.length-1,quadNative=multiresIndexTag!==null&&mesh.faceOffsets.every((x,i)=>x===i*4)&&mesh.faceIndices.length===count*4&&mesh.uvIndices.length===count*4,faces=quadNative?mesh.faceIndices:new Int32Array(count*4),facesUV=quadNative?mesh.uvIndices:new Int32Array(count*4);if(!quadNative){faces.fill(-1);facesUV.fill(-1);}
+ if(!quadNative)for(let i=0;i<count;i++)for(let j=mesh.faceOffsets[i];j<mesh.faceOffsets[i+1];j++){
   let k=i*4+j-mesh.faceOffsets[i];faces[k]=mesh.faceIndices[j];facesUV[k]=mesh.uvIndices[j]
  }
  const native={mesh_type:'mesh',count_vertex:v.length/3,count_face:count,count_uv:mesh.completeUV?mesh.uvs.length/2:0,vertices:field(v,'f32vec3',3,4,'setFloat32'),faces:field(faces,'i32vec4',4,4,'setInt32'),faces_group:field(mesh.faceGroups,'u16',1,2,'setUint16'),groups:mesh.groups.map(name=>({name,color:[.65,.65,.65]})),material:0,layers:[]};
@@ -48,7 +49,7 @@ export function ownNOM(mesh,v,{layer=false,layerName="POSE",sculptLayers=null,ar
  }
 
  if(nativeSculptOffsets!==null||multiresIndexTag!==null){
-  if(layer||sculptLayers!==null||artistRoundtrip||![148199,592387].includes(v.length/3)||![148000,592000].includes(count)||!Array.isArray(nativeSculptOffsets)||nativeSculptOffsets.length>12||!multiresIndexTag||multiresIndexTag.length!==v.length||!multiresIndexTag.every(Number.isFinite)||!nativeUV||nativeUV.length!==mesh.uvs.length)throw Error('Invalid verified multires sculpt export.');
+  if(layer||sculptLayers!==null||artistRoundtrip||![148199,592387,2368763].includes(v.length/3)||![148000,592000,2368000].includes(count)||!Array.isArray(nativeSculptOffsets)||nativeSculptOffsets.length>12||!multiresIndexTag||multiresIndexTag.length!==v.length||!multiresIndexTag.every(Number.isFinite)||!nativeUV||nativeUV.length!==mesh.uvs.length)throw Error('Invalid verified multires sculpt export.');
   for(const l of nativeSculptOffsets){if(typeof l.name!=='string'||!l.name||l.name.length>64||l.name===ARTIST_INDEX_TAG||!Number.isFinite(l.factor)||l.factor<0||l.factor>1||l.offsets?.length!==v.length||!l.offsets.every(Number.isFinite))throw Error('Invalid multires sculpt layer.');
    native.layers.push({name:l.name,factor:l.factor,factor_offset:1,visible:!!l.visible,visible_offset:true,offsets:field(l.offsets,'f32vec3',3,4,'setFloat32')});}
   native.active_layer=native.layers.length-1;

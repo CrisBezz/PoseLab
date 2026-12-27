@@ -4,7 +4,7 @@ import {installSkeletonShapeView} from './skeleton-shape-view.js?v=P40.1';
 import {buildBodyZones,bodyTargets,bodyZoneValue,bodyZoneDisplay,bodyZoneApply} from './body-zones.js?v=P39.0';
 import {bodyFaceZones} from './face-zones.js?v=P40.3';
 import {installFaceZoneUI} from './face-zone-ui.js?v=P40.3';
-import {multiresProject,readMultiresProject} from './multires.js?v=P37.0';
+import {multiresProject,readMultiresProject,MULTI_MAX} from './multires.js?v=P42.0';
 import {cleanProjectName,projectOutputName,namedProjectText,preparedNOMSummary,nativeOutputSuffix} from './project-output.js?v=P36.0';
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
 import {openPhysiqueFit} from './physique-fit-ui.js?v=P32.0';
@@ -21,7 +21,7 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P41.1';
+import {setupOffline} from './offline-ui.js?v=P42.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -41,14 +41,14 @@ import {fitPhotoPose,pinFoot,solveFootPins} from './photo-pose.js?v=P34.0';
 import {createPhotoUI} from './photo-ui.js?v=P34.0';
 import {createPerformanceUI} from './performance-ui.js?v=P5.1';
 import {buildFaceFit,calibrateFace,captureFrame} from './performance-pose.js?v=P34.0';
-import {createOwnUI} from './own-ui.js?v=P37.0';
+import {createOwnUI} from './own-ui.js?v=P42.0';
 import {artistMixNOM,committedArtistMix,posedArtistMixNOM} from './artist-layer.js?v=P32.0';
 import {saveArtistPalette,openArtistPalette} from './artist-palette.js?v=P36.0';
 import {artistNeutralSource,blendArtistPositions,artistTarget,mixArtistPositions,artistAdditionalSample} from './artist-morph.js?v=P32.0';
 import {indexedOrderCandidate,artistIndexCandidate,artistIndexReason,restoreTaggedIndexedOrder} from './indexed-order.js?v=P33.0';
 import {importOwnFile,parseOwnOBJ,parseOwnNOM,wireIndices,markArtistIndexIssue} from './own-mesh.js?v=P33.0';
 import {makeAlignment,alignmentMatrix,transformVertices,fitDriverWrists,bindTransforms,skinOwn,exportPoseVertices,bounds,OWN_K} from './own-rig.js?v=P6.1';
-import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P33.0';
+import {ownOBJ,ownNOM,ownName} from './own-export.js?v=P42.0';
 import {indexedCompatibility,estimateIndexedFit,indexedBinding,neutralArtistNOM,artistLayerNOM,indexedArtistSampleNOM,indexedArtistAssemblyNOM} from './indexed-artist.js?v=P36.0';
 import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P36.0';
 const $=id=>document.getElementById(id),button=(id,fn)=>$(id).addEventListener('click',fn);
@@ -515,14 +515,15 @@ async function loadOwn(source){
 }
 async function loadMultires(file,reference=null,saved=null){
  if(ownBusy||!file)return false;
- if(file.size>128*1024*1024||reference?.size>128*1024*1024){ownStatus('Native sculpt exceeds 128 MiB.');return false}
+ if(ownCharacter?.multires?.level===3&&file.size>32*1024*1024){const message='Save your current Level 3 project, then Return to GNM before opening another large sculpt.';ownStatus(message);return false}
+ if(file.size>MULTI_MAX||reference?.size>128*1024*1024){ownStatus('Native sculpt exceeds 512 MiB (reference limit 128 MiB).');return false}
  if(!saved&&(attachment||ownCharacter)&&!confirm('Replace the current character? Save its project first if needed.'))return false;
  const token=++ownRevision;ownBusyControls(true);ownStatus('Opening high-resolution sculpt locally…');
  return new Promise(resolve=>{
   let w;const close=(message)=>{if(token!==ownRevision)return;w?.terminate();ownWorker=null;multiCancel=null;ownBusyControls(false);ownStatus(message);resolve(false)};
   multiCancel=()=>resolve(false);
   try{
-   w=ownWorker=new Worker(new URL('./multires-worker.js?v=P37.0',import.meta.url),{type:'module'});
+   w=ownWorker=new Worker(new URL('./multires-worker.js?v=P42.0',import.meta.url),{type:'module'});
    w.onerror=e=>close('High-resolution import failed: '+e.message);
    w.onmessage=({data:d})=>{
     if(token!==ownRevision)return;
@@ -763,8 +764,9 @@ function installLoadedOwn(loaded){
  ownCharacter={...loaded.own,returnState,guide:!loaded.own.binding,weightView:false,pending:null,lastReport:null};configureFit(solver,loaded.own.fitOffsets);if(mode==='fit'&&!canFit())setMode('orbit');resetOwnHistory();createOwnRender();goTab('own');update();frame('front');photoUI.clear();ownStatus('Own-character project loaded.');
 }
 async function openProjectFile(file,{nested=false}={}){
- if(!file)return;if(file.size>128*1024*1024)throw Error('Project exceeds 128 MiB size limit.');
+ if(!file)return;if(file.size>MULTI_MAX)throw Error('Project exceeds 512 MiB size limit.');
  const multires=await readMultiresProject(file);if(multires){if(nested)throw Error('Multires assembly not supported.');performanceUI.stop(false);await loadMultires(multires.source,multires.reference,multires);return}
+ if(file.size>128*1024*1024)throw Error('Standard project exceeds 128 MiB size limit.');
  // iPad Files can report custom extensions as a generic type. The chooser
  // is unrestricted; the actual project header and existing strict codecs
  // validate content, never the file label or extension.

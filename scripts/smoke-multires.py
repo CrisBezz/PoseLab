@@ -5,6 +5,7 @@ import ctypes,json,os,struct,tempfile,numpy as np
 P1=Path(os.environ.get('POSEL_MULTI_L1','/tmp/multi1.nom'))
 P2=Path(os.environ.get('POSEL_MULTI_L2','/tmp/multi2.nom'))
 REF=os.environ.get('POSEL_MULTI_REF')
+P3=os.environ.get('POSEL_MULTI_L3')
 URL=os.environ.get('POSELAB_TEST_URL','http://127.0.0.1:8765/Studio/')
 offline=os.environ.get('POSEL_MULTI_OFFLINE')=='1'
 if offline:
@@ -29,16 +30,16 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  ctx=b.new_context(viewport={'width':1194,'height':834},has_touch=True,is_mobile=True,accept_downloads=True)
  page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
- page.goto(URL);page.wait_for_selector('body[data-ready=true]',timeout=120000)
+ page.goto(URL);page.wait_for_selector('body[data-ready=true]',timeout=360000)
  if offline:
-  page.locator('#workspace').click();page.locator('#prepareOffline').click();page.wait_for_function("document.querySelector('#offlineStatus').textContent.includes('stored on this device')",timeout=120000)
+  page.locator('#workspace').click();page.locator('#prepareOffline').click();page.wait_for_function("document.querySelector('#offlineStatus').textContent.includes('stored on this device')",timeout=360000)
   page.close();server.shutdown();server.server_close();ctx.set_offline(True)
-  page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept());page.goto(URL);page.wait_for_selector('body[data-ready=true]',timeout=120000);assert '/offline/' in page.url
+  page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept());page.goto(URL);page.wait_for_selector('body[data-ready=true]',timeout=360000);assert '/offline/' in page.url
   print('Disconnected prepared Studio reopened',page.url,flush=True)
 
  def click(id):page.locator('#'+id).click()
  def wait_ready(level):
-  try:page.wait_for_function('(l)=>document.querySelector("#ownStatus").textContent.includes("Verified Level "+l)',arg=level,timeout=120000)
+  try:page.wait_for_function('(l)=>document.querySelector("#ownStatus")?.textContent.includes("Verified Level "+l)',arg=level,timeout=360000)
   except:print('status',page.locator('#ownStatus').inner_text(),errors,flush=True);raise
  def choose(path,level,reference=None):
   page.locator('[data-tab=own]').click()
@@ -49,10 +50,10 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as p:
   assert page.locator('#ownMultiBound').is_visible() and '37,105' in page.locator('#ownCounts').inner_text()
  def export():
   click('export')
-  try:page.wait_for_selector('#nomPreparedSummary',state='visible',timeout=120000)
+  try:page.wait_for_selector('#nomPreparedSummary',state='visible',timeout=360000)
   except:print('export status',page.locator('#nomShareStatus').inner_text(),errors);raise
   assert page.locator('#obj').is_disabled() and page.locator('#glb').is_disabled()
-  with page.expect_download(timeout=120000) as dl:click('nom')
+  with page.expect_download(timeout=360000) as dl:click('nom')
   raw=Path(dl.value.path()).read_bytes();click('closeExport');return raw
  def wave():
   page.locator('[data-tab=pose]').click();page.get_by_role('button',name='Wave',exact=True).click()
@@ -70,18 +71,35 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as p:
   assert np.max(abs(v-delta-a(m['vertices'],'<f4',3)))<2e-6 and np.max(abs(delta))>.15
   assert n['layers'][-1]['factor']==0 and n['layers'][-1]['visible'] is False
   print('browser native',count,'vertices exact topology, UV and sculpt layers, pose zero endpoint',flush=True)
- choose(P1,1);wave();raw1=export();check(P1,raw1,148199)
- choose(P2,2,REF);wave();raw2=export();check(P2,raw2,592387)
- click('workspace');page.locator('#workspaceProjectName').fill('Level 2 Artist');click('closeWorkspace')
- with page.expect_download(timeout=120000) as dl:click('save')
- project=Path(td)/dl.value.suggested_filename;dl.value.save_as(str(project));assert project.read_bytes().startswith(b'PoseLab multires')
- page.locator('[data-tab=own]').click();click('ownMultiRestore')
- page.locator('#projectFile').set_input_files(str(project));wait_ready(2)
- raw3=export();assert raw3==raw2
+ if os.environ.get('POSEL_MULTI_ONLY_L3')!='1':
+  choose(P1,1);wave();raw1=export();check(P1,raw1,148199)
+  choose(P2,2,REF);wave();raw2=export();check(P2,raw2,592387)
+  click('workspace');page.locator('#workspaceProjectName').fill('Level 2 Artist');click('closeWorkspace')
+  with page.expect_download(timeout=360000) as dl:click('save')
+  project=Path(td)/dl.value.suggested_filename;dl.value.save_as(str(project));assert project.read_bytes().startswith(b'PoseLab multires')
+  page.locator('[data-tab=own]').click();click('ownMultiRestore')
+  page.locator('#projectFile').set_input_files(str(project));wait_ready(2)
+  raw3=export();assert raw3==raw2
+ if P3:
+  if os.environ.get('POSEL_MULTI_ONLY_L3')!='1':del raw1,raw2,raw3
+  P3=Path(P3);choose(P3,3,P1);wave();raw=export();check(P3,raw,2368763)
+  with page.expect_download(timeout=360000) as dl:click('save')
+  project=Path(td)/'Level3.poselab';dl.value.save_as(str(project));assert project.stat().st_size>P3.stat().st_size
+  # Free the old high-res worker before re-opening the project.
+  page.locator('[data-tab=own]').click();click('ownReturn')
+  page.locator('#projectFile').set_input_files(str(project));wait_ready(3)
+  assert export()==raw
+  del raw
+  if os.environ.get('POSEL_MULTI_MEMORY_GUARD')=='1':
+   page.locator('[data-tab=own]').click()
+   if not page.locator('#ownMultiPanel').evaluate('(e)=>e.open'):page.locator('#ownMultiPanel summary').click()
+   page.locator('#ownMultiFile').set_input_files(str(P3));click('ownMultiOpen')
+   page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Return to GNM before opening another')")
+   assert page.locator('#ownMultiBound').is_visible()
  # Bad source has no effect on existing scene. Verify project remains high.
  page.locator('[data-tab=own]').click();page.locator('#ownMultiFile').set_input_files({'name':'invalid.nom','mimeType':'application/octet-stream','buffer':b'bad'});click('ownMultiOpen')
  page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('NOM v7')")
  assert page.locator('#ownMultiBound').is_visible()
  assert not errors,errors
- print('P37 browser PASS L1 + L2, actual native bytes, saved/reopened exact pose and invalid import preservation',flush=True)
+ print('Multires browser PASS: actual native bytes, saved/reopened exact pose and invalid import preservation',flush=True)
  b.close()

@@ -94,3 +94,5 @@
 - P41.0: complete direct Shape/Detail UI across the eight requested groups. Preserve P40 tested face/skeleton workflows, tie each raw PCA mode to exact original slider and actual influence shading. Next device-feedback polish and ergonomic refinements; no change to core GNM/SUBD workflows.
 
 - P41.1: visible active context, Done, hand frame shortcuts. Consolidated P40/P41 device acceptance before further control refinements.
+
+- P42.0: Level 3 exact GNM multires skinning and native sculpt-layer output, bounded File-slice reader and typed adjacency. Test Level 3 on iPad with actual Nomad saved sculpt and record safe memory/latency. Level 4 optional; explicit 9.47M-vertex refusal until new chunked processing and device capacity are verified.
