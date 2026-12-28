@@ -1,6 +1,6 @@
 # HairLab separate track
-- H1–H2.0 bundled: editable scalp-rooted quad ribbons on original GNM/fitted head, touch grooming, symmetry, root distribution, three editable starter styles, groups, portable project and opaque geometry export. Physical iPad acceptance pending.
-- H3: procedurally generate or import hair atlases, colour/highlights and transparency cutouts, preserve per-card UV selection; actual textured alpha GLB export and separate Nomad material compatibility test. No Sisir proprietary generator.
+- H1–H2.0 bundled: editable scalp-rooted quad ribbons on original GNM/fitted head, touch grooming, symmetry, root distribution, three editable starter styles, groups, portable project and opaque geometry export. Cris confirmed iPad PASS 28 Dec 18:24 AEST.
+- H3.0: original deterministic four-variant RGBA strand atlas, optional imported transparent PNG, material palettes and live cutout; exact textured GLB including PNG and per-card atlas UV, native geometry fallback. Independent Blender verified actual alpha cutoff and textured materials. Actual Nomad/iPad acceptance pending; cloud demo access refused.
 - H4: use the original head source and verified placement/rig transform to attach separate hairstyle to body and export; preserve individual head/body expression/pose layers. Optional solid sculpted-lock mode later. P60 body benchmark plan remains separate.
 
 # PoseLab roadmap — wide packages

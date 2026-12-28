@@ -5,7 +5,10 @@ import {createTouchHistory} from '../Studio/touch-history.js?v=P5.3';
 import {ownNOM,ownOBJ} from '../Studio/own-export.js?v=P42.0';
 import {buildPosedGLB} from '../Studio/posed-glb.js?v=P10.2';
 import {download,downloadNomad} from '../Studio/export.js?v=P6.0';
-import {GROUPS,COLORS,MAX_GUIDES,MAX_POINTS,defaultStyle,makeGuide,validateGuide,validateProject,ribbon,mirrorGuide,reRoot,smoothGuide,deformGuide,collectCards} from './cards.js?v=H2.0';
+import {GROUPS,COLORS,MAX_GUIDES,MAX_POINTS,defaultStyle,makeGuide,validateGuide,validateProject,ribbon,mirrorGuide,reRoot,smoothGuide,deformGuide,collectCards} from './cards.js?v=H3.0';
+import {defaultAppearance,validateAppearance,renderAtlas,encodeAtlas,validateImportedPixels,atlasUVs,tileFor,alphaAt,HAIR_COLOURS,ATLAS_WIDTH,ATLAS_HEIGHT} from './appearance.js?v=H3.0';
+import {buildTexturedHairGLB} from './textured-glb.js?v=H3.0';
+import {encodeHairPNG} from './png.js?v=H3.0';
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).addEventListener('click',fn),V=a=>new T.Vector3(...a),A=v=>v.toArray(),clone=structuredClone;
 const viewport=$('viewport'),scene=new T.Scene();scene.background=new T.Color('#2b323b');
 const camera=new T.OrthographicCamera(-.22,.22,.22,-.22,.001,20),renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor('#2b323b');$('canvas').append(renderer.domElement);const canvas=renderer.domElement;
@@ -14,6 +17,7 @@ for(const [pos,power] of [[[3,4,5],3.2],[[-4,1,-2],2.2]]){const light=new T.Dire
 const headMat=new T.MeshStandardMaterial({color:0xaeb8c0,roughness:.79,side:T.DoubleSide}),cardGroup=new T.Group(),lineGroup=new T.Group(),nodeGroup=new T.Group();scene.add(cardGroup,lineGroup,nodeGroup);
 const ray=new T.Raycaster(),ndc=new T.Vector2(),pointer=new Map(),touchHistory=createTouchHistory();
 let head=null,headRaw=null,defaultData=null,center=new T.Vector3(),bounds=new T.Box3(),headSize=new T.Vector3(),scalpCenter=new T.Vector3(),zoomSpan=.43;
+let appearance=defaultAppearance(),atlasPixels=null,atlasTexture=null,atlasKey=null,atlasImported=null;
 let guides=[],hidden=[],selected=null,group='Crown',style=defaultStyle(),nextId=1,mode='view',sym=false,history=[],redo=[],gesture=null,touchNav=null,busy=false,dirty=true,wire=false,showGuides=true;
 const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.enablePan=true;orbit.enableZoom=true;orbit.minZoom=.25;orbit.maxZoom=12;orbit.touches.ONE=T.TOUCH.ROTATE;orbit.touches.TWO=T.TOUCH.DOLLY_PAN;orbit.addEventListener('change',()=>{dirty=true;resizeNodes()});
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;const a=w/h;camera.left=-zoomSpan/2*a;camera.right=zoomSpan/2*a;camera.top=zoomSpan/2;camera.bottom=-zoomSpan/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);resizeNodes();dirty=true}
@@ -23,9 +27,9 @@ const notify=s=>$('hint').textContent=s;
 function fail(e){notify(e?.message||String(e))}
 function visible(g){return !hidden.includes(g.group)}
 function current(){return guides.find(g=>g.id===selected)}
-function snapshot(){return clone({guides,hidden,selected,group,style,nextId})}
-function restore(s){({guides,hidden,selected,group,style,nextId}=clone(s));rebuild();sync()}
-function commit(before){const after=snapshot();if(JSON.stringify(before)===JSON.stringify(after))return false;history.push(before);if(history.length>50)history.shift();redo=[];sync();return true}
+function snapshot(){return clone({guides,hidden,selected,group,style,nextId,appearance})}
+function restore(s){({guides,hidden,selected,group,style,nextId,appearance}=clone(s));rebuild();sync()}
+function commit(before){const after=snapshot();if(before.appearance.imported===after.appearance.imported&&JSON.stringify({...before,appearance:{...before.appearance,imported:null}})===JSON.stringify({...after,appearance:{...after.appearance,imported:null}}))return false;history.push(before);if(history.length>50)history.shift();redo=[];sync();return true}
 function action(fn){if(busy||!head)return;const before=snapshot();try{fn();rebuild();commit(before);sync()}catch(e){restore(before);fail(e)}}
 function undo(){if(busy||gesture||!history.length)return;redo.push(snapshot());restore(history.pop());notify('Undo')}
 function redoIt(){if(busy||gesture||!redo.length)return;history.push(snapshot());restore(redo.pop());notify('Redo')}
@@ -34,9 +38,28 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>setMode(b.
 function disposeChildren(g){for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()}}
 function meshGeo(p,t,uv){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setIndex(new T.BufferAttribute(t,1));if(uv)geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();return geo}
 function resizeNodes(){const s=zoomSpan/camera.zoom/Math.max(1,viewport.clientHeight)*5;for(const n of nodeGroup.children)n.scale.setScalar(s);dirty=true}
+function ensureAtlas(){
+ const key=JSON.stringify([appearance.base,appearance.highlight,appearance.density,appearance.variation,appearance.highlightStrength,appearance.seed]);
+ if(atlasPixels&&atlasImported===appearance.imported&&(appearance.imported!==null||atlasKey===key))return;
+ atlasPixels=renderAtlas(appearance);atlasImported=appearance.imported;atlasKey=key;
+ const flipped=new Uint8Array(atlasPixels.length),stride=ATLAS_WIDTH*4;
+ for(let y=0;y<ATLAS_HEIGHT;y++)flipped.set(atlasPixels.subarray(y*stride,(y+1)*stride),(ATLAS_HEIGHT-1-y)*stride);
+ if(!atlasTexture){atlasTexture=new T.DataTexture(flipped,ATLAS_WIDTH,ATLAS_HEIGHT,T.RGBAFormat,T.UnsignedByteType);atlasTexture.colorSpace=T.SRGBColorSpace;atlasTexture.magFilter=T.LinearFilter;atlasTexture.minFilter=T.LinearMipmapLinearFilter;atlasTexture.generateMipmaps=true;atlasTexture.flipY=false;atlasTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())}
+ else atlasTexture.image.data=flipped;
+ atlasTexture.needsUpdate=true;
+ $('atlasPreview').getContext('2d').putImageData(new ImageData(atlasPixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);
+}
+function textured(){return appearance.preview&&!wire}
+function materialSettings(g,isSel){return {color:textured()?0xffffff:isSel?0xf4d29b:COLORS[GROUPS.indexOf(g.group)],map:textured()?atlasTexture:null,alphaTest:textured()?appearance.cutoff:0,roughness:textured()?appearance.roughness:.8,metalness:0,side:T.DoubleSide,transparent:false,depthWrite:true}}
+function refreshAppearance(){
+ ensureAtlas();
+ for(const m of cardGroup.children){const g=guides.find(h=>h.id===m.userData.id);if(!g)continue;const a=materialSettings(g,g.id===selected),mat=m.material,changed=mat.map!==a.map||!!mat.alphaTest!==!!a.alphaTest;mat.color.set(a.color);mat.map=a.map;mat.alphaTest=a.alphaTest;mat.roughness=a.roughness;if(changed)mat.needsUpdate=true}
+ dirty=true;
+}
 function rebuild(){
+ ensureAtlas();
  disposeChildren(cardGroup);disposeChildren(lineGroup);disposeChildren(nodeGroup);
- for(const g of guides){if(!visible(g))continue;const r=ribbon(g),isSel=g.id===selected,mat=new T.MeshStandardMaterial({color:isSel?0xf4d29b:COLORS[GROUPS.indexOf(g.group)],roughness:.8,metalness:0,side:T.DoubleSide});const m=new T.Mesh(meshGeo(r.positions,r.triangles,r.uvs),mat);m.userData.id=g.id;cardGroup.add(m);
+ for(const g of guides){if(!visible(g))continue;const r=ribbon(g),isSel=g.id===selected,mat=new T.MeshStandardMaterial(materialSettings(g,isSel));const m=new T.Mesh(meshGeo(r.positions,r.triangles,atlasUVs(r.uvs,tileFor(g))),mat);m.userData.id=g.id;cardGroup.add(m);
   if(wire){const edges=[];for(let i=0;i<r.quads.length;i+=4)for(let j=0;j<4;j++){const a=r.quads[i+j]*3,b=r.quads[i+(j+1)%4]*3;edges.push(...r.positions.subarray(a,a+3),...r.positions.subarray(b,b+3))}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(edges,3));const lines=new T.LineSegments(geo,new T.LineBasicMaterial({color:isSel?0xffe3a7:0x25201d,transparent:true,opacity:.88}));lines.renderOrder=3;lineGroup.add(lines)}
   if(showGuides&&(isSel||mode==='comb'||mode==='smooth'||mode==='draw')){const curve=new T.CatmullRomCurve3(g.points.map(V)),line=new T.Line(new T.BufferGeometry().setFromPoints(curve.getPoints(Math.max(12,g.segments*2))),new T.LineBasicMaterial({color:isSel?0xffd68e:0x42cfdb,transparent:true,opacity:isSel?1:.55,depthTest:!isSel}));line.renderOrder=isSel?4:2;lineGroup.add(line)}
   if(isSel&&mode==='edit')for(let i=0;i<g.points.length;i++){const n=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({color:i?0xffd58e:0x53dbe3,depthTest:false}));n.position.fromArray(g.points[i]);n.renderOrder=5;n.userData.point=i;nodeGroup.add(n)}
@@ -46,6 +69,7 @@ function rebuild(){
 }
 function sync(){
  const g=current(),s=g||style;
+ $('cardTile').value=String(s.tile??-1);
  $('cardGroup').disabled=!g;$('cardGroup').value=g?.group||group;
  $('selection').textContent=g?GROUPS.includes(g.group)?'Selected card '+g.id+' · '+g.group:'Selected card':'No card selected · next-card settings';
  for(const key of ['width','taper','twist','segments','arch']){const v=s[key];$(key).value=v;$(key+'Out').textContent=key==='width'?(v*100).toFixed(1)+' cm':key==='twist'?Math.round(v)+'°':key==='segments'?String(v):Math.round(v*100)+'%'}
@@ -55,9 +79,10 @@ function sync(){
  $('save').disabled=!head||busy;$('export').disabled=!guides.some(visible)||busy;
  const n=guides.filter(visible).reduce((a,g)=>a+g.segments*2,0);
  $('stats').textContent=guides.filter(visible).length+' visible / '+guides.length+' cards · '+n+' quads';
+ syncAppearance();
 }
 for(const name of GROUPS){const d=document.createElement('div');d.className='group';const b=document.createElement('button');b.dataset.group=name;b.textContent=name;b.onclick=()=>{group=name;selected=null;sync();rebuild();notify(name+' · active grooming group')};const eye=document.createElement('button');eye.dataset.eye=name;eye.onclick=()=>action(()=>{if(hidden.includes(name))hidden=hidden.filter(x=>x!==name);else{hidden.push(name);if(current()?.group===name)selected=null}});d.append(b,eye);$('groups').append(d)}
-function setSelected(id){selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch}}rebuild();sync()}
+function setSelected(id){selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch,...(g.tile!==undefined?{tile:g.tile}:{})}}rebuild();sync()}
 function setHead(data,raw){
  if(head){scene.remove(head);head.geometry.dispose()}
  const {positions,quads}=data,tri=new Uint32Array(quads.length/4*6);for(let i=0,j=0;i<quads.length;i+=4,j+=6)tri.set([quads[i],quads[i+1],quads[i+2],quads[i],quads[i+2],quads[i+3]],j);
@@ -78,7 +103,7 @@ function normalAt(hit){const n=hit.face.normal.clone().normalize();if(n.dot(hit.
 function screenHead(x,y){screenRay(x,y);const h=ray.intersectObject(head,false)[0];if(!h)return null;const n=normalAt(h);return {point:A(h.point.clone().addScaledVector(n,.002)),normal:A(n)}}
 function scalpRay(dir,offset=.003){const d=dir.clone().normalize(),o=scalpCenter.clone().addScaledVector(d,1);ray.set(o,d.clone().negate());const h=ray.intersectObject(head,false)[0];if(!h)return null;const n=normalAt(h);return {point:A(h.point.clone().addScaledVector(n,offset)),normal:A(n)}}
 function polar(theta,phi){return new T.Vector3(Math.sin(theta)*Math.sin(phi),Math.cos(theta),Math.sin(theta)*Math.cos(phi))}
-function cardAt(x,y){screenRay(x,y);const hit=ray.intersectObjects(cardGroup.children,false)[0],h=ray.intersectObject(head,false)[0];return hit&&(!h||hit.distance<h.distance+.002)?hit.object.userData.id:null}
+function cardAt(x,y){screenRay(x,y);const hits=ray.intersectObjects(cardGroup.children,false),h=ray.intersectObject(head,false)[0],valid=hits.filter(hit=>!h||hit.distance<h.distance+.002);const hit=textured()?valid.find(hit=>hit.uv&&alphaAt(atlasPixels,hit.uv.x,hit.uv.y)>=appearance.cutoff)||valid[0]:valid[0];return hit?.object.userData.id??null}
 function project(p){const a=V(p).project(camera),r=canvas.getBoundingClientRect();return [r.left+(a.x+1)*r.width/2,r.top+(1-a.y)*r.height/2]}
 function planeFor(p){return new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()).normalize(),V(p))}
 function planePoint(x,y,plane){return screenRay(x,y).intersectPlane(plane,new T.Vector3())}
@@ -124,13 +149,14 @@ canvas.addEventListener('pointermove',e=>{ring(e);if(e.pointerType==='touch'&&po
 canvas.addEventListener('pointerup',e=>{const multi=pointer.size>1||touchNav!==null;if(e.pointerType==='touch'){pointer.delete(e.pointerId);const a=touchHistory.up(e.pointerId,e.clientX,e.clientY,performance.now());if(!pointer.size)touchNav=null;if(a){cancelGesture();a==='undo'?undo():redoIt();return}}if(!multi)finish(e);else cancelGesture();$('brushRing').hidden=true});
 for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(name==='lostpointercapture'&&!gesture&&!pointer.has(e.pointerId))return;pointer.delete(e.pointerId);touchHistory.cancel(e.pointerId);touchNav=null;if(gesture?.id===e.pointerId)cancelGesture()});
 canvas.addEventListener('pointerleave',()=>{$('brushRing').hidden=true});window.addEventListener('blur',()=>{cancelGesture();pointer.clear();touchHistory.reset();touchNav=null});document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelGesture();pointer.clear();touchHistory.reset();touchNav=null}});
-on('undo',undo);on('redo',redoIt);on('mirrorDraw',()=>{sym=!sym;$('mirrorDraw').setAttribute('aria-pressed',String(sym));notify(sym?'Symmetry · new guides mirrored across head centre.':'Draw symmetry off.')});
+on('undo',undo);on('redo',redoIt);on('texturePreview',()=>appearanceAction(()=>{appearance={...appearance,preview:!appearance.preview};notify(appearance.preview?'Textured hair preview · alpha cutout.':'Solid card preview · geometry editing.')}));on('mirrorDraw',()=>{sym=!sym;$('mirrorDraw').setAttribute('aria-pressed',String(sym));notify(sym?'Symmetry · new guides mirrored across head centre.':'Draw symmetry off.')});
 on('guideToggle',()=>{showGuides=!showGuides;$('guideToggle').setAttribute('aria-pressed',String(showGuides));rebuild()});
 on('wire',()=>{wire=!wire;$('wire').setAttribute('aria-pressed',String(wire));rebuild()});
 on('panelToggle',()=>{$('panel').hidden=!$('panel').hidden;$('panelToggle').setAttribute('aria-pressed',String(!$('panel').hidden));resize()});
 let sliderBefore=null;
 for(const key of ['width','taper','twist','segments','arch']){const input=$(key),begin=()=>{if(!sliderBefore)sliderBefore=snapshot()};input.addEventListener('pointerdown',begin);input.addEventListener('keydown',begin);input.addEventListener('input',()=>{begin();const v=+input.value,g=current();if(g){const next=validateGuide({...g,[key]:v});guides=guides.map(h=>h.id===g.id?next:h)}style={...style,[key]:v};rebuild();sync()});const end=()=>{if(sliderBefore){const b=sliderBefore;sliderBefore=null;commit(b)}};for(const event of ['change','pointerup','blur','keyup'])input.addEventListener(event,end);input.addEventListener('pointercancel',()=>{if(sliderBefore){restore(sliderBefore);sliderBefore=null}})}
 for(const [id,text] of [['spread',x=>x],['spreadRadius',x=>x+' cm'],['radius',x=>x+' px'],['strength',x=>Math.round(x*100)+'%']])$(id).oninput=()=>$(id+'Out').textContent=text($(id).value);
+$('cardTile').onchange=()=>action(()=>{const g=current(),v=+$('cardTile').value,next={...(g||style)};if(v<0)delete next.tile;else next.tile=v;if(g)guides=guides.map(h=>h.id===g.id?validateGuide(next):h);if(v<0)delete style.tile;else style.tile=v;notify(v<0?'Automatic texture tile.':'Selected texture tile applied.');});
 $('cardGroup').onchange=()=>action(()=>{const g=current();if(!g)return;group=$('cardGroup').value;hidden=hidden.filter(x=>x!==group);guides=guides.map(h=>h.id===g.id?validateGuide({...h,group}):h)});
 on('clear',()=>action(()=>{guides=[];selected=null;notify('Cleared all cards · Undo restores them.')}));on('delete',()=>action(()=>{guides=guides.filter(g=>g.id!==selected);selected=null}));
 function scalpCopy(g,offset,angle,id){const r=V(g.points[0]).sub(scalpCenter),n=V(g.normal).normalize(),a=new T.Vector3().crossVectors(n,Math.abs(n.y)>.8?new T.Vector3(0,0,1):new T.Vector3(0,1,0)).normalize(),b=new T.Vector3().crossVectors(n,a).normalize();let dir=r.clone().addScaledVector(a,Math.cos(angle)*offset).addScaledVector(b,Math.sin(angle)*offset);const hit=scalpRay(dir,.002);if(!hit)return null;const candidate=reRoot(g,id,hit.point,hit.normal);return candidate}
@@ -164,11 +190,51 @@ function starterHair(kind){
  group='Crown';rebuild();sync();notify(kind==='crop'?'Short crop · all cards editable.':kind==='bob'?'Bob · editable scalp-rooted cards.':'Side sweep · editable scalp-rooted cards.')
 }
 for(const b of document.querySelectorAll('[data-style]'))b.onclick=()=>action(()=>starterHair(b.dataset.style));
-function projectObject(){return {format:'PoseLab HairLab',version:1,head:headRaw,guides,hidden}}
+function projectObject(){return {format:'PoseLab HairLab',version:2,head:headRaw,guides,hidden,appearance}}
 on('save',()=>{if(!head)return;download(JSON.stringify(projectObject()),'HairLab.posehair','application/json')});
 on('open',()=>$('projectFile').click());
-$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;sync();try{if(f.size>6*1024*1024)throw Error('HairLab project exceeds 6 MiB.');const p=validateProject(JSON.parse(await f.text())),h=p.head?await parseHeadPack(p.head):await loadDefault();if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);guides=p.guides;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;rebuild();notify('HairLab project reopened with original guides and reference head.')}catch(e){fail(e)}finally{busy=false;sync()}});
+$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;sync();try{if(f.size>9*1024*1024)throw Error('HairLab project exceeds 9 MiB.');const p=validateProject(JSON.parse(await f.text())),h=p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false};if(a.imported!==null)renderAtlas(a);appearance=a;if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);guides=p.guides;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;rebuild();notify('HairLab project reopened with original guides and reference head.')}catch(e){fail(e)}finally{busy=false;sync()}});
 on('export',()=>$('exportDialog').showModal());on('closeExport',()=>$('exportDialog').close());
-function doExport(type){try{const m=collectCards(guides,hidden);if(type==='obj')download(ownOBJ(m,m.positions),'HairLab-cards.obj','text/plain');else if(type==='nom')downloadNomad(ownNOM(m,m.positions),'HairLab-cards.nom');else download(buildPosedGLB(m,m.positions).bytes,'HairLab-cards.glb','model/gltf-binary');notify('Exported '+m.faceGroups.length+' visible quad faces.')}catch(e){fail(e)}}
-for(const t of ['obj','nom','glb'])on(t,()=>doExport(t));
+async function doExport(type){
+ if(busy)return;
+ try{
+  if(type==='atlasPNG'||type==='maskPNG'){ensureAtlas();let pixels=atlasPixels.slice();if(type==='maskPNG')for(let i=0;i<pixels.length;i+=4){const a=pixels[i+3];pixels[i]=pixels[i+1]=pixels[i+2]=a;pixels[i+3]=255}download(await encodeHairPNG(pixels),type==='atlasPNG'?'HairLab-atlas.png':'HairLab-opacity.png','image/png');notify('Exported 1024 × 512 '+(type==='atlasPNG'?'RGBA hair atlas.':'opacity mask.'));return}
+  const m=collectCards(guides,hidden,{atlas:type==='glb'||(type==='obj'||type==='nom')&&$('atlasUVExport').checked});if(type==='obj')download(ownOBJ(m,m.positions),'HairLab-cards.obj','text/plain');else if(type==='nom')downloadNomad(ownNOM(m,m.positions),'HairLab-cards.nom');else if(type==='plainGLB')download(buildPosedGLB(m,m.positions).bytes,'HairLab-geometry.glb','model/gltf-binary');else{ensureAtlas();const a={...appearance},png=await encodeHairPNG(atlasPixels.slice());download(buildTexturedHairGLB(m,m.positions,png,a).bytes,'HairLab-textured.glb','model/gltf-binary')}notify('Exported '+m.faceGroups.length+' visible quad faces'+(type==='glb'?' with embedded RGBA atlas and cutout.':'.'));
+ }catch(e){fail(e)}
+}
+for(const t of ['obj','nom','glb','plainGLB','atlasPNG','maskPNG'])on(t,()=>doExport(t));
+function syncAppearance(){
+ const imported=appearance.imported!==null,preset=Object.entries(HAIR_COLOURS).find(([,pair])=>pair[0]===appearance.base&&pair[1]===appearance.highlight);
+ $('appearanceStatus').textContent=(imported?'Imported PNG atlas':'Procedural atlas')+' · '+(textured()?'RGBA cutout':'solid geometry preview');
+ $('texturePreview').setAttribute('aria-pressed',String(appearance.preview));$('hairColour').value=preset?.[0]||'';$('hairColour').disabled=imported;
+ $('proceduralTools').hidden=imported;$('useProcedural').hidden=!imported;
+ $('hairBase').value=appearance.base;$('hairHighlight').value=appearance.highlight;
+ for(const key of ['density','variation','highlightStrength','cutoff','roughness']){$(key).value=appearance[key];$(key+'Out').textContent=Math.round(appearance[key]*100)+'%'}
+}
+function appearanceAction(fn){if(busy||!head)return;const before=snapshot();try{fn();appearance=validateAppearance(appearance);refreshAppearance();commit(before);sync()}catch(e){restore(before);fail(e)}}
+let lookBefore=null,lookFrame=0;
+function queueLook(){if(!lookFrame)lookFrame=requestAnimationFrame(()=>{lookFrame=0;refreshAppearance()})}
+function finishLook(){if(lookFrame){cancelAnimationFrame(lookFrame);lookFrame=0}refreshAppearance()}
+for(const [id,key] of [['density','density'],['variation','variation'],['highlightStrength','highlightStrength'],['cutoff','cutoff'],['roughness','roughness'],['hairBase','base'],['hairHighlight','highlight']]){
+ const input=$(id),isColor=input.type==='color',begin=()=>{if(!lookBefore)lookBefore=snapshot()};
+ input.addEventListener('input',()=>{begin();appearance=validateAppearance({...appearance,[key]:isColor?input.value:+input.value});if(key==='cutoff'||key==='roughness')refreshAppearance();else queueLook();sync()});
+ const end=()=>{if(lookBefore){const b=lookBefore;lookBefore=null;finishLook();commit(b)}};
+ for(const ev of isColor?['change','blur']:['change','pointerup','keyup','blur'])input.addEventListener(ev,end);
+ if(!isColor){input.addEventListener('pointerdown',begin);input.addEventListener('keydown',begin);input.addEventListener('pointercancel',()=>{if(lookBefore){const b=lookBefore;lookBefore=null;restore(b)}})}
+}
+$('hairColour').onchange=()=>appearanceAction(()=>{const pair=HAIR_COLOURS[$('hairColour').value];if(pair)appearance={...appearance,base:pair[0],highlight:pair[1]}});
+on('reseed',()=>appearanceAction(()=>{appearance={...appearance,seed:appearance.seed%2147483646+1}}));
+on('resetAppearance',()=>appearanceAction(()=>{appearance=defaultAppearance()}));
+on('useProcedural',()=>appearanceAction(()=>{appearance={...appearance,imported:null}}));
+$('atlasFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f||busy||!head)return;
+ try{
+  if(f.size>8*1024*1024||f.size<33)throw Error('Choose a PNG under 8 MiB.');const header=new Uint8Array(await f.slice(0,33).arrayBuffer()),v=new DataView(header.buffer);
+  if(header[0]!==137||header[1]!==80||header[2]!==78||header[3]!==71||String.fromCharCode(...header.slice(12,16))!=='IHDR')throw Error('Choose a valid transparent PNG.');
+  const w=v.getUint32(16),h=v.getUint32(20);if(w<128||h<64||w>4096||h>4096||w%4!==0||w*h>16777216)throw Error('Use four equal columns, width 128–4096 divisible by 4, height 64–4096.');
+  let img;try{img=await createImageBitmap(f)}catch{const url=URL.createObjectURL(f);try{img=new Image();img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}}
+  const c=document.createElement('canvas');c.width=ATLAS_WIDTH;c.height=ATLAS_HEIGHT;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,ATLAS_WIDTH,ATLAS_HEIGHT);img.close?.();const pixels=validateImportedPixels(ctx.getImageData(0,0,ATLAS_WIDTH,ATLAS_HEIGHT).data),encoded=encodeAtlas(pixels);
+  appearanceAction(()=>{appearance={...appearance,imported:encoded,preview:true};notify('Imported local RGBA atlas · four tiles.')});
+ }catch(err){fail(err)}
+});
 sync();await switchHead(loadDefault,true);

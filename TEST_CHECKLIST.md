@@ -1,4 +1,11 @@
+# HairLab H3.0 iPad acceptance
+- [ ] Open H3.0; default Short crop textured. Appearance → choose Copper, Black, Blonde, Silver etc.; try density, variation, highlights, cutoff, roughness, New strand variation. Orbit and inspect wispy edges. Texture button switches to original opaque cards, Wire reveals real quad layout.
+- [ ] Draw/select a card and choose Dense / Flowing / Wispy / Feathered / Auto tile. Geometry and existing grooming unchanged; undo/redo tile and look, save/reopen .posehair. Open old H2 project; it remains solid until Texture ON.
+- [ ] Export textured GLB; open in Nomad and inspect Lit mode and material opacity. If alpha is missing enable color texture alpha or assign supplied grayscale opacity PNG in the opacity slot. Hair geometry only, head pose attachment comes H4. Separate PNG atlas and opacity mask; OBJ/NOM retain editable quads and atlas UVs (toggle off for original per-card UV), no embedded material. H3 glTF material verified in actual Blender; physical Nomad import not confirmed.
+- [ ] Import a transparent PNG with four equal columns (roots at top) → Appearance, confirm custom atlas and exact portable project reopening; reject fully opaque PNG without altering previous look. Return to procedural atlas.
+
 # HairLab H2.0 iPad acceptance
+Cris confirmed PASS 28 Dec 18:24 AEST.
 - [ ] Open HairLab via Body Studio → Workspace or Head Studio header. Initial Short crop on original GNM; try Bob/Side sweep, orbit, Side and Wire (true quad edges), hide/show groups.
 - [ ] Clear hair, choose Crown or Fringe then Draw. Draw a stroke starting on the scalp, outwards in the viewport. Select card, change width/tip/twist/segments/cross curve; Edit to drag a guide node in screen space, root slides on actual head. Draw symmetry creates opposite guide. Undo/Redo and interrupted touch cancellation.
 - [ ] With selected card duplicate/mirror, adjust spread count/radius and Distribute on scalp. Select card/assign group; hide/show. Comb on active group (radius/strength), Smooth; root anchored. Two-finger pan/pinch and portrait panel.

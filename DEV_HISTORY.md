@@ -376,3 +376,6 @@
 
 ## 2026-12-28 — HairLab H1–H2.0
 - Independent genuine GNM reference head, curve-to-quad ribbon geometry and UVs, brush comb/smooth, scalp distribution, mirrored draw, group visibility and reassignment, three editable starters, portable .posehair, hair-only OBJ/NOM/GLB. No imported Sisir generator or code. Body P60.1/Head P51.1 navigation only. Actual local numeric and browser tests with genuine fitted head pack passed. Physical acceptance pending.
+
+## 2026-12-28 — HairLab H3.0
+- H2 iPad PASS at 18:24 AEST. H3 original RGBA four-tile strand atlas, transparent local PNG import, six palette presets and live alpha cutoff/roughness/density/highlights, per-card tile UVs, exact PNG/opacity output and embedded RGBA MASK GLB. Verified actual browser H2/H3, fitted-head, migration, image bytes and independent Blender import of 3,840-triangle Bob with alpha clip. Nomad demo 403; physical Nomad appearance remains to be validated. Body/Head unchanged.
