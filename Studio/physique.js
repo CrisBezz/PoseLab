@@ -2,6 +2,7 @@
 // measurement directions and starters are derived from actual GNM modes,
 // never deformed substitute geometry. Values refer to neutral-bind spans.
 import {vectorAt} from './pose.js';
+import {adjustIndependentMeasurement} from './independent-measurements.js?v=P50.0';
 import {identityLimit,isStylised,STYLISED_SHAPE_LIMIT} from './shape-mode.js?v=P48.0';
 export const PHYSIQUE_VERSION='gnm-p4-physique-v1',MAX_PRESETS=24;
 export const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
@@ -20,8 +21,9 @@ export function adjustCoefficients(values,direction,delta,limit=3){
  for(let i=0;i<values.length;i++)if(direction[i])values[i]=Math.max(-limit,Math.min(limit,values[i]+direction[i]*change));
  return Math.abs(change-delta)<1e-6;
 }
-export function setMeasurement(m,identity,target){
+export function setMeasurement(m,identity,target,measurements){
  if(!Number.isFinite(target))return false;
+ if(isStylised(identity)&&measurements)return adjustIndependentMeasurement(m,measurements,identity,target);
  const current=measureValue(m,identity);
  return adjustCoefficients(identity,m.direction,(target-current)/m.base,identityLimit(identity));
 }

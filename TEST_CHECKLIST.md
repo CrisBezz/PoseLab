@@ -1,3 +1,8 @@
+# P50.0 device acceptance — Independent Stylised measurements
+- [ ] Shape → Stylised ON → Body measurements: adjust chest width/projection while watching waist and hip dimensions; then increase hips and narrow waist. Other 15 named measurement readouts remain fixed during each edit. Use both standard sliders and direct touch colour zones; some extremes stop with an independent measurement limit notice rather than shifting other dimensions.
+- [ ] Try upper arm/forearm/thigh/calf thickness and face dimensions (cheek/jaw/nose/mouth/face height); inspect the actual model. Extreme surfaces may move between landmarks or distort. Raw advanced PCA remains global, and skeletal shoulder/hip widths change associated body outlines.
+- [ ] Undo/Redo, save/reopen, layered NOM export actual same quad mesh and UVs. Normal mode remains the existing GNM editing behavior. P49 Feet on ground still works with Stylised model.
+
 # P49.0 device acceptance — Freepose ground contact
 - [ ] Pose → A Pose → FREEPOSE → Feet on ground. Lowest sole meets the plane. With both manual ankle pins Free, pull pelvis down to crouch; feet stay planted. Pull knee, drag foot sideways along ground, lift it and bring it down; no sole penetration. Root Y slider follows contact.
 - [ ] Pin one ankle manually; ground mode must respect that pin. Extreme unreachable position holds last valid pose. Cancel/Undo/Redo and save/open preserve real pose. Toggle OFF for unrestricted movement, leave Freepose to reset the option; portrait button usable.

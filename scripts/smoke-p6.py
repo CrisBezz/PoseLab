@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as folder:
   assert page.locator('link[rel=manifest]').get_attribute('href')=='./manifest.webmanifest'
   assert page.locator('link[rel=apple-touch-icon]').get_attribute('href').endswith('poselab-icon-192.png')
   click('front');click('ik')
-  assert page.get_by_text('Purple · draggable wrists and ankles').is_visible()
+  assert page.get_by_text('Purple · drag pelvis, wrists and ankles').is_visible()
   page.screenshot(path='/tmp/poselab-p6-ik.png')
   click('orbit');initial=save(real=True)
   btn('Wave');wave=save()

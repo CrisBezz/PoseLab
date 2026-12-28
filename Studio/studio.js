@@ -1,9 +1,9 @@
 import {isStylised,setStylised,coefficientBounds,exceedsNormal,normalizedIdentity} from './shape-mode.js?v=P48.0';
-import {randomCharacterValues} from './random-character.js?v=P48.0';
+import {randomCharacterValues} from './random-character.js?v=P50.0';
 import {pcaZones,pcaTargets,pcaValue,pcaApply,mountPcaControls,installPcaSkeleton} from './pca-direct.js?v=P48.0';
 import {boneLengthCm,boneLengthFit} from './bone-length.js?v=P48.0';
 import {installSkeletonShapeView} from './skeleton-shape-view.js?v=P40.1';
-import {buildBodyZones,bodyTargets,bodyZoneValue,bodyZoneDisplay,bodyZoneApply} from './body-zones.js?v=P48.0';
+import {buildBodyZones,bodyTargets,bodyZoneValue,bodyZoneDisplay,bodyZoneApply} from './body-zones.js?v=P50.0';
 import {bodyFaceZones} from './face-zones.js?v=P40.3';
 import {installFaceZoneUI} from './face-zone-ui.js?v=P40.3';
 import {multiresProject,readMultiresProject,MULTI_MAX} from './multires.js?v=P42.0';
@@ -23,15 +23,15 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P49.0';
+import {setupOffline} from './offline-ui.js?v=P50.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
 import {OrbitControls} from './vendor/OrbitControls.js?v=P7.1';
 import {TransformControls} from './vendor/TransformControls.js?v=P7.1';
 import {verifiedModel,verifiedPhysique,extendModel,loadTopology} from './model.js?v=P43.0';
-import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P48.0';
-import {validatePhysique,buildMouthControl} from './physique.js?v=P48.0';
+import {buildShapePanel,buildDetailPanel} from './physique-ui.js?v=P50.0';
+import {validatePhysique,buildMouthControl} from './physique.js?v=P50.0';
 import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P48.0';
 import {positionTarget,movePelvisTarget,moveFreeposeTarget,seatFeetOnGround,moveGroundedTarget} from './freepose.js?v=P49.0';
@@ -280,7 +280,7 @@ function addStylisedMode(p){
   releaseViewport();stopPca();stopBodyDrag();stopFaceDrag();const before=snapshot();setStylised(state.identity,next);record(before);update();renderPanel();
   say(next?'Stylised mode ON. Extreme shapes may distort, intersect or look messy.':'Normal identity ranges restored.');
  });b.id='stylisedMode';b.className='wide';b.setAttribute('aria-pressed',String(on));b.disabled=unavailable;p.append(b);
- const hint=document.createElement('p');hint.className='stylised-mode-hint';hint.textContent=unavailable?'Stylised mode is only available on the standard unattached GNM character.':on?'Experimental exaggeration: double the normal shape-control ranges (up to ±6). Geometry may distort or intersect; bone integrity is still guarded. Turn OFF for photo physique matching or fitting an imported mesh.':'Optional experimental exaggeration beyond the trained realistic range.';p.append(hint);
+ const hint=document.createElement('p');hint.className='stylised-mode-hint';hint.textContent=unavailable?'Stylised mode is only available on the standard unattached GNM character.':on?'Independent named Body / Face measurements and double the normal shape-control ranges (up to ±6). Raw PCA remains linked; extreme geometry may distort or intersect. Turn OFF for photo physique matching or fitting imported meshes.':'Optional experimental exaggeration beyond the trained realistic range.';p.append(hint);
  if(on){
   const n=panelButton('Normalize to normal range',()=>{releaseViewport();stopPca();stopBodyDrag();stopFaceDrag();if(transaction(()=>{state.identity.set(normalizedIdentity(state.identity));setStylised(state.identity,false)}))say('Normalized shape to normal range; Undo restores the artistic shape.')});n.id='normalizeStylised';n.className='wide';p.append(n);const sync=()=>{n.hidden=!exceedsNormal(state.identity);n.style.display=n.hidden?'none':''};sync();refresh(sync);
  }
@@ -397,7 +397,7 @@ function adjust(input,{apply,update:refreshInput,identity=false}){
   if(identity&&ownCharacter?.binding){deserialize(state,previous);say('Unbind before adjusting driver physique.');refreshInput();update();return}
   if(identity&&!safeShape(previous)){refreshInput();refreshPanel();update();return}
   if(!constrainPins(previous)){refreshInput();refreshPanel();update();return}
-  if(exact===false)say('Morph limit reached; closest valid shape kept.');
+  if(exact===false)say(identity&&isStylised(state.identity)?'Independent measurement limit reached; other named dimensions held.':'Morph limit reached; closest valid shape kept.');
   if(ownCharacter&&!ownCharacter.binding)ownCharacter.pending=null;refreshInput();refreshPanel();update();
  };
  input.onchange=()=>{if(sliderStart!==null)record(sliderStart);sliderStart=null};
@@ -1012,7 +1012,7 @@ function createScene(){scene=new T.Scene();camera=new T.PerspectiveCamera(33,1,.
  faceZones=bodyFaceZones(solver);faceUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:()=>faceZones,enabled:faceDragEnabled,getValues:()=>state.expression,begin:()=>snapshot(),preview:a=>{state.expression.set(a);update();refreshPanel()},finish:(prior,cancel)=>{if(cancel){deserialize(state,prior);update();refreshPanel()}else record(prior)},notify:()=>dirty=true});
  bodyZoneModel=buildBodyZones(solver);
  skeletonShapeView=installSkeletonShapeView({canvas,camera,solver,zones:bodyZoneModel.groups[1].zones,active:boneShapeActive,dirty:()=>dirty=true});
- bodyUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:bodyZones,enabled:shapeDragEnabled,getValues:()=>state.identity,begin:()=>snapshot(),preview:a=>{const prior=snapshot();state.identity.set(a);if(safeShape(prior))constrainPins(prior);update();refreshPanel()},finish:(prior,cancel)=>{if(cancel){deserialize(state,prior);update();refreshPanel()}else record(prior)},notify:()=>dirty=true,targetBuilder:(zones,count)=>bodyTargets(bodyZoneModel,zones,count),readValue:(z,a)=>bodyZoneValue(z,a,isStylised(state.identity)),applyValue:(z,a,u)=>bodyZoneApply(z,a,u,isStylised(state.identity)),formatValue:skeletonShapeDisplay,presentation:skeletonShapeView,ui:{selectionChanged:syncBoneReadout,title:'Direct body shaping',toggle:'Shape drag',map:'Show shape zones',picker:'Body shape zone picker',auto:'Auto pick shape zone',panelClass:'face-zone-panel body-zone-panel',legendClass:'body-zone-legend',singleSlider:true}});
+ bodyUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:bodyZones,enabled:shapeDragEnabled,getValues:()=>state.identity,begin:()=>snapshot(),preview:a=>{const prior=snapshot();state.identity.set(a);if(safeShape(prior)){constrainPins(prior);if(a.independentLimit)say('Independent measurement limit reached; other named dimensions held.')}update();refreshPanel()},finish:(prior,cancel)=>{if(cancel){deserialize(state,prior);update();refreshPanel()}else record(prior)},notify:()=>dirty=true,targetBuilder:(zones,count)=>bodyTargets(bodyZoneModel,zones,count),readValue:(z,a)=>bodyZoneValue(z,a,isStylised(state.identity)),applyValue:(z,a,u)=>bodyZoneApply(z,a,u,isStylised(state.identity)),formatValue:skeletonShapeDisplay,presentation:skeletonShapeView,ui:{selectionChanged:syncBoneReadout,title:'Direct body shaping',toggle:'Shape drag',map:'Show shape zones',picker:'Body shape zone picker',auto:'Auto pick shape zone',panelClass:'face-zone-panel body-zone-panel',legendClass:'body-zone-legend',singleSlider:true}});
  pcaSkeleton=installPcaSkeleton({canvas,camera,getZone:()=>pcaChoice[0],active:()=>pcaEnabled()&&pcaChoice[0]?.skeletal,dirty:()=>dirty=true});
  pcaUI=installFaceZoneUI({canvas,camera,scene,orbit,getMesh:()=>mesh,getZones:()=>pcaChoice,enabled:pcaEnabled,getValues:()=>state[pcaChoice[0]?.field||'identity'],begin:snapshot,preview:a=>{
   const field=pcaChoice[0].field,prior=snapshot();state[field].set(a);

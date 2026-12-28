@@ -2,7 +2,7 @@ import {isStylised,measurementBounds} from './shape-mode.js?v=P48.0';
 import {bodyFaceZones} from './face-zones.js?v=P40.3';
 import {expressionPresets,mountExpressionGallery} from './expression-presets.js?v=P43.0';
 import {startingPhysiqueBlend,startingPhysiquePosition} from './starting-physique.js?v=P39.1';
-import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P48.0';
+import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P50.0';
 import {download} from './export.js?v=P3.1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const detailsState=new Map(),expressionCache=new WeakMap(),expressionControllers=new WeakMap();
@@ -50,17 +50,17 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
   const row=el('div',null,'slider'),label=el('label',m.label),output=el('output'),input=el('input');input.type='range';input.step='.1';input.setAttribute('aria-label',m.label);row.append(label,output,input);parent.append(row);hover(row,'measure:'+m.label);
   const update=()=>{const val=measureValue(m,state.identity)*factor,[lo,hi]=measurementBounds(m,isStylised(state.identity));input.min=(Math.floor(Math.min(lo*factor,val)*10)/10).toFixed(1);input.max=(Math.ceil(Math.max(hi*factor,val)*10)/10).toFixed(1);input.value=String(val);output.textContent=val.toFixed(1)+' '+unit};
   measureRows.push(update);
-  adjust(input,{apply:()=>setMeasurement(m,state.identity,+input.value/factor),update:()=>{measureRows.forEach(f=>f());for(const b of grid.children)b.setAttribute('aria-pressed','false')},identity:true});
+  adjust(input,{apply:()=>setMeasurement(m,state.identity,+input.value/factor,data.measurements),update:()=>{measureRows.forEach(f=>f());for(const b of grid.children)b.setAttribute('aria-pressed','false')},identity:true});
   // Bind actual values after all helpers exist.
   update();
  }
- const bodyMeasures=group(panel,'Body measurements',true);mountNamedDrag(bodyMeasures,0);bodyMeasures.append(el('p','Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
+ const bodyMeasures=group(panel,'Body measurements',true);mountNamedDrag(bodyMeasures,0);bodyMeasures.append(el('p',isStylised(state.identity)?'Independent named measurements: hold the other body and face landmark dimensions while changing one. Large requests may stop at the finite GNM basis limit; surfaces between landmarks may still move.':'Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
  const bodySliders=group(bodyMeasures,'Measurement sliders');for(const m of data.measurements.filter(m=>m.region==='body'))dimSlider(bodySliders,m);
  const proportions=group(panel,'Skeletal proportions',true);mountNamedDrag(proportions,1);
  const proportionSliders=group(proportions,'Proportion sliders');solver.raw.boneScaleLabels.forEach((n,i)=>{slider(proportionSliders,n,state.identity,8+i,-3,3,.05);hover(proportionSliders.lastElementChild,'proportion:'+(8+i))});
  data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion'){slider(proportionSliders,n,state.identity,42+i,-2,2,.05);hover(proportionSliders.lastElementChild,'proportion:'+(42+i))}});
- const facial=group(panel,'Face measurements');mountNamedDrag(facial,2);const facialSliders=group(facial,'Facial measurement sliders');for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facialSliders,m);
- const advanced=group(panel,'Advanced body morphs'),bodyPca=[];
+ const facial=group(panel,'Face measurements');mountNamedDrag(facial,2);if(isStylised(state.identity))facial.append(el('p','Independent named landmarks. Raw Face identity PCA modes remain correlated.'));const facialSliders=group(facial,'Facial measurement sliders');for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facialSliders,m);
+ const advanced=group(panel,'Advanced body morphs'),bodyPca=[];if(isStylised(state.identity))advanced.append(el('p','Raw GNM PCA modes are inherently correlated across the surface. For independent named dimensions, use Body measurements.'));
  const add=(parent,controls,label,index)=>{const c={label,index,min:-3,max:3};controls.push(c);slider(parent,label,state.identity,index,c.min,c.max,.05)};
  for(let i=0;i<8;i++)add(advanced,bodyPca,'Body '+(i+1),16+i);
  data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='body')add(advanced,bodyPca,n,42+i)});
