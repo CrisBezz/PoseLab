@@ -62,6 +62,13 @@ with sync_playwright() as p:
  page.locator('#projectFile').set_input_files({'name':'Normal.poselab','mimeType':'application/octet-stream','buffer':json.dumps(orig).encode()})
  page.wait_for_function("document.querySelector('#notice').textContent.includes('Project loaded')",timeout=30000);assert save()==orig
  stage('shape');assert page.locator('#stylisedMode').get_attribute('aria-pressed')=='false'
+ # New grounded mode, actual offline panel/root control, no instrumentation.
+ stage('pose');page.get_by_role('button',name='A Pose',exact=True).tap();click('freepose');click('groundFeet')
+ seated=save();page.get_by_label('Y',exact=True).fill('-0.22');crouch=save()
+ assert crouch['translation'][1]<seated['translation'][1]-.15 and crouch['rotations']!=seated['rotations']
+ click('undo');assert save()==seated;click('redo');assert save()==crouch
+ click('groundFeet');assert page.locator('#groundFeet').get_attribute('aria-pressed')=='false'
+ print('P49 offline ground button and crouch via root Y, Undo/Redo passed.',flush=True)
  assert not errors,errors
  print('Stylised actual touch bone drag > normal, cm solve, raw slider, mode off guard, normalize/Undo/Redo, exact v3 reload, real NOM and GLB, normal v2 reload PASS.')
  b.close()

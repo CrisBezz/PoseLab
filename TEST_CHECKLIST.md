@@ -1,9 +1,16 @@
+# P49.0 device acceptance — Freepose ground contact
+- [ ] Pose → A Pose → FREEPOSE → Feet on ground. Lowest sole meets the plane. With both manual ankle pins Free, pull pelvis down to crouch; feet stay planted. Pull knee, drag foot sideways along ground, lift it and bring it down; no sole penetration. Root Y slider follows contact.
+- [ ] Pin one ankle manually; ground mode must respect that pin. Extreme unreachable position holds last valid pose. Cancel/Undo/Redo and save/open preserve real pose. Toggle OFF for unrestricted movement, leave Freepose to reset the option; portrait button usable.
+- [ ] Repeat on Stylised GNM. Imported Own meshes not supported by this new option; their existing IK/Freepose unchanged. No full-body collision or physics.
+
 # P48.0 device acceptance — Stylised shape + Freepose
+Cris confirmed iPad PASS 28 Dec 11:33 AEST.
 - [ ] Shape → Stylised mode ON. See explicit warning. Drag coloured skeleton length/measure zones and advanced/body/face/hand sliders past normal limits; try extending limbs, soft/strong body and facial proportions. Geometry may look messy; impossible joint shapes refuse without mutation.
 - [ ] Wide coefficient > normal, OFF refuses and offers Normalize to normal range (or reduce manually); Normalize plus Undo/Redo preserves exact prior values. Save/close/open a wide named project and reusable physique, export layered NOM and GLB. Normal project restores OFF. Existing normal sliders and 14/18/22 libraries unchanged.
 - [ ] Wide character: Pose → lock feet, IK pull pelvis, Freepose drag knee/elbow/head. Identity remains wide, feet fixed and same bone lengths; touch interruption recovery and Undo/Redo. Normalise if you want Match Physique, Own or head attachment.
 
 # P47.0 device acceptance — pelvis IK / Freepose
+Cris confirmed iPad PASS 28 Dec 11:29 AEST.
 - [ ] Pose → A Pose, lock both ankles, tap IK, pull pelvis node vertically down into crouch with Pencil/finger. Feet remain planted, joints bend; unreachable targets hold prior valid pose. Try axis gizmo. Pin/unpin one foot and repeat.
 - [ ] Freepose button: drag highlighted knee while foot pinned, elbows, wrists, shoulders, head/neck/spine. Confirm independent motion, no stretching, limits hold on unreachable target. Return to normal IK/Rotate for symmetry; fingers/eyes still use FK.
 - [ ] Single Undo/Redo per completed gesture, canceled touch reverts, two-finger pan/pinch and mode transitions do not stick. Save/open and native export current pose. Existing Own rig and standard controls preserved where applicable.

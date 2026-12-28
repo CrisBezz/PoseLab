@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
       - run: node scripts/test-freepose.mjs
+      - run: node scripts/test-grounded-freepose.mjs
       - run: node scripts/test-stylised.mjs
       - run: node scripts/test-random-character.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
@@ -135,6 +136,7 @@ jobs:
           python scripts/smoke-screen-ring.py
           python scripts/smoke-node-size.py
           python scripts/smoke-freepose.py
+          python scripts/smoke-grounded-freepose.py
           POSEL_STYLISED_OFFLINE=1 python scripts/smoke-stylised.py
           python scripts/smoke-p6.py
           python scripts/smoke-mitten.py

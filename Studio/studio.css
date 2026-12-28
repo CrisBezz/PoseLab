@@ -291,3 +291,5 @@ body.workflow-panel-hidden aside{display:none}
 .fit-direction-bar .fit-side-hint{color:var(--text);font-size:12px}
 @media(min-width:761px){.physique-fit-settings{top:var(--fit-direction-height)}}
 @media(max-width:650px){.physique-fit-dialog{--fit-direction-height:104px}.fit-direction-bar{grid-template-columns:1fr;gap:5px;padding:6px}.fit-direction-bar label{font-size:12px}}
+
+#groundFeet{position:absolute;bottom:76px;left:12px;background:#182029ee;pointer-events:auto;z-index:5}#groundFeet[aria-pressed=true]{background:#29443b;border-color:#6dcda0;color:#b2f8d1}#groundFeet[hidden]{display:none}@media(max-width:550px){#groundFeet{bottom:105px;left:6px;font-size:12px}}

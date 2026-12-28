@@ -110,3 +110,77 @@ export function moveFreeposeTarget(s,a,j,target,pins={}){
   return {accepted:true,error,limited:error>POS_TOL};
  }catch(e){restore(s,a,b);return {accepted:false,reason:e.message};}
 }
+
+// The visible grid sits 5 mm below the Y=0 contact plane. Measure the real
+// deformed foot/toe vertices from the genuine sparse skinning, not ankle
+// height or a fixed shoe offset (which fails on stylised proportions).
+const FLOOR=0,GROUND_TOL=.0015,CONTACT=.012,footNames=['left_foot','right_foot'],footIndexCache=new WeakMap();
+function full(s,a){return s.evaluate(a.identity,a.expression,a.rotations,a.translation)}
+function footIndices(s){
+ if(footIndexCache.has(s))return footIndexCache.get(s);
+ const groups={left_foot:[],right_foot:[]};
+ const side=Array.from(s.rigCtrlIdx,c=>footNames.find(n=>s.jointNames[c]===n||s.jointNames[c]===n.replace('_foot','_toe_base')));
+ for(let i=0;i<s.numVertices;i++){
+  let l=0,r=0;
+  for(let k=0;k<5;k++){const w=s.sparseW[i*5+k],n=side[s.sparseJ[i*5+k]];if(n==='left_foot')l+=w;else if(n==='right_foot')r+=w}
+  if(l>.5)groups.left_foot.push(i);if(r>.5)groups.right_foot.push(i);
+ }
+ footIndexCache.set(s,groups);return groups;
+}
+export function soleHeights(s,a){
+ const v=full(s,a),groups=footIndices(s),out={};
+ for(const n of footNames){let low=Infinity;for(const i of groups[n])low=Math.min(low,v[i*3+1]);if(!Number.isFinite(low))throw Error('Cannot measure foot surface.');out[n]=low}
+ return out;
+}
+// Enabling the option brings the lowest foot to floor, unless an explicit
+// ankle pin takes precedence. A lifted opposite foot stays lifted.
+export function seatFeetOnGround(s,a,pins={}){
+ const b=prior(a);
+ try{
+  const low=Math.min(...Object.values(soleHeights(s,a)));
+  if(pinEntries(pins).length){if(low<FLOOR-GROUND_TOL)throw Error('Unpin the underground foot before enabling ground contact.');return {accepted:true}}
+  if(Math.abs(low-FLOOR)>GROUND_TOL/2){
+   const y=a.translation[1]+FLOOR-low;
+   if(Math.abs(y)>Math.max(ROOT_LIMIT,Math.abs(b.trans[1]))+EPS)throw Error('Ground is outside root translation range.');
+   a.translation[1]=y;
+  }
+  if(Math.min(...Object.values(soleHeights(s,a)))<FLOOR-GROUND_TOL)throw Error('Could not place the foot surface on the ground.');
+  return {accepted:true};
+ }catch(e){restore(s,a,b);return {accepted:false,reason:e.message}}
+}
+// Transient floor contacts hold the current ankle world position while
+// pulling the pelvis or knee, but are not session pins. A foot itself may
+// slide on the plane or lift off it. Explicit pins always win.
+export function moveGroundedTarget(s,a,j,target,pins={}){
+ const b=prior(a);
+ try{
+  if(!isFiniteVector(target))throw Error('Invalid ground target.');
+  const name=s.jointNames[j],before=soleHeights(s,a),contacts={...pins},isFoot=footNames.includes(name);
+  const q=isFoot?orientation(s,j):null;
+  for(const n of footNames){
+   if(n!==name&&!pins[n]&&before[n]<=FLOOR+CONTACT&&before[n]>=FLOOR-GROUND_TOL)contacts[n]=position(s,s.jointMap[n]);
+  }
+  let requested=target.clone();
+  if(isFoot)requested.y=Math.max(requested.y,position(s,j).y+FLOOR-before[name]);
+  const result=moveFreeposeTarget(s,a,j,requested,contacts);
+  if(!result.accepted)throw Error(result.reason);
+  if(isFoot)holdOrientation(s,a,j,q);
+  // A foot may have landed during this sample. Resolve any penetration
+  // against the new deformed soles, holding world orientation and X/Z.
+  // Small differences from blended ankle skin are handled by bounded recheck.
+  let constrained=isFoot&&requested.y>target.y+EPS;
+  for(let pass=0;pass<4;pass++){
+   const levels=soleHeights(s,a);
+   if(footNames.every(n=>levels[n]>=FLOOR-GROUND_TOL))break;
+   for(const n of footNames)if(levels[n]<FLOOR-GROUND_TOL){
+    if(pins[n])throw Error('Ground contact conflicts with an explicit ankle pin.');
+    const k=s.jointMap[n],q=orientation(s,k),t=position(s,k);t.y+=FLOOR-levels[n]+.0004;
+    if(solveIK(s,a,k,t,{jointsOnly:true})>PIN_TOL)throw Error('Ground contact: leg cannot reach the floor at that position.');
+    holdOrientation(s,a,k,q);constrained=true;
+   }
+  }
+  const levels=soleHeights(s,a);
+  if(footNames.some(n=>levels[n]<FLOOR-GROUND_TOL)||!rotationsValid(a)||!heldPins(s,pins))throw Error('Ground contact: last valid pose held.');
+  return {accepted:true,limited:result.limited,error:position(s,j).distanceTo(target),groundLimited:constrained};
+ }catch(e){restore(s,a,b);return {accepted:false,reason:e.message}}
+}
