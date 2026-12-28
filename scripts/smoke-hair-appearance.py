@@ -50,8 +50,8 @@ with sync_playwright() as p:
  # Draw one card, select explicit atlas tile, and confirm original 3-D geometry unchanged.
  c=page.context.new_cdp_session(page)
  pts=[(415,176),(424,178),(435,186),(447,197),(458,214),(470,228),(490,240),(509,232)]
- for i,(x,y) in enumerate(pts):c.send('Input.dispatchTouchEvent',{'type':'touchStart' if not i else 'touchMove','touchPoints':[{'x':x,'y':y,'id':1}]})
- c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});c.detach()
+ for i,(x,y) in enumerate(pts):c.send('Input.dispatchMouseEvent',{'type':'mousePressed' if not i else 'mouseMoved','x':x,'y':y,'button':'left','buttons':1,'clickCount':1,'pointerType':'pen'})
+ c.send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':pts[-1][0],'y':pts[-1][1],'button':'left','buttons':0,'clickCount':1,'pointerType':'pen'});c.detach()
  drawn=save('drawn');assert len(drawn['guides'])==1
  page.locator('#cardTile').select_option('3');tiled=save('tiled');assert tiled['guides'][0]['tile']==3 and tiled['guides'][0]['points']==drawn['guides'][0]['points']
  page.locator('#export').click()

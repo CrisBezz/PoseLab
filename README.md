@@ -1,6 +1,6 @@
-# HairLab (H4.0 beta)
+# HairLab (H4.1 beta)
 
-[Open HairLab](https://crisbezz.github.io/PoseLab/HairLab/) — independent touch-first hair-card workspace. Draw, edit and groom real quad strips on the authentic GNM or fitted head. Edit a procedural or imported transparent strand atlas and export textured GLB or native NOM with colour and opacity maps. Send to Body Studio for a compatible GNM head attachment and posed textured NOM assembly. Realtime BoxLab-style Studio lighting and clean PNG render capture.
+[Open HairLab](https://crisbezz.github.io/PoseLab/HairLab/) — independent touch-first hair-card workspace. Draw, edit and groom real quad strips on the authentic GNM or fitted head. Edit a procedural or imported transparent strand atlas and export textured GLB or native NOM with colour and opacity maps. Send to Body Studio for a compatible GNM head attachment and posed textured NOM assembly. Realtime BoxLab-style Studio lighting and clean PNG render capture. Finger orbits in every tool, Pencil draws/grooms on target or rotates in the background.
 
 # PoseLab
 iPad-first character posing and capture. [Open Character & Posing Studio](https://crisbezz.github.io/PoseLab/Studio/).

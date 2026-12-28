@@ -23,7 +23,7 @@ let head=null,headRaw=null,defaultData=null,center=new T.Vector3(),bounds=new T.
 let appearance=defaultAppearance(),atlasPixels=null,atlasTexture=null,atlasKey=null,atlasImported=null;
 let guides=[],hidden=[],selected=null,group='Crown',style=defaultStyle(),nextId=1,mode='view',sym=false,history=[],redo=[],gesture=null,touchNav=null,busy=false,dirty=true,wire=false,showGuides=true;
 const studio=createHairStudio(renderer,scene,workingLights,()=>{dirty=true});
-const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.enablePan=true;orbit.enableZoom=true;orbit.minZoom=.25;orbit.maxZoom=12;orbit.touches.ONE=T.TOUCH.ROTATE;orbit.touches.TWO=T.TOUCH.DOLLY_PAN;orbit.addEventListener('change',()=>{dirty=true;resizeNodes()});
+const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.enablePan=true;orbit.enableZoom=true;orbit.minZoom=.25;orbit.maxZoom=12;orbit.touches.ONE=T.TOUCH.ROTATE;orbit.touches.TWO=T.TOUCH.DOLLY_PAN;orbit.enabled=false;orbit.addEventListener('change',()=>{dirty=true;resizeNodes()});
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;const a=w/h;camera.left=-zoomSpan/2*a;camera.right=zoomSpan/2*a;camera.top=zoomSpan/2;camera.bottom=-zoomSpan/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);resizeNodes();dirty=true}
 new ResizeObserver(resize).observe(viewport);resize();
 function loop(){requestAnimationFrame(loop);if(dirty){renderer.render(scene,camera);dirty=false}}loop();
@@ -37,7 +37,7 @@ function commit(before){const after=snapshot();if(before.appearance.imported===a
 function action(fn){if(busy||!head)return;const before=snapshot();try{fn();rebuild();commit(before);sync()}catch(e){restore(before);fail(e)}}
 function undo(){if(busy||gesture||!history.length)return;redo.push(snapshot());restore(history.pop());notify('Undo')}
 function redoIt(){if(busy||gesture||!redo.length)return;history.push(snapshot());restore(redo.pop());notify('Redo')}
-function setMode(m){if(gesture)cancelGesture();mode=m;orbit.enabled=m==='view';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Orbit · one finger; pan and zoom · two fingers',draw:'Draw from the scalp outwards. Release to create a curved quad card.',select:'Tap a card to select it, then use the live sliders.',edit:'Drag a control point; the first point stays rooted to the head surface.',comb:'Drag across guides to comb the active group; roots stay anchored.',smooth:'Brush over guides to relax their shape; roots and tips stay fixed.'})[m])}
+function setMode(m){resetInput();mode=m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Finger · orbit; two fingers · pan and zoom',draw:'Pencil · draw from scalp outwards. Finger or background drag · orbit.',select:'Pencil · tap a card to select. Finger or background drag · orbit.',edit:'Pencil · drag a guide point. Finger or background drag · orbit.',comb:'Pencil · comb the active group. Finger or background drag · orbit.',smooth:'Pencil · smooth guides. Finger or background drag · orbit.'})[m])}
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>setMode(b.dataset.mode);
 function disposeChildren(g){for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()}}
 function meshGeo(p,t,uv){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setIndex(new T.BufferAttribute(t,1));if(uv)geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();return geo}
@@ -100,7 +100,7 @@ async function loadDefault(){if(defaultData)return defaultData;const r=await fet
 function frame(a=0){if(!head)return;zoomSpan=Math.max(headSize.y,headSize.x/Math.max(.7,viewport.clientWidth/viewport.clientHeight)) *1.3;camera.zoom=1;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*.9,0,Math.cos(a)*.9));orbit.target.copy(center);camera.lookAt(center);orbit.update();resize()}
 for(const [id,a] of [['front',0],['side',Math.PI/2],['back',Math.PI],['threeq',Math.PI/4],['frame',0]])on(id,()=>frame(a));
 function requestHead(get){if(busy)return;if(guides.length&&!confirm('Change reference head and clear the current cards? Save your HairLab project first if needed.'))return;switchHead(get)}
-async function switchHead(get,starter=false){busy=true;sync();$('loading').hidden=false;$('loading').textContent='Loading reference head…';try{const p=await get();if(p.raw)setHead({positions:p.neutral,quads:p.quads},p.raw);else setHead(p,null);if(starter)starterHair('crop');notify('Ready · draw or select a hair card.')}catch(e){fail(e)}finally{busy=false;$('loading').hidden=true;sync()}}
+async function switchHead(get,starter=false){busy=true;sync();$('loading').hidden=false;$('loading').textContent='Loading reference head…';try{const p=await get();if(p.raw)setHead({positions:p.neutral,quads:p.quads},p.raw);else setHead(p,null);if(starter)starterHair('crop');notify('Ready · finger to orbit; Pencil to draw or groom.')}catch(e){fail(e)}finally{busy=false;$('loading').hidden=true;sync()}}
 on('defaultHead',()=>requestHead(loadDefault));on('latestHead',()=>requestHead(readHeadHandoff));
 $('headFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>4*1024*1024){fail(Error('Fitted head must be under 4 MiB.'));return}requestHead(async()=>parseHeadPack(await f.text()))});
 function screenRay(x,y){const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);camera.updateMatrixWorld();ray.setFromCamera(ndc,camera);return ray.ray}
@@ -125,15 +125,30 @@ function brush(e,g){const radius=+$('radius').value,strength=+$('strength').valu
   try{return g.type==='comb'?deformGuide(h,w.map((v,i)=>i?A(delta.clone().multiplyScalar(v*strength)):[0,0,0])):smoothGuide(h,strength*.3,w)}catch{return h}
  });rebuild()
 }
-function ring(e){if(!['comb','smooth'].includes(mode)||e.pointerType!=='mouse'&&!pointer.has(e.pointerId)){$('brushRing').hidden=true;return}const r=viewport.getBoundingClientRect(),b=$('brushRing'),d=+$('radius').value*2;b.hidden=false;b.style.width=b.style.height=d+'px';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px'}
+// A small screen-space edge tolerance is only for starting a scalp stroke.
+function drawRoot(x,y){
+ const hit=screenHead(x,y);if(hit)return hit;
+ for(const r of [2,4])for(let i=0;i<8;i++){const a=i*Math.PI/4,h=screenHead(x+r*Math.cos(a),y+r*Math.sin(a));if(h)return h}
+ return null;
+}
+function brushTarget(x,y){
+ if(screenHead(x,y)||cardAt(x,y)!==null)return true;
+ const reach=Math.min(12,+$('radius').value*.35);
+ return guides.some(g=>g.group===group&&visible(g)&&g.points.some(p=>{const q=project(p);return Math.hypot(q[0]-x,q[1]-y)<=reach}));
+}
+function ring(e){
+ if(!['comb','smooth'].includes(mode)||e.pointerType==='touch'||navigation||(!gesture&&e.buttons)){ $('brushRing').hidden=true;return }
+ const r=viewport.getBoundingClientRect(),b=$('brushRing'),d=+$('radius').value*2;b.hidden=false;b.style.width=b.style.height=d+'px';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px'
+}
 function cancelGesture(){if(!gesture)return;const old=gesture;gesture=null;restore(old.before);$('brushRing').hidden=true}
+// Return false for genuine background so the same pointer can orbit instead.
 function start(e){
- if(busy||!head||e.button!==0)return;
- if(mode==='draw'){const root=screenHead(e.clientX,e.clientY);if(!root){notify('Start the guide on the visible head.');return}gesture={type:'draw',id:e.pointerId,before:snapshot(),points:[root.point],normal:root.normal,plane:planeFor(root.point)}}
- else if(mode==='select'){setSelected(cardAt(e.clientX,e.clientY));return}
- else if(mode==='edit'){const p=findNode(e.clientX,e.clientY);if(p===null){setSelected(cardAt(e.clientX,e.clientY));return}const g=current();if(!g)return;gesture={type:'edit',id:e.pointerId,before:snapshot(),point:p,guide:g.id,plane:planeFor(g.points[p])}}
- else if(mode==='comb'||mode==='smooth'){gesture={type:mode,id:e.pointerId,before:snapshot(),x:e.clientX,y:e.clientY,plane:planeFor(A(center))}}
- if(gesture){canvas.setPointerCapture(e.pointerId);e.preventDefault()}
+ if(busy||!head||e.button!==0||mode==='view')return false;
+ if(mode==='draw'){const root=drawRoot(e.clientX,e.clientY);if(!root)return false;gesture={type:'draw',id:e.pointerId,before:snapshot(),points:[root.point],normal:root.normal,plane:planeFor(root.point)}}
+ else if(mode==='select'){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}
+ else if(mode==='edit'){const p=findNode(e.clientX,e.clientY);if(p===null){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}const g=current();if(!g)return false;gesture={type:'edit',id:e.pointerId,before:snapshot(),point:p,guide:g.id,plane:planeFor(g.points[p])}}
+ else if(mode==='comb'||mode==='smooth'){if(!brushTarget(e.clientX,e.clientY))return false;gesture={type:mode,id:e.pointerId,before:snapshot(),x:e.clientX,y:e.clientY,plane:planeFor(A(center))}}
+ return !!gesture;
 }
 function move(e){if(!gesture||gesture.id!==e.pointerId)return;
  const g=gesture;
@@ -146,14 +161,67 @@ function move(e){if(!gesture||gesture.id!==e.pointerId)return;
 function finish(e){if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;gesture=null;
  try{if(g.type==='draw'){if(g.points.length<2||V(g.points[0]).distanceTo(V(g.points.at(-1)))<.006){restore(g.before);notify('Draw a longer stroke from the scalp.');return}createCard(simplify(g.points),g.normal)}rebuild();commit(g.before);sync();notify(g.type==='draw'?'Card created · live sliders edit the selected card.':g.type==='edit'?'Guide updated.':'Groom stroke applied.')}catch(err){restore(g.before);fail(err)}
 }
+// Single pointer owner: touch always navigates; Pencil/mouse choose a tool
+// or background orbit at pointer-down and never switch mid-stroke.
+let navigation=null,toolPointer=null,multiTouch=false,multiMoved=false;
+const DRAG_SLOP=6;
 function navState(){const a=[...pointer.values()];if(a.length!==2)return null;return {x:(a[0][0]+a[1][0])/2,y:(a[0][1]+a[1][1])/2,d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}}
-function panZoom(){const n=navState();if(!n||!touchNav||!touchNav.d){touchNav=n;return}const scale=zoomSpan/(viewport.clientHeight*camera.zoom),right=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,1),delta=right.multiplyScalar(-(n.x-touchNav.x)*scale).addScaledVector(up,(n.y-touchNav.y)*scale);camera.position.add(delta);orbit.target.add(delta);camera.zoom=T.MathUtils.clamp(camera.zoom*n.d/touchNav.d,.25,12);camera.updateProjectionMatrix();orbit.update();resizeNodes();touchNav=n;dirty=true}
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchHistory.down(e.pointerId,e.clientX,e.clientY,performance.now());pointer.set(e.pointerId,[e.clientX,e.clientY]);if(pointer.size>1){cancelGesture();touchNav=navState();if(mode!=='view')canvas.setPointerCapture(e.pointerId);return}}
- if(mode!=='view')start(e)});
-canvas.addEventListener('pointermove',e=>{ring(e);if(e.pointerType==='touch'&&pointer.has(e.pointerId)){touchHistory.move(e.pointerId,e.clientX,e.clientY);pointer.set(e.pointerId,[e.clientX,e.clientY]);if(pointer.size>1){if(mode!=='view')panZoom();return}}if(mode!=='view')move(e)});
-canvas.addEventListener('pointerup',e=>{const multi=pointer.size>1||touchNav!==null;if(e.pointerType==='touch'){pointer.delete(e.pointerId);const a=touchHistory.up(e.pointerId,e.clientX,e.clientY,performance.now());if(!pointer.size)touchNav=null;if(a){cancelGesture();a==='undo'?undo():redoIt();return}}if(!multi)finish(e);else cancelGesture();$('brushRing').hidden=true});
-for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(name==='lostpointercapture'&&!gesture&&!pointer.has(e.pointerId))return;pointer.delete(e.pointerId);touchHistory.cancel(e.pointerId);touchNav=null;if(gesture?.id===e.pointerId)cancelGesture()});
-canvas.addEventListener('pointerleave',()=>{$('brushRing').hidden=true});window.addEventListener('blur',()=>{cancelGesture();pointer.clear();touchHistory.reset();touchNav=null});document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelGesture();pointer.clear();touchHistory.reset();touchNav=null}});
+function rotate(dx,dy){
+ const scale=2*Math.PI/Math.max(1,viewport.clientHeight),s=new T.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
+ s.theta-=dx*scale;s.phi-=dy*scale;s.makeSafe();
+ camera.position.copy(orbit.target).add(new T.Vector3().setFromSpherical(s));orbit.update();camera.updateMatrixWorld();dirty=true;
+}
+function beginOrbit(e){navigation={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};$('brushRing').hidden=true}
+function moveOrbit(e){if(navigation?.id!==e.pointerId)return;const dx=e.clientX-navigation.x,dy=e.clientY-navigation.y;if(!navigation.moved&&Math.hypot(dx,dy)<DRAG_SLOP)return;navigation.moved=true;rotate(dx,dy);navigation.x=e.clientX;navigation.y=e.clientY;touchHistory.block()}
+function panZoom(){
+ const n=navState();if(!n||!touchNav||!touchNav.d){touchNav=n;return}
+ if(!multiMoved&&Math.hypot(n.x-touchNav.x,n.y-touchNav.y,n.d-touchNav.d)<10)return;
+ multiMoved=true;touchHistory.block();
+ camera.updateMatrixWorld();const scale=zoomSpan/(viewport.clientHeight*camera.zoom),right=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,1),delta=right.multiplyScalar(-(n.x-touchNav.x)*scale).addScaledVector(up,(n.y-touchNav.y)*scale);
+ camera.position.add(delta);orbit.target.add(delta);camera.zoom=T.MathUtils.clamp(camera.zoom*n.d/touchNav.d,.25,12);camera.updateProjectionMatrix();orbit.update();camera.updateMatrixWorld();resizeNodes();touchNav=n;dirty=true
+}
+function capture(e){try{canvas.setPointerCapture(e.pointerId)}catch{}e.preventDefault()}
+canvas.addEventListener('pointerdown',e=>{
+ if(!head||busy||e.button!==0)return;
+ if(e.pointerType==='touch'){
+  // Ignore palm/finger contacts during an active Pencil/mouse action.
+  if(toolPointer!==null||navigation&&pointer.size===0)return;
+  touchHistory.down(e.pointerId,e.clientX,e.clientY,performance.now());pointer.set(e.pointerId,[e.clientX,e.clientY]);capture(e);
+  if(pointer.size===1&&!multiTouch)beginOrbit(e);
+  else{navigation=null;multiTouch=true;touchNav=navState()}
+  return;
+ }
+ if(pointer.size||toolPointer!==null||navigation)return;
+ if(start(e))toolPointer=e.pointerId;else beginOrbit(e);
+ capture(e);ring(e);
+});
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'){
+  if(!pointer.has(e.pointerId))return;
+  touchHistory.move(e.pointerId,e.clientX,e.clientY);pointer.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pointer.size===2)panZoom();else if(!multiTouch)moveOrbit(e);return;
+ }
+ ring(e);if(navigation?.id===e.pointerId)moveOrbit(e);else if(toolPointer===e.pointerId)move(e);
+});
+canvas.addEventListener('pointerup',e=>{
+ if(e.pointerType==='touch'){
+  if(!pointer.has(e.pointerId))return;
+  pointer.delete(e.pointerId);const a=touchHistory.up(e.pointerId,e.clientX,e.clientY,performance.now());
+  if(navigation?.id===e.pointerId)navigation=null;
+  if(!pointer.size){touchNav=null;multiTouch=false;multiMoved=false}else touchNav=navState();
+  if(a)a==='undo'?undo():redoIt();return;
+ }
+ if(navigation?.id===e.pointerId){const tap=!navigation.moved;navigation=null;if(tap&&(mode==='select'||mode==='edit'))setSelected(null)}
+ if(toolPointer===e.pointerId){toolPointer=null;finish(e)}
+ $('brushRing').hidden=true;
+});
+function resetInput(){cancelGesture();pointer.clear();touchHistory.reset();touchNav=null;navigation=null;toolPointer=null;multiTouch=false;multiMoved=false;$('brushRing').hidden=true}
+for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
+ if(pointer.has(e.pointerId)||toolPointer===e.pointerId||navigation?.id===e.pointerId)resetInput()
+});
+canvas.addEventListener('pointerleave',()=>{$('brushRing').hidden=true});
+canvas.addEventListener('wheel',e=>{if(busy||!head||gesture||toolPointer!==null||pointer.size||navigation)return;e.preventDefault();camera.zoom=T.MathUtils.clamp(camera.zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.035:.0015)),.25,12);camera.updateProjectionMatrix();resizeNodes();dirty=true},{passive:false});
+window.addEventListener('blur',resetInput);window.addEventListener('pagehide',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
 on('undo',undo);on('redo',redoIt);on('texturePreview',()=>appearanceAction(()=>{appearance={...appearance,preview:!appearance.preview};notify(appearance.preview?'Textured hair preview · alpha cutout.':'Solid card preview · geometry editing.')}));on('mirrorDraw',()=>{sym=!sym;$('mirrorDraw').setAttribute('aria-pressed',String(sym));notify(sym?'Symmetry · new guides mirrored across head centre.':'Draw symmetry off.')});
 on('guideToggle',()=>{showGuides=!showGuides;$('guideToggle').setAttribute('aria-pressed',String(showGuides));rebuild()});
 on('wire',()=>{wire=!wire;$('wire').setAttribute('aria-pressed',String(wire));rebuild()});

@@ -1,3 +1,9 @@
+# HairLab H4.1 iPad acceptance
+H4.0 HairLab PASS 19:35 AEST.
+- [ ] Keep Draw active. One finger starting on scalp or background rotates only; no card created. Pencil starting on scalp draws, then continues beyond silhouette instead of rotating. Pencil starting well outside head rotates, even crossing onto head. Try starting just inside the scalp edge.
+- [ ] Select/Edit/Comb/Smooth: one finger rotates without changing selection or grooming; Pencil operates on target and rotates on clear background. Two fingers pan/pinch; quick two/three-finger taps undo/redo. Finger resting while drawing with Pencil should not seize the tool; cancel/interrupt and resume.
+- [ ] Mouse still works for desktop grooming; wheel zooms. View button remains optional. Export and Studio look unchanged.
+
 # HairLab H4.0 / Body P60.2 iPad acceptance
 - [ ] HairLab Studio ON, Texture ON, Wire OFF. Compare Studio toggle with original grooming preview, light angle/elevation/key/fill/rim and background, orbit and Save render PNG. Export dialog shows RGBA and actual native cutoff previews.
 - [ ] Export → NOM · textured quad cards, open in Nomad. Material → color and opacity slots should contain two embedded PNGs; inspect Lit shading and actual hair tips/alpha. Geometry-only NOM remains separate. Textured GLB also unchanged. Native opacity map is a cutoff mask with blending; filtering may differ from GLB MASK.

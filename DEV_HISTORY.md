@@ -382,3 +382,6 @@
 
 ## 2026-12-28 — HairLab H4.0 / Body Studio P60.2
 - H3 iPad PASS 18:58 and native maps requested. Native RGBA + binary cutoff opacity NOM, actual pinned reader and Blender native import; separate textured hair attached through verified source GNM scalp correspondence, portable character/head/hair, independent HAIR POSE, actual mobile and cold offline Body export. H4 export atlas preview and head-scaled BoxLab key/fill/rim realtime Studio with alpha-tested shadows, anisotropic sheen and PNG capture. User asked for gravity/anti-gravity and strand grooming in future H5–H7. No Sisir proprietary engine; physical Nomad/iPad acceptance pending.
+
+## 2026-12-28 — HairLab H4.1
+- H4 HairLab iPad PASS 19:35. Finger-only orbit in every mode; Pencil/mouse tool on actual target and orbit on background; fixed pointer ownership across stroke, 4px root snap and 6px orbit threshold, preserved multi-touch pan/pinch and tap Undo/Redo, no mixed-input edits. Actual Chromium pen and touch tests in every mode with saved project equality and changed viewport pixels, existing H2/H3/H4 numeric and H3 appearance browser passed. No Body/Head release change. Physical H4.1 pending.

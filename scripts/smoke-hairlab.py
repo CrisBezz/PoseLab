@@ -15,21 +15,40 @@ with sync_playwright() as p:
   with page.expect_download() as d:page.locator('#save').click()
   p=out/(name+'.posehair');d.value.save_as(p);return json.loads(p.read_text())
  def mode(name):page.locator('[data-mode='+name+']').click()
- def touch(points,cancel=False):
+ def pen(points,cancel=False):
   c=page.context.new_cdp_session(page)
-  def send(kind,pts):c.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i+1} for i,(x,y) in enumerate(pts)]})
-  send('touchStart',[points[0]])
-  for xy in points[1:]:send('touchMove',[xy])
-  send('touchCancel' if cancel else 'touchEnd',[])
+  for i,(x,y) in enumerate(points):
+   c.send('Input.dispatchMouseEvent',{'type':'mousePressed' if not i else 'mouseMoved','x':x,'y':y,'button':'left','buttons':1,'clickCount':1,'pointerType':'pen'})
+  if cancel:page.evaluate("window.dispatchEvent(new Event('blur'))")
+  x,y=points[-1];c.send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':x,'y':y,'button':'left','buttons':0,'clickCount':1,'pointerType':'pen'})
   c.detach()
+ def finger(points):
+  c=page.context.new_cdp_session(page)
+  for i,(x,y) in enumerate(points):c.send('Input.dispatchTouchEvent',{'type':'touchStart' if not i else 'touchMove','touchPoints':[{'x':x,'y':y,'id':1}]})
+  c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});c.detach()
+ def view_image():
+  page.wait_for_timeout(180)
+  return page.locator('#canvas canvas').screenshot()
  # Actual mesh gallery and one-step history.
  start=save('initial')
  page.locator('[data-style=bob]').click();bob=save('bob');assert len(bob['guides'])>30 and bob['guides']!=start['guides']
  page.locator('#undo').click();assert save('undo')['guides']==start['guides'];page.locator('#redo').click();assert save('redo')['guides']==bob['guides']
  page.locator('[data-style=sweep]').click();assert save('sweep')['guides']!=bob['guides']
  page.locator('#clear').click();assert '0 visible' in stats()
- # Actual Pencil-like touch stroke starts on genuine visible head.
- mode('draw');touch([(415,176),(424,178),(435,186),(447,197),(458,214),(470,228),(490,240),(509,232)])
+ # Real CDP pen stroke starts on genuine visible head.
+ mode('draw')
+ # Finger always orbits in Draw, even when started on actual scalp.
+ initial=save('finger-before');image=view_image()
+ finger([(415,176),(460,200),(515,212)])
+ assert save('finger-after')==initial and view_image()!=image
+ assert page.locator('[data-mode=draw]').get_attribute('aria-pressed')=='true'
+ page.locator('#front').click()
+ # Pencil starting in clear background orbits and remains navigation even
+ # when crossing the head. A genuine scalp start can extend off the head.
+ image=view_image();pen([(100,260),(200,270),(415,176)])
+ assert save('pen-background')==initial and view_image()!=image
+ page.locator('#front').click()
+ pen([(415,176),(424,178),(435,186),(447,197),(458,214),(470,228),(490,240),(509,232)])
  assert '1 visible / 1 cards' in stats(),stats()
  g=save('draw')['guides'][0];assert len(g['points'])>=3
  # Editable real width and segments; one history transaction.
@@ -39,14 +58,22 @@ with sync_playwright() as p:
  adjusted=save('adjusted')['guides'][0];assert adjusted['segments']==24 and abs(adjusted['width']-.065)<1e-6
  page.locator('#undo').click();assert save('undo-segments')['guides'][0]['segments']==g['segments'];page.locator('#redo').click()
  # Direct edit of last visible guide point in screen plane.
- mode('edit');touch([(509,232),(522,222),(536,210),(545,197)])
+ mode('edit');pen([(509,232),(522,222),(536,210),(545,197)])
  edited=save('edited')['guides'][0];assert edited['points']!=adjusted['points'],(edited,adjusted)
  assert edited['points'][0]==adjusted['points'][0]
  # Soft brush comb and smooth retain root, change real path.
- mode('comb');touch([(446,205),(454,209),(482,223),(504,241),(520,254)])
+ mode('comb');pen([(446,205),(454,209),(482,223),(504,241),(520,254)])
  combed=save('combed')['guides'][0];assert combed['points']!=edited['points'] and combed['points'][0]==edited['points'][0]
- mode('smooth');touch([(430,194),(445,207),(470,224),(480,230)])
+ mode('smooth');pen([(430,194),(445,207),(470,224),(480,230)])
  smoothed=save('smoothed')['guides'][0];assert smoothed['points']!=combed['points'] and smoothed['points'][0]==combed['points'][0] and smoothed['points'][-1]==combed['points'][-1]
+ # Finger and background Pencil do not modify hair in any grooming mode.
+ for tool in ['select','edit','comb','smooth']:
+  mode(tool);page.locator('#front').click();state=save('nav-'+tool);image=view_image()
+  finger([(415,176),(470,215),(510,230)])
+  assert save('finger-'+tool)==state and view_image()!=image,tool
+  page.locator('#front').click();image=view_image()
+  pen([(100,260),(170,280),(240,290)])
+  assert save('background-'+tool)==state and view_image()!=image,tool
  # Mirror/duplicate/distribute are actual distinct roots.
  page.locator('#mirror').click();m=save('mirrored');assert len(m['guides'])==2 and m['guides'][0]['points'][0]!=m['guides'][1]['points'][0]
  page.locator('#duplicate').click();assert len(save('duplicated')['guides'])==3
@@ -70,10 +97,10 @@ with sync_playwright() as p:
    data=path.read_bytes();assert data[:4]==b'glTF';size=struct.unpack_from('<I',data,12)[0];j=json.loads(data[20:20+size]);assert sum(j['accessors'][x['indices']]['count'] for x in j['meshes'][0]['primitives'])==expected*6
  page.locator('#closeExport').click()
  # Symmetric draw, cancellation, camera and portrait.
- page.locator('#clear').click();page.locator('#mirrorDraw').click();mode('draw')
- touch([(395,175),(383,192),(364,220),(343,250)])
+ page.locator('#clear').click();page.locator('#front').click();page.locator('#mirrorDraw').click();mode('draw')
+ pen([(395,175),(383,192),(364,220),(343,250)])
  assert '2 visible / 2 cards' in stats(),stats()
- before=save('symmetry');touch([(459,176),(490,191),(535,211)],cancel=True);assert save('cancel')==before
+ before=save('symmetry');pen([(459,176),(490,191),(535,211)],cancel=True);assert save('cancel')==before
  # Multi-finger tap calls one undo/redo with no stray stroke.
  def chord(n):
   c=page.context.new_cdp_session(page)
