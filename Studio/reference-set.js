@@ -1,11 +1,12 @@
 // Explicit portable reference set. No automatic cloud/local storage, no
 // pose/identity parameters. Keep the exact decoded pixels and painted masks.
 import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P46.0';
+import {validateFitFocus} from './physique-focus.js?v=P53.0';
 const LIMIT=20*1024*1024,MAX_SIDE=768;
 const formats=['auto','plain','light','dark','texture'];
 function encode(a){const b=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let parts=[];for(let i=0;i<b.length;i+=16384)parts.push(String.fromCharCode(...b.subarray(i,i+16384)));return btoa(parts.join(''))}
 function decode(s,n){if(typeof s!=='string'||s.length!==4*Math.ceil(n/3))throw Error('Invalid saved reference array length.');let str;try{str=atob(s)}catch{throw Error('Invalid saved reference bytes.')}if(str.length!==n)throw Error('Invalid saved reference bytes.');const out=new Uint8Array(n);for(let i=0;i<n;i++)out[i]=str.charCodeAt(i);return out}
-function settings(p){if(!p||!['apose','tpose','standing'].includes(p.pose)||!['auto','left','right'].includes(p.side)||!Number.isFinite(p.height)||p.height<60||p.height>260||typeof p.refineCamera!=='boolean'||typeof p.regionRefine!=='boolean'||p.localRefine!==undefined&&typeof p.localRefine!=='boolean')throw Error('Invalid reference settings.');return {pose:p.pose,side:p.side,height:p.height,refineCamera:p.refineCamera,regionRefine:p.regionRefine,...(p.localRefine===true?{localRefine:true}:{})}}
+function settings(p){if(!p||!['apose','tpose','standing'].includes(p.pose)||!['auto','left','right'].includes(p.side)||!Number.isFinite(p.height)||p.height<60||p.height>260||typeof p.refineCamera!=='boolean'||typeof p.regionRefine!=='boolean'||p.localRefine!==undefined&&typeof p.localRefine!=='boolean')throw Error('Invalid reference settings.');const focus=validateFitFocus(p.focus);return {pose:p.pose,side:p.side,height:p.height,refineCamera:p.refineCamera,regionRefine:p.regionRefine,...(p.localRefine===true?{localRefine:true}:{}),...(focus?{focus}:{})}}
 function dimensions(w,h){return Number.isInteger(w)&&Number.isInteger(h)&&w>=1&&h>=1&&w<=MAX_SIDE&&h<=MAX_SIDE}
 function checkSlots(vs){if(!Array.isArray(vs)||vs.length<2||vs.length>4||vs[0].index!==0||vs[1].index!==1||vs.some((v,i)=>!Number.isInteger(v.index)||v.index<0||v.index>3||i>0&&v.index<=vs[i-1].index))throw Error('Invalid reference slots.')}
 function validateViewProperties(v){if(!formats.includes(v.mode)||!Number.isFinite(v.tolerance)||v.tolerance<12||v.tolerance>105||typeof v.manual!=='boolean'||v.index>=2&&(!Number.isFinite(v.angle)||v.angle<-180||v.angle>180))throw Error('Invalid view settings.');return {index:v.index,mode:v.mode,tolerance:v.tolerance,manual:v.manual,...(v.index>=2?{angle:v.angle}:{})}}

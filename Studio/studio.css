@@ -293,3 +293,18 @@ body.workflow-panel-hidden aside{display:none}
 @media(max-width:650px){.physique-fit-dialog{--fit-direction-height:104px}.fit-direction-bar{grid-template-columns:1fr;gap:5px;padding:6px}.fit-direction-bar label{font-size:12px}}
 
 #groundFeet{position:absolute;bottom:76px;left:12px;background:#182029ee;pointer-events:auto;z-index:5}#groundFeet[aria-pressed=true]{background:#29443b;border-color:#6dcda0;color:#b2f8d1}#groundFeet[hidden]{display:none}@media(max-width:550px){#groundFeet{bottom:105px;left:6px;font-size:12px}}
+
+/* P53 confidence bands: preserve the source and show downweighted rows. */
+.fit-focus-bands{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;border:1px solid var(--line);border-radius:9px}
+.fit-focus-bands[hidden],.fit-camera-toggle[hidden],.fit-comparison-controls [hidden],.fit-comparison-legend[hidden]{display:none!important}
+.fit-focus-bands .fit-side-hint{grid-column:1/-1}
+.fit-focus-bands label span{display:block;color:#ecc081;text-align:center}
+.fit-comparison-controls label{font-size:12px;color:var(--muted)}
+.fit-comparison-controls input[type=range]{width:100%;min-height:36px}
+.fit-comparison-controls{flex-wrap:wrap}
+.fit-comparison-controls select{flex:1 1 140px;min-width:0}
+.fit-comparison-controls label{flex:1 1 140px}
+
+.fit-comparison-grid.single{grid-template-columns:1fr}
+.fit-comparison-grid section[hidden]{display:none!important}
+.fit-comparison-grid.single section canvas{height:65dvh;max-height:65dvh;width:100%;object-fit:contain}

@@ -1,4 +1,11 @@
+# P53.0 device acceptance — accessory-aware Match Physique and comparison
+- [ ] Shape → Match physique from photos · beta → Try accessory sample. Body priority turns ON. Drag Hair / headwear and Shoes / feet sliders; amber regions preview live over source. Fit; inspect weighted and full outline residuals and Apply. Turn priority OFF and fit again to compare. Regular samples leave it OFF. Your artwork and original photo masks are never changed.
+- [ ] Review full silhouette → Photo + model outline; adjust visibility, select Side, Large fitted view. Toggle back to Coverage maps; full overlap metrics remain visible and body-priority coverage separate.
+- [ ] Use own textured front/side turnaround, set actual height, correct mask and select side direction. Enable Body priority and adjust bands to reduce distracting hair/boot widths; full figure and height registration remain necessary. If coverage is poor, the app retains current character. Optional P52 local refinement still requires full-mask proof.
+- [ ] Save references, reopen and confirm bands/masks/settings retained. Apply shape to a pre-posed body, confirm pose and expression unchanged, Undo restores. Test offline if available. P52 Nomad multires/artist workflows unchanged.
+
 # P52.0 device acceptance — Nomad sculpt round-trip and photo refinement
+Cris confirmed P52.0 iPad PASS 28 Dec at 15:49 AEST.
 - [ ] Character → High-resolution GNM sculpt → Export recoverable GNM sculpt base · NOM. Open in Nomad. Follow expandable step-by-step guidance. Keep topology, leave hidden INDEX 0%, save a tagged Level 1 companion before continuing to L3, sculpt on new layers, save intact Multiresolution NOM.
 - [ ] Choose previously failing L3 sculpt first. Preflight shows actual 2,368,763 vertices and whether INDEX is present. Verify and bind without companion if original coarse UV/topology survives; if refused, choose matching tagged Level 1 source. No geometry guesses. Invalid companion can be cleared. Original scene preserved if proof fails.
 - [ ] Wave or crouch; full-resolution NOM back to Nomad, BODY POSE at 0 restores detail, 100 poses; original UV and sculpt layers retained. Save/reopen .poselab. Keep original Nomad Multiresolution file: exported pose is single dense level. Repeat from Stylised local GNM; Return to GNM restores previous local shape. Level 4 remains unavailable.

@@ -47,6 +47,7 @@ jobs:
       - run: node scripts/test-performance.mjs
       - run: node scripts/test-physique.mjs
       - run: node scripts/test-starting-physique.mjs
+      - run: node scripts/test-physique-focus.mjs
       - run: node scripts/test-physique-fit.mjs
       - run: POSEL_LOCAL_FIT_FIXTURE=/tmp/p52-fit-fixture node scripts/test-local-physique-fit.mjs
       - run: node scripts/test-textured-mask.mjs
@@ -112,6 +113,7 @@ jobs:
           python scripts/smoke-performance.py
           python scripts/smoke-physique.py
           python scripts/smoke-starting-physique.py
+          POSEL_FOCUS_OFFLINE=1 python scripts/smoke-physique-focus.py
           python scripts/smoke-physique-fit.py
           POSEL_LOCAL_FIT_OFFLINE=1 python scripts/smoke-local-physique-fit.py
           POSEL_LOW_CONTRAST_OFFLINE=1 python scripts/smoke-low-contrast-mask.py

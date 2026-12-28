@@ -11,7 +11,7 @@ import {installFaceZoneUI} from './face-zone-ui.js?v=P51.0';
 import {multiresProject,readMultiresProject,MULTI_MAX} from './multires.js?v=P52.0';
 import {cleanProjectName,projectOutputName,namedProjectText,preparedNOMSummary,nativeOutputSuffix} from './project-output.js?v=P36.0';
 import {canonicalPhysiqueNOM} from './physique-export.js?v=P14.1';
-import {openPhysiqueFit} from './physique-fit-ui.js?v=P52.0';
+import {openPhysiqueFit} from './physique-fit-ui.js?v=P53.0';
 import {bodyHeight,standingReferencePose} from './physique-fit.js?v=P18.0';
 import {buildHeadAttachPanel} from './head-attach-ui.js?v=P36.0';
 import {parseHeadPack,readHeadHandoff} from './head-transfer.js?v=P13.1';
@@ -25,7 +25,7 @@ import {buildWeightMirror,MIN_MIRROR_COVERAGE} from './own-weight-mirror.js?v=P9
 import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,finishStroke,applyWeightPatch} from './own-weights.js?v=P9.3';
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P9.1';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P52.0';
+import {setupOffline} from './offline-ui.js?v=P53.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';

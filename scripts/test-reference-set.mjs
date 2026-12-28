@@ -22,3 +22,13 @@ const lowMask=extractMask(low.data,w,h),alphaMask=extractMask(alpha.data,w,h);as
 const savedAuto=await readReferenceSet(await encodeReferenceSet(settings,[{index:0,mode:'auto',tolerance:38,manual:false,pixels:low,mask:lowMask},{index:1,mode:'auto',tolerance:38,manual:false,pixels:alpha,mask:alphaMask}]));
 assert.equal(savedAuto.views[0].mask.method,'plain');assert.equal(savedAuto.views[1].mask.method,'alpha');assert.deepEqual(savedAuto.views[0].mask.mask,bits);assert.deepEqual(savedAuto.views[1].mask.mask,gap);assert.deepEqual(savedAuto.views[0].pixels.data,low.data);assert.deepEqual(savedAuto.views[1].pixels.data,alpha.data);
 console.log('Auto low contrast and alpha holes: exact v1 compressed reference round trip.');
+
+// P53 optional confidence bands are settings, never changes to saved masks.
+const focusedSettings={...settings,focus:{top:15,bottom:12}};
+const focused=await readReferenceSet(await encodeReferenceSet(focusedSettings,views));
+assert.deepEqual(focused.config,focusedSettings);assert.deepEqual(focused.views[0].mask.mask,bits);
+for(const focus of [{top:-1,bottom:12},{top:26,bottom:12},{top:15,bottom:21},{top:10,bottom:1.5}]){
+ const p=JSON.parse(text);p.settings.focus=focus;assert.throws(()=>parseReferenceSet(JSON.stringify(p)),/confidence/);
+}
+assert.deepEqual(parseReferenceSet(text).config,settings);
+console.log('P53 confidence settings exact, old packs unchanged and invalid confidence rejected.');
