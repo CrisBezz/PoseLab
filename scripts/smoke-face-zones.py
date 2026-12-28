@@ -1,4 +1,5 @@
 """Real viewport hover and horizontal pointer drag on GNM surface anchors."""
+from workflow_nav import go_tab
 import json,math,os,pathlib,io
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -61,7 +62,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':1194,'height':834},device_scale_factor=1,has_touch=True,accept_downloads=True)
     page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
-    page.locator('[data-tab=detail]').click();page.get_by_role('button',name='Face drag · OFF').click()
+    go_tab(page,'detail');page.get_by_role('button',name='Face drag · OFF').click()
     check(page,'body')
     page.locator('[data-tab=pose]').click()
     assert not page.locator('.face-zone-legend').is_visible()

@@ -27,7 +27,7 @@ with sync_playwright() as p:
  page.locator('#redo').click();assert float(slider.input_value())>old+.6
  page.locator('#undo').click()
  face=page.locator('details.physique-group').filter(has=page.locator('summary',has_text='Face measurements'))
- face.locator('summary').click();toggle('Facial measurements');active('Facial measurements');assert sel.input_value()=='2'
+ face.locator(':scope > summary').click();toggle('Facial measurements');active('Facial measurements');assert sel.input_value()=='2'
  assert not overlay.is_visible()
  toggle('Facial measurements',True);assert page.get_by_role('button',name='Shape drag · OFF').is_visible()
  toggle('Skeletal proportions');overlay.wait_for(state='visible')

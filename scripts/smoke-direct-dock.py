@@ -1,4 +1,5 @@
 """Viewport Done and left/right hand framing without altering coefficients."""
+from workflow_nav import go_tab
 import json,os,io
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
@@ -18,7 +19,7 @@ with sync_playwright() as p:
  done.click();assert not done.is_visible() and not page.locator('.shape-bone-overlay').is_visible()
  assert page.get_by_role('button',name='Skeletal proportions drag · OFF').is_visible()
  assert json.loads(save_text(page))==baseline
- page.locator('[data-tab=detail]').click()
+ go_tab(page,'detail')
  group=page.locator('details[data-pca-group=hand-identity]');group.locator('summary').click()
  group.get_by_role('button',name='Viewport drag · OFF').click()
  assert done.is_visible() and 'Hand identity' in status.inner_text()

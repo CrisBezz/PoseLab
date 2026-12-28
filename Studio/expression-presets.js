@@ -15,7 +15,19 @@ export const EXPRESSION_STARTERS=[
  {key:'skeptical',label:'Sceptical',targets:{'left-brow':.72,'right-brow':-.30,'right-lid':.23,'left-smile':.22}},
  {key:'pucker',label:'Pucker',targets:{pucker:.78,mouth:.07,...both('smile',-.12)}},
  {key:'wink-left',label:'Wink L',targets:{'left-lid':.94,...both('smile',.26)}},
- {key:'wink-right',label:'Wink R',targets:{'right-lid':.94,...both('smile',.26)}}
+ {key:'wink-right',label:'Wink R',targets:{'right-lid':.94,...both('smile',.26)}},
+ {key:'soft-smile',label:'Soft smile',targets:{...both('smile',.28),...both('cheek',.28),...both('lid',.07)}},
+ {key:'laugh',label:'Laugh',targets:{...both('smile',.73),...both('cheek',.76),...both('lid',.52),mouth:.65}},
+ {key:'squint',label:'Squint',targets:{...both('lid',.67),...both('cheek',.24),...both('brow',-.26)}},
+ {key:'sleepy',label:'Sleepy',targets:{...both('lid',.48),...both('brow',-.08),...both('smile',-.08),mouth:.07}},
+ {key:'eyes-closed',label:'Eyes closed',targets:{...both('lid',.92)}},
+ {key:'disgust',label:'Disgust',targets:{nose:.75,...both('smile',-.32),...both('brow',-.25),...both('lid',.31),mouth:.17}},
+ {key:'fear',label:'Fear',targets:{...both('brow',.72),...both('lid',-.30),...both('smile',-.16),mouth:.40}},
+ {key:'smirk-left',label:'Smirk L',targets:{'left-smile':.57,'left-cheek':.38,'right-smile':.02,'left-brow':.20}},
+ {key:'smirk-right',label:'Smirk R',targets:{'right-smile':.57,'right-cheek':.38,'left-smile':.02,'right-brow':.20}},
+ {key:'yawn',label:'Yawn',targets:{mouth:.90,pucker:.21,...both('lid',.45),...both('brow',.18)}},
+ {key:'determined',label:'Determined',targets:{...both('brow',-.36),...both('lid',.28),...both('smile',-.15),pucker:.06}},
+ {key:'confused',label:'Confused',targets:{'left-brow':.44,'right-brow':-.18,'right-lid':.23,'left-smile':-.23,mouth:.12}}
 ];
 // Bounded regularized least squares in the real coefficient basis. This
 // solves the coupled measured targets together instead of stacking edits

@@ -1,3 +1,11 @@
+# P43.0 consolidated iPad acceptance — artist workflow
+- [ ] Landscape and portrait: four tabs Character / Shape / Pose / Export, compact right dock; Panel button hides and restores dock. Character name, rig status and subdivision level visible. Freely switch stages without resetting shape or pose.
+- [ ] Character: choose GNM physique, try Own import and fit/bind only when needed; locate High-resolution GNM Levels 1–3. Open a previously saved Level 3 project and confirm full detail status and original Nomad export.
+- [ ] Shape: try different new physique cards (Powerful, Soft Curvy, Long Legged etc.); select Body, Skeleton, Face, Hands; check direct drag, advanced sliders in expandable groups, Done, Undo/Redo. Find photo physique match and Head Studio/attach.
+- [ ] Pose: browse 18 starter poses, select and Apply/Blend; new pose retains physique. Try Body/Hands/Face/Skeleton focus, FK/IK, Photo pose, Capture, 22 facial expressions, intensity and manual adjustments. Leave an active edit and confirm no stuck interaction.
+- [ ] Export: inline single-owner export, original toolbar shortcut, NOM/share, editable layers and UV options, file save/open. In Nomad verify pose-layer endpoints; existing high-res source topology and sculpt layers remain intact.
+- [ ] Head Studio: try new expressions and Return to photo / neutral; preserve identity and previous matched result. Actual device acceptance pending.
+
 # P1 device acceptance — iPad Safari / Nomad
 Cris passed P1 as a milestone on 25 Dec 09:17 AEST; individual subchecks not separately confirmed. Retain these gates.
 - [ ] Open Studio, authentic character appears with 37,105 vertices / 37,000 quads; no load errors.

@@ -82,6 +82,7 @@ jobs:
       - name: Browser smoke
         run: |
           python -m http.server 8765 --bind 127.0.0.1 &
+          python scripts/smoke-workflow.py
           python scripts/smoke.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py

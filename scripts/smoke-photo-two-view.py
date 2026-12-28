@@ -1,4 +1,5 @@
 """Actual local two-view editing, calibrated match, and refusal with manual landmark diagrams."""
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from PIL import Image,ImageDraw
@@ -26,9 +27,9 @@ with tempfile.TemporaryDirectory() as tmp:
         page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:posts.append(r.url) if r.method not in ['GET','HEAD','OPTIONS'] else None);page.on('request',lambda r:external.append(r.url) if r.url.startswith('https://') else None)
         page.goto(sys.argv[1] if len(sys.argv)>1 else os.environ.get('POSELAB_TEST_URL','http://127.0.0.1:8765/Studio/'))
         page.wait_for_selector('body[data-ready=true]',timeout=90000)
-        page.get_by_role('button',name='Shape',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3')
+        page.get_by_role('button',name='Shape',exact=True).click();page.get_by_text('Proportion sliders',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3')
         initial=save_text(page)
-        page.get_by_role('button',name='Photo',exact=True).click()
+        go_tab(page,'photo')
         def open_manual(name):
             page.locator('#photoFile' if name=='front' else '#sidePhotoFile').set_input_files(str(images[name]))
             page.wait_for_function("document.querySelector('#photoStatus').textContent.startsWith('Detection unavailable')",timeout=180000)

@@ -1,3 +1,4 @@
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 import os,json,gzip,struct
 from browser_save import save_text
@@ -47,7 +48,7 @@ with sync_playwright() as p:
  page.wait_for_timeout(400);assert json.loads(save_text(page))==posed
  assert export_components()==posed_raw
  if os.environ.get('POSEL_REAL_HEAD_PACK'):
-  page.locator('[data-tab=attach]').click()
+  go_tab(page,'attach')
   page.get_by_label('Open fitted head mesh').set_input_files(os.environ['POSEL_REAL_HEAD_PACK'])
   page.get_by_label('Expression preview').wait_for(timeout=30000)
   assert page.get_by_role('link',name='Open Head Studio in another tab ↗').get_attribute('target')=='_blank'

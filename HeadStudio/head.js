@@ -1,4 +1,4 @@
-import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P40.2';
+import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P43.0';
 import {headFaceZones} from '../Studio/face-zones.js?v=P40.3';
 import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P40.3';
 import {headMap} from '../Studio/head-transfer.js?v=P13.1';

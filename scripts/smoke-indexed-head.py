@@ -1,3 +1,4 @@
+from workflow_nav import go_tab
 import os,json,pathlib,struct
 from playwright.sync_api import sync_playwright
 from browser_save import save_text
@@ -21,7 +22,7 @@ with sync_playwright() as p:
   with page.expect_download() as out:page.locator('#nom').click()
   raw=out.value.path().read_bytes();page.locator('#closeExport').click();return raw
  raw0=ordinary()
- page.locator('[data-tab=attach]').click();assert page.get_by_label('Confirm headless custom body').count()==0
+ go_tab(page,'attach');assert page.get_by_label('Confirm headless custom body').count()==0
  page.get_by_label('Open fitted head mesh').set_input_files({'name':'head.poseheadmesh','mimeType':'application/octet-stream','buffer':pack.read_bytes()})
  page.get_by_label('Expression preview').wait_for(timeout=30000)
  assert 'Indexed artist body' in page.locator('#panel').inner_text()

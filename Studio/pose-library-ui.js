@@ -1,4 +1,4 @@
-import {STARTER_POSES} from './starter-poses.js?v=P11.1';
+import {STARTER_POSES} from './starter-poses.js?v=P43.0';
 import {openPoseGallery} from './pose-gallery.js?v=P11.1';
 import {POSE_REGIONS} from './pose-compose.js?v=P10.0';
 import {makePose,poseJSON,parsePose,readPoseLibrary,savePoseLibrary,MAX_POSES,HAND_PRESETS,poseArchive,parsePoseArchive,mergePoseArchive,MAX_POSE_ARCHIVE} from './pose-library.js?v=P11.0';
@@ -20,7 +20,7 @@ export function buildPoseLibrary(panel,api){
  list.onchange=()=>{starterSelection='';savedSelection=list.value;if(savedSelection)name.value=savedSelection;sync()};
  const starters=el('button','Browse starter poses'),copyStarter=el('button','Copy starter to My poses'),starterStatus=el('p'),gallery=el('button','Browse poses visually'),backup=el('button','Backup all poses'),restore=el('button','Import pose library'),rename=el('button','Rename selected'),archiveFile=el('input');
  starters.className=gallery.className=copyStarter.className='wide';starterStatus.setAttribute('role','status');archiveFile.type='file';archiveFile.hidden=true;archiveFile.setAttribute('aria-label','Import pose library file');
- starters.onclick=()=>{api.release();openPoseGallery({rows:STARTER_POSES,selected:starterSelection,thumbnail:api.thumbnail,title:'Starter pose gallery',choose:p=>{starterSelection=p.name;savedSelection='';name.value=p.name;sync();api.say('Selected '+p.name+' · Apply or Blend to use it.')}})};
+ starters.onclick=()=>{api.release();openPoseGallery({rows:STARTER_POSES,selected:starterSelection,thumbnail:api.thumbnail,title:'Starter pose gallery',choose:p=>{starterSelection=p.name;savedSelection='';name.value=p.name;d.open=true;libraryOpen=true;sync();api.say('Selected '+p.name+' · Apply or Blend to use it.')}})};
  copyStarter.onclick=()=>{try{const p=selected();if(!starterSelection||!p)return;add(makePose(name.value,p));api.say('Starter copied to My poses.')}catch(e){api.say(e.message)}};
  gallery.onclick=()=>{api.release();openPoseGallery({rows,selected:savedSelection,thumbnail:api.thumbnail,choose:p=>{starterSelection='';savedSelection=p.name;sync();name.value=p.name;api.say('Selected '+p.name+' · Apply or Blend to use it.')}})};
  backup.onclick=()=>{try{download(poseArchive(rows),'PoseLab-library.posepack','application/json');api.say('Pose library exported.')}catch(e){api.say(e.message)}};
@@ -33,7 +33,7 @@ export function buildPoseLibrary(panel,api){
  exportButton.onclick=()=>{const p=selected();if(p)download(poseJSON(p),'PoseLab-'+p.name.replace(/[^a-zA-Z0-9 _-]/g,'_')+'.posepreset','application/json')};
  importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){if(file.files[0].size>65536)throw Error('Pose file is too large.');const p=parsePose(await file.files[0].text());add(p);api.say('Imported pose: '+p.name)}}catch(e){api.say(e.message)}finally{file.value=''}};
  remove.onclick=()=>{const p=selected();if(p&&!starterSelection&&confirm('Delete saved pose "'+p.name+'"?')){try{rows=savePoseLibrary(rows.filter(r=>r!==p));savedSelection='';sync();api.say('Saved pose removed.')}catch(e){api.say(e.message)}}};
- g.append(save,apply,preview,exportButton,importButton,remove,rename,backup,restore);d.append(starters,gallery,starterStatus,name,list,copyStarter,el('p','Apply or blend just a region, or the full pose. Save always stores the complete pose.'),scope,g,file,archiveFile);sync();
+ g.append(save,apply,preview,exportButton,importButton,remove,rename,backup,restore);d.append(gallery,starterStatus,name,list,copyStarter,el('p','Apply or blend just a region, or the full pose. Save always stores the complete pose.'),scope,g,file,archiveFile);panel.insertBefore(starters,d);sync();
  const tools=group(panel,'Pose editing',toolsOpen,v=>toolsOpen=v);
  tools.append(el('p','Flip the current pose in place, or mirror one side onto the other. The root position and physique stay fixed.'));
  const edits=el('div',null,'preset');

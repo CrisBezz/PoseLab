@@ -1,4 +1,5 @@
 """Project name and actual emitted NOM metadata at the existing artist entry points."""
+from workflow_nav import go_tab
 import json,os,struct,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -76,7 +77,7 @@ with sync_playwright() as p:
   # Canonical head pack actual two-mesh output with independent layer lists.
   project_open(baseline,'Project loaded')
   workspace_name('Head study')
-  page.locator('[data-tab=attach]').click()
+  go_tab(page,'attach')
   page.get_by_label('Open fitted head mesh').set_input_files(pack)
   page.get_by_label('Expression preview').wait_for(timeout=30000)
   name,assembly=save();assert name=='Head study.poselab' and json.loads(assembly)['format']=='PoseLab assembly' and json.loads(assembly)['projectName']=='Head study'

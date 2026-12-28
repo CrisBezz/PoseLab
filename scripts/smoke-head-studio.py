@@ -1,3 +1,4 @@
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 import os, json, pathlib, struct, io
 from PIL import Image
@@ -60,7 +61,7 @@ with sync_playwright() as p:
   body=page.context.new_page();body.goto('http://127.0.0.1:8765/Studio/');body.wait_for_selector('body[data-ready=true]',timeout=90000)
   body.get_by_role('button',name='Wave',exact=True).click()
   page.locator('#localBody').click();page.wait_for_function("document.querySelector('#status').textContent.includes('Head ready on this device')")
-  body.locator('[data-tab=attach]').click();body.get_by_role('button',name='Use latest Head Studio result').click();body.get_by_label('Head scale').wait_for(timeout=30000)
+  go_tab(body,'attach');body.get_by_role('button',name='Use latest Head Studio result').click();body.get_by_label('Head scale').wait_for(timeout=30000)
   body.locator('#export').click();body.locator('#assemblyMode').select_option('unified')
   with body.expect_download() as out:body.locator('#nom').click()
   m,_=native(out.value.path().read_bytes(),unified=True);assert m['count_vertex']==37105 and m['count_face']==37000 and [l['name'] for l in m['layers']]==['BODY POSE','EXPRESSION']

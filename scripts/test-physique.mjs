@@ -18,8 +18,8 @@ assert.deepEqual(s.vOut,old.vOut);assert.deepEqual(s.worldT,old.worldT);console.
 let original=serialize(st);let invalid=JSON.parse(original);invalid.identity[95]=99;assert.throws(()=>deserialize(st,JSON.stringify(invalid)));assert.equal(serialize(st),original);
 let full=newState(s);full.identity[95]=.7;full.expression[42]=.2;deserialize(st,serialize(full));assert.equal(serialize(st),serialize(full));assert.throws(()=>deserialize(a,serialize(full)));
 const binding=JSON.parse(fs.readFileSync('Studio/assets/face-binding.json','utf8')),mouth=buildMouthControl(s,JSON.parse(fs.readFileSync('Studio/assets/mouth-support.json','utf8')));assert(mouth.range>.002);
-const neutral=newState(s);s.evaluate(neutral.identity,neutral.expression,neutral.rotations,neutral.translation);const v0=s.vOut.slice(),presets=[];
-for(const p of extra.presets){
+const neutral=newState(s);s.evaluate(neutral.identity,neutral.expression,neutral.rotations,neutral.translation);const v0=s.vOut.slice(),presets=[];assert.equal(s.raw.physique.presets.length,14);assert.deepEqual(s.raw.physique.presets.slice(0,6),extra.presets);
+for(const p of s.raw.physique.presets){
  let z=newState(s);z.identity.set(p.identity);assert(validatePhysique(s,z),p.key);
  s.evaluate(z.identity,z.expression,z.rotations,z.translation);assert(s.vOut.every(Number.isFinite));assert(s.computeNormals().every(Number.isFinite));if(p.key!=='neutral')assert(s.vOut.some((v,i)=>Math.abs(v-v0[i])>.005),p.key);
  for(const m of extra.measurements){
@@ -30,9 +30,20 @@ for(const p of extra.presets){
   }
   assert(Math.abs(measured-measureValue(m,z.identity))<2e-6,[p.key,m.label,measured,measureValue(m,z.identity)]);
  }
- presets.push({key:p.key,waist:measureValue(extra.measurements.find(m=>m.label==='Waist width'),z.identity),projection:measureValue(extra.measurements.find(m=>m.label==='Chest projection'),z.identity),hips:measureValue(extra.measurements.find(m=>m.label==='Hip width'),z.identity)});
+ presets.push({key:p.key,height:Math.max(...Array.from({length:s.numVertices},(_,i)=>s.vOut[i*3+1])),waist:measureValue(extra.measurements.find(m=>m.label==='Waist width'),z.identity),projection:measureValue(extra.measurements.find(m=>m.label==='Chest projection'),z.identity),hips:measureValue(extra.measurements.find(m=>m.label==='Hip width'),z.identity)});
 }
 const masc=presets.find(p=>p.key==='masculine'),fem=presets.find(p=>p.key==='feminine');assert(masc.projection<fem.projection*.5);assert(fem.hips>masc.hips*1.08);console.log('Preset actual neutral spans (m)',presets);
+const presetOf=k=>s.raw.physique.presets.find(p=>p.key===k),metric=(p,k)=>measureValue(extra.measurements.find(m=>m.label===k),presetOf(p).identity);
+const presetHeight=k=>presets.find(p=>p.key===k).height;
+assert(presetHeight('tall-slender')>presetHeight('petite')+.06);
+assert(presetHeight('long-legged')>presetHeight('compact-athletic')+.04);
+assert(metric('pear-shaped','Hip width')>metric('pear-shaped','Chest width')+.04);
+assert(metric('powerful','Upper arm thickness')>metric('lean','Upper arm thickness')+.02);
+assert(metric('soft-curvy','Waist depth')>metric('lean','Waist depth')+.04);
+assert.equal(new Set(presets.map(p=>p.key)).size,14);
+for(let i=0;i<s.raw.physique.presets.length;i++)for(let j=0;j<i;j++)assert(Math.hypot(...s.raw.physique.presets[i].identity.map((v,k)=>v-s.raw.physique.presets[j].identity[k]))>.1);
+const svg=fs.readFileSync('Studio/assets/physique-silhouettes.svg','utf8');for(const p of presets)assert(svg.includes('id="'+p.key+'"'));
+
 let z=newState(s);const m=extra.measurements.find(m=>m.label==='Waist width');const base=measureValue(m,z.identity),target=base*.90;assert(setMeasurement(m,z.identity,target));assert(Math.abs(measureValue(m,z.identity)-target)<1e-5);assert(validatePhysique(s,z));assert(z.identity.slice(58,82).some(v=>Math.abs(v)>.001));assert(z.identity.every(v=>Math.abs(v)<=3.000001));
 let extreme=newState(s);extreme.identity[10]=NaN;assert(!validatePhysique(s,extreme));let worst=null;
 for(let i=1;i<s.numControlJoints;i++){
@@ -55,4 +66,4 @@ assert(quatAt(out.rotations,left).angleTo(quatAt(out.rotations,right))>.15);
 const hold=out.rotations.slice(left*3,left*3+3);assert.equal(fitGaze(s,out,calibrated,{gaze:{left:{x:-1,y:1,blink:.9},right:{x:.4,y:.3,blink:0}}}),1);assert.deepEqual(out.rotations.slice(left*3,left*3+3),hold);
 const categories=[];for(const side of ['Left','Right'])for(const k of ['eyeLookOut','eyeLookIn','eyeLookUp','eyeLookDown','eyeBlink'])categories.push({categoryName:k+side,score:k==='eyeLookOut'?.7:0});
 assert(gazeSignals({faceBlendshapes:[{categories}]}).left.x>0&&gazeSignals({faceBlendshapes:[{categories}]}).right.x<0);
-console.log('P4 PASS: 96 identity / 43 expression, original topology and exact legacy compatibility, 6 genuine starters, linear measurements, physical shape guard, saved physique files, tongue/mouth and independent gaze/closed-eye hold.');
+console.log('P4 PASS: 96 identity / 43 expression, original topology and exact legacy compatibility, 14 genuine starters, linear measurements, physical shape guard, saved physique files, tongue/mouth and independent gaze/closed-eye hold.');

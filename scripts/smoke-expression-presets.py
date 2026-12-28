@@ -1,4 +1,5 @@
 """Exercise actual preset controls, history and export in the real app."""
+from workflow_nav import go_tab
 import json,os,pathlib
 from playwright.sync_api import sync_playwright
 url=os.environ.get('POSEL_TEST_URL','http://127.0.0.1:8765')
@@ -6,23 +7,27 @@ assets=pathlib.Path(os.environ.get('GNM_HEAD_ASSETS','/tmp/headAssets'))
 runtime=pathlib.Path(os.environ.get('GNM_LITERT_RUNTIME','/tmp/headRuntime/node_modules/@litertjs/core/wasm'))
 def check(page,kind):
     g=page.locator('.expression-gallery')
-    assert g.locator('[data-expression-preset]').count()==10
+    assert g.locator('[data-expression-preset]').count()==22
     happy=g.locator('[data-expression-preset=happy]');sad=g.locator('[data-expression-preset=sad]')
     undo='#undo' if kind=='body' else '#manualUndo';redo='#redo' if kind=='body' else '#manualRedo'
     def selected(b):return b.get_attribute('aria-pressed')=='true'
+    smile=g.locator('[data-expression-preset=smirk-left]');yawn=g.locator('[data-expression-preset=yawn]')
+    smile.click();assert selected(smile)
+    yawn.click();assert selected(yawn)
+    page.locator(undo).click();assert selected(smile)
     happy.click();assert selected(happy)
     sad.click();assert selected(sad) and not selected(happy)
     page.locator(undo).click();assert selected(happy)
     page.locator(redo).click();assert selected(sad)
     g.locator('[data-expression-preset=surprised]').click()
     assert selected(g.locator('[data-expression-preset=surprised]'))
-    print(kind,'10 genuine expression starts selectable; preset switches, undo and redo',flush=True)
+    print(kind,'22 genuine expression starts selectable; preset switches, undo and redo',flush=True)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     ctx=b.new_context(viewport={'width':1194,'height':834},has_touch=True,accept_downloads=True)
     page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
-    page.locator('[data-tab=detail]').click();check(page,'body')
+    go_tab(page,'detail');check(page,'body')
     assert not errors,errors
     if assets.exists() and runtime.exists():
         page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))

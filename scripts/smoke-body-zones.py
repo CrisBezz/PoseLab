@@ -1,4 +1,5 @@
 """Actual touch/hover shaping through the existing GNM identity controls."""
+from workflow_nav import go_tab
 import json,math,os,pathlib
 from playwright.sync_api import sync_playwright
 fixture=json.loads(pathlib.Path(os.environ.get('POSEL_BODY_ZONE_FIXTURE','/tmp/body-zones-fixture.json')).read_text())
@@ -55,7 +56,7 @@ with sync_playwright() as p:
  page.locator('#projectFile').set_input_files({'name':'direct-shape.poselab','mimeType':'application/json','buffer':data})
  page.locator('[data-tab=shape]').click();assert abs(float(page.get_by_label('Chest width',exact=True).input_value())-expected)<.15
  assert not page.locator('.body-zone-legend').is_visible()
- page.locator('[data-tab=detail]').click();page.get_by_role('button',name='Face drag · OFF').click()
+ go_tab(page,'detail');page.get_by_role('button',name='Face drag · OFF').click()
  assert page.locator('.face-zone-panel').is_visible()
  assert not errors,errors
  print('P39 direct drag, cancellable touch, exact slider sync, one history edit, category maps and preserved face mode passed',flush=True)

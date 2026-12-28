@@ -1,5 +1,6 @@
 """Real service worker, complete verified cache, failed update, offline cold boot,
 local pose/image/worker/export and transactional recovery across browser tabs."""
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from browser_save import save_text
@@ -84,12 +85,12 @@ with tempfile.TemporaryDirectory() as d:
   page.close();page=open_page(root);click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==stride
   print('Quota-guard exact draft restored',flush=True)
   # Actual offline MediaPipe photo inference after cold boot.
-  page.get_by_role('button',name='Photo',exact=True).click();page.locator('#photoFile').set_input_files(str(sample))
+  go_tab(page,'photo');page.locator('#photoFile').set_input_files(str(sample))
   status(page,'photoStatus','Person detected',180000);click(page,'matchPhoto')
   assert 'joints matched' in page.locator('#photoStatus').inner_text()
   print('Offline Photo inference passed',flush=True)
   # Cold VIDEO tasks also load their real model and WASM under the virtual path.
-  page.get_by_role('button',name='Capture',exact=True).click()
+  go_tab(page,'capture')
   for channel,pattern in [('body',r'Body [1-9][0-9]* joints'),('face',r'face ready to calibrate'),('hands',r'[1-2] hand\(s\)')]:
    for k in ['body','face','hands']:page.locator('#capture'+k.title()).set_checked(k==channel)
    page.locator('#captureFile').set_input_files(str(clips[channel]))
@@ -164,7 +165,7 @@ with tempfile.TemporaryDirectory() as d:
 
   # Exact GNM sculpt topology, joint fitting, bind and independent layers
   # remain available from the sealed release, including generated local sample.
-  page.get_by_role('button',name='Own',exact=True).click()
+  go_tab(page,'own')
   if os.environ.get('POSEL_REORDER_NATIVE'):
    page.locator('#ownFile').set_input_files(os.environ['POSEL_REORDER_NATIVE'])
    page.wait_for_selector('#ownRestoreOrder',state='visible',timeout=60000)
@@ -243,7 +244,7 @@ with tempfile.TemporaryDirectory() as d:
   assert Path(out.value.path()).read_bytes()[:12]==b'Nomad Sculpt'
   click(page,'closeExport')
   if os.environ.get('POSEL_OFFLINE_HEAD_PACK'):
-   page.locator('[data-tab=attach]').click()
+   go_tab(page,'attach')
    page.get_by_label('Open fitted head mesh').set_input_files(os.environ['POSEL_OFFLINE_HEAD_PACK'])
    page.get_by_label('Expression preview').wait_for(timeout=30000)
    click(page,'export');page.locator('#nomPhysique').check()
@@ -253,10 +254,10 @@ with tempfile.TemporaryDirectory() as d:
    assert [x['name'] for x in m['layers']]==['PHYSIQUE','BODY POSE','EXPRESSION']
    click(page,'closeExport');page.get_by_role('button',name='Remove attached head').click()
    print('Offline indexed artist head and three native layers PASS',flush=True)
-  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownReturn')
+  go_tab(page,'own');click(page,'ownReturn')
   print('Offline indexed sculpt fit, bind and native artist layers PASS',flush=True)
   # Actual offline sample and Worker binding, native export, own recovery.
-  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownExample')
+  go_tab(page,'own');click(page,'ownExample')
   status(page,'ownCounts','13,380');click(page,'ownWrists');click(page,'ownBind');page.wait_for_selector('#ownBound',state='visible',timeout=60000)
   page.get_by_role('button',name='Pose',exact=True).click();page.get_by_role('button',name='Wave',exact=True).click()
   own=save_text(page);assert json.loads(own)['binding']
@@ -291,7 +292,7 @@ with tempfile.TemporaryDirectory() as d:
   page.close();page=open_page(root+f'offline/{release}/');click(page,'workspace');click(page,'restoreRecovery');status(page,'recoveryStatus','Restored.');assert save_text(page)==own
   # Change only skin weights, not driver pose/mesh, and prove the local
   # revision signature captures the new in-place binding arrays.
-  page.get_by_role('button',name='Own',exact=True).click();click(page,'ownRestoreBind');source=save_text(page)
+  go_tab(page,'own');click(page,'ownRestoreBind');source=save_text(page)
   click(page,'ownPaintWeights');page.locator('#ownBone').select_option(label='left hand');click(page,'front');page.wait_for_timeout(300)
   page.locator('#ownWeightMirror').check();assert '100%' in page.locator('#ownMirrorCoverage').inner_text()
   box=page.locator('#canvas canvas').bounding_box();x=box['x']+box['width']*.55;y=box['y']+box['height']*.31
@@ -303,7 +304,7 @@ with tempfile.TemporaryDirectory() as d:
   print('Offline edited weights recovery PASS',flush=True)
   # Native Photo picker on the actual bound, painted Own rig: generic MIME
   # bytes must decode and match with the origin genuinely disconnected.
-  page.get_by_role('button',name='Photo',exact=True).click()
+  go_tab(page,'photo')
   with page.expect_file_chooser() as chooser:page.locator('#choosePhoto').tap()
   chooser.value.set_files({'name':'reference.jpg','mimeType':'application/octet-stream','buffer':sample.read_bytes()})
   status(page,'photoStatus','Person detected',120000);click(page,'matchPhoto');status(page,'photoStatus','joints matched')
@@ -321,7 +322,7 @@ with tempfile.TemporaryDirectory() as d:
 
 
   # The just-exported posed own NOM can also be detected and fitted entirely offline.
-  page.get_by_role('button',name='Own',exact=True).click()
+  go_tab(page,'own')
   page.locator('#ownFile').set_input_files(str(posed_path));status(page,'ownStatus','Mesh imported')
   click(page,'ownAutoPose');status(page,'ownStatus','body joints',120000)
   assert 'Inspect front/side' in page.locator('#ownStatus').inner_text()

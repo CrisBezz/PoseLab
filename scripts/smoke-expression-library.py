@@ -1,4 +1,5 @@
 """Actual GNM Body/Head intensity controls, local library and exact photo reset."""
+from workflow_nav import go_tab
 import json,os,pathlib
 from playwright.sync_api import sync_playwright
 url=os.environ.get('POSEL_TEST_URL','http://127.0.0.1:8765')
@@ -64,10 +65,10 @@ with sync_playwright() as p:
     page.goto(url+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
     page.get_by_role('button',name='Wave',exact=True).click()
     page.locator('[data-tab=shape]').click();page.locator('[data-physique=athletic]').click()
-    page.locator('[data-tab=detail]').click();body_backup=check(page,'body')
+    go_tab(page,'detail');body_backup=check(page,'body')
     # New tab proves local library is persisted independently of current pose.
     another=ctx.new_page();another.goto(url+'/Studio/');another.wait_for_selector('body[data-ready=true]',timeout=90000)
-    another.locator('[data-tab=detail]').click();another.locator('.expression-library summary').click()
+    go_tab(another,'detail');another.locator('.expression-library summary').click()
     assert 'Custom expression' in another.get_by_label('Saved expressions').inner_text();another.close()
     assert not errors,errors
     if assets.exists() and runtime.exists():

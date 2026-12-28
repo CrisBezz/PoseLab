@@ -1,3 +1,4 @@
+from workflow_nav import go_tab
 import os, json, pathlib, struct, base64
 from playwright.sync_api import sync_playwright
 from browser_save import save_text
@@ -16,7 +17,7 @@ with sync_playwright() as p:
  page.goto('http://127.0.0.1:8765/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
  def click(id):page.locator('#'+id).click()
  def attach():
-  page.locator('[data-tab=attach]').click()
+  go_tab(page,'attach')
   chooser=page.get_by_label('Open fitted head mesh');assert chooser.get_attribute('accept') is None
   if page.get_by_label('Confirm headless custom body').count():page.get_by_label('Confirm headless custom body').check()
   with page.expect_file_chooser() as fc:chooser.tap(position={'x':22,'y':20})

@@ -16,7 +16,7 @@ with sync_playwright() as p:
 
  page.get_by_role('button',name='Wave',exact=True).click();page.get_by_label('Select joint').select_option(label='left elbow');page.get_by_role('button',name='Rotate',exact=True).click()
  page.get_by_label('Bone Y').fill('45');page.get_by_role('button',name='IK',exact=True).click();page.get_by_label('Select joint').select_option(label='left hand')
- page.get_by_role('button',name='Shape',exact=True).click();page.get_by_label('Shoulder Width').fill('1.5');page.get_by_role('button',name='↶').click();page.get_by_role('button',name='↷').click()
+ page.get_by_role('button',name='Shape',exact=True).click();page.get_by_text('Proportion sliders',exact=True).click();page.get_by_label('Shoulder Width').fill('1.5');page.get_by_role('button',name='↶').click();page.get_by_role('button',name='↷').click()
  page.get_by_role('button',name='Wire',exact=True).click();page.get_by_role('button',name='Grid',exact=True).click();page.screenshot(path='/tmp/poselab-pose.png')
  with page.expect_download() as d:page.get_by_role('button',name='Save',exact=True).click()
  d.value.save_as('/tmp/check.poselab')

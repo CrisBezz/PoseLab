@@ -1,3 +1,4 @@
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 import json,os,pathlib,struct,base64,tempfile,io
 from PIL import Image
@@ -213,7 +214,7 @@ with sync_playwright() as p:
  page.wait_for_selector('.photo-preview:not([hidden])',timeout=30000)
  page.wait_for_function("document.querySelector('#photoStatus').textContent.startsWith('Person detected')||document.querySelector('#photoStatus').textContent.startsWith('Detection unavailable')",timeout=120000)
  photo_fit=json.loads(save_text(page));assert photo_fit['identity']==both['identity'] and photo_fit['rotations']==original['rotations']
- assert page.get_by_role('button',name='Photo',exact=True).get_attribute('aria-pressed')=='true'
+ assert page.locator('[data-tab=photo]').get_attribute('aria-pressed')=='true'
  print('Direct reference handoff:',page.locator('#photoStatus').inner_text(),flush=True)
  if page.locator('#matchPhoto').is_enabled():
   page.locator('#matchPhoto').click();matched=json.loads(save_text(page));assert matched['identity']==photo_fit['identity'] and matched['rotations']!=photo_fit['rotations']

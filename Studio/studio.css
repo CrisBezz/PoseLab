@@ -248,3 +248,36 @@
 .pca-mode-controls{padding:4px 0 6px}.pca-mode-controls p{font-size:12px;margin:2px 0 7px}.pca-mode-controls select{min-height:44px;font-size:13px}.named-drag-toggle{font-size:13px}
 
 #directModeDock{display:flex;align-items:center;gap:6px;min-width:0;max-width:55%}#directModeDock #selection{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#directModeDock.direct-active #selection{color:var(--accent)}#directDone{pointer-events:auto;border-color:#ad8252;color:#ffd49d;background:#3d372f}#directDone[hidden]{display:none}.pca-hand-frame{margin:5px 0 9px}@media(max-width:540px){#directModeDock{max-width:42%;gap:3px}#directModeDock #selection{font-size:11px;padding:7px}#directDone{font-size:12px;padding:6px 8px}}
+
+/* P43 · one artist workflow, existing tool owners in a compact contextual dock. */
+main{grid-template-columns:minmax(0,1fr) 304px}
+.workflow-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px}
+.workflow-tabs button{min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 1px;font-size:12px;line-height:1.2;letter-spacing:-.15px}
+.workflow-tabs button small{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.workflow-tabs button[aria-pressed=true] small{color:var(--accent)}
+#workflowCharacter{display:grid;gap:3px;padding:8px 12px;background:#171e25;border-bottom:1px solid var(--line);min-width:0}
+#workflowCharacter strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#workflowCharacter span{font-size:11px;color:var(--muted)}
+#workflowSubnav,#workflowFocus{display:flex;gap:4px;padding:5px 8px;border-bottom:1px solid var(--line)}
+#workflowSubnav button,#workflowFocus button{flex:1;min-width:0;min-height:44px;padding:4px 3px;font-size:12px;line-height:1.15}
+#workflowFocus button{font-size:11px;background:#232a33}
+#workflowSubnav[hidden],#workflowFocus[hidden],#workflowCharacterStart[hidden],#workflowSubnav button[hidden]{display:none}
+#workflowCharacterStart{padding:6px 12px;border-bottom:1px solid var(--line)}
+#workflowCharacterStart p{margin:2px 0 6px;font-size:12px}
+#panel{padding:10px}
+#panel h3:first-child{margin-top:5px}
+#panel .physique-group .physique-group{margin:6px 0;background:#191f27}
+#panel .physique-group .physique-group summary{font-size:12px;color:var(--muted)}
+#panel .face-zone-panel:has(>button:first-of-type[aria-pressed=false])>:not(h3):not(button:first-of-type){display:none}
+#panel .face-zone-panel:has(>button:first-of-type[aria-pressed=false])>button:first-of-type{margin-bottom:3px}
+#exportDialog.workflow-inline{position:static;inset:auto;max-width:none;width:100%;height:auto;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:visible}
+#exportDialog.workflow-inline h2{font-size:15px}
+#exportDialog.workflow-inline:not([open]){display:none}
+body.workflow-panel-hidden main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
+body.workflow-panel-hidden aside{display:none}
+@media (min-width:741px) and (max-width:900px){main{grid-template-columns:minmax(0,1fr) 274px;grid-template-rows:minmax(0,1fr)}aside{border-top:0;border-left:1px solid var(--line)}}
+@media(max-width:740px){main{grid-template-columns:1fr;grid-template-rows:minmax(220px,55%) minmax(0,1fr)}.workflow-tabs{padding:5px}.workflow-tabs button{min-height:44px}#workflowCharacter{padding:5px 10px}#workflowSubnav,#workflowFocus{padding:3px 7px}.viewbar button{min-height:44px}}
+/* Libraries scroll inside their compact grids rather than pushing the active
+   controls down by every starter in the catalogue. */
+#panel .physique-gallery{max-height:212px;overflow:auto;overscroll-behavior:contain;padding:2px 3px 3px 0;scrollbar-width:thin}
+#panel .expression-gallery>.preset{max-height:190px;overflow:auto;overscroll-behavior:contain;padding-right:3px;scrollbar-width:thin}

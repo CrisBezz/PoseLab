@@ -24,7 +24,7 @@ with sync_playwright() as p:
  touch('touchEnd',[]);assert 65<=int(slider.input_value())<=85,slider.input_value()
  page.locator('#undo').click();assert slider.input_value()=='25'
  # Fine-tuning after starter changes actual physique; slider warns before replacing it.
- waist=page.get_by_label('Waist width',exact=True);v=float(waist.input_value());waist.fill(format(round(v-1,1),'g'))
+ page.get_by_text('Measurement sliders',exact=True).click();waist=page.get_by_label('Waist width',exact=True);v=float(waist.input_value());waist.fill(format(round(v-1,1),'g'))
  assert 'Custom' in page.locator('.starting-blend p').inner_text()
  page.locator('#undo').click();assert slider.input_value()=='25'
  # Existing file format stores only the actual identity, and restores slider from coefficients.

@@ -1,4 +1,5 @@
 """Actual real-mesh negative facial preset refinement in Body and Head."""
+from workflow_nav import go_tab
 import json,math,os,pathlib
 from playwright.sync_api import sync_playwright
 data=json.loads(pathlib.Path(os.environ.get('POSEL_FACE_FIXTURE','/tmp/face-fixture.json')).read_text())
@@ -61,7 +62,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     ctx=b.new_context(viewport={'width':1194,'height':834},has_touch=True,accept_downloads=True)
     page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(url+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000);page.locator('[data-tab=detail]').click();check(page,'body')
+    page.goto(url+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000);go_tab(page,'detail');check(page,'body')
     page.locator('[data-tab=shape]').click();assert not page.get_by_role('button',name='Opposite direction · OFF').count();assert not errors,errors
     if 'head' in data:
         page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))

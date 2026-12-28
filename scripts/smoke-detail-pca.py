@@ -1,4 +1,5 @@
 """All Detail modes present, active mesh influence and exact slider/gesture parity."""
+from workflow_nav import go_tab
 import json,math,os,pathlib
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageChops
@@ -71,7 +72,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     ctx=b.new_context(viewport={'width':1194,'height':834},has_touch=True,accept_downloads=True);page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
-    page.locator('[data-tab=detail]').click()
+    go_tab(page,'detail')
     # Start without rig nodes so the color overlay screenshot comparison is
     # not merely the rig hiding. The rig is independently restored below.
     if page.locator('#bones').get_attribute('aria-pressed')=='true':page.locator('#bones').click()
@@ -82,7 +83,7 @@ with sync_playwright() as p:
     group=page.locator('details[data-pca-group="expression-modes"]')
     group.get_by_role('button',name='Viewport drag · OFF').click()
     assert page.get_by_role('button',name='Face drag · OFF').is_visible()
-    page.locator('[data-tab=pose]').click();page.locator('[data-tab=detail]').click()
+    page.locator('[data-tab=pose]').click();go_tab(page,'detail')
     assert group.get_by_role('button',name='Viewport drag · OFF').is_visible()
     assert not errors,errors
     print('Semantic Face drag and raw Detail mode mutually exclusive; leaving Detail releases pointer owner.',flush=True)

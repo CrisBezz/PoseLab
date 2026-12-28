@@ -1,5 +1,5 @@
 import {bodyFaceZones} from './face-zones.js?v=P40.3';
-import {expressionPresets,mountExpressionGallery} from './expression-presets.js?v=P40.2';
+import {expressionPresets,mountExpressionGallery} from './expression-presets.js?v=P43.0';
 import {startingPhysiqueBlend,startingPhysiquePosition} from './starting-physique.js?v=P39.1';
 import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P4.0';
 import {download} from './export.js?v=P3.1';
@@ -21,7 +21,7 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  const grid=el('div',null,'physique-gallery');
  for(const p of data.presets){
   const b=el('button',null,'physique-card');b.dataset.physique=p.key;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS(svg.namespaceURI,'use');svg.setAttribute('viewBox','0 0 96 108');svg.setAttribute('aria-hidden','true');use.setAttribute('href','./assets/physique-silhouettes.svg#'+p.key);use.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','./assets/physique-silhouettes.svg#'+p.key);svg.append(use);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS(svg.namespaceURI,'use');svg.setAttribute('viewBox','0 0 96 108');svg.setAttribute('aria-hidden','true');use.setAttribute('href','./assets/physique-silhouettes.svg?v=P43.0#'+p.key);use.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','./assets/physique-silhouettes.svg?v=P43.0#'+p.key);svg.append(use);
   b.append(svg,el('span',p.label));b.setAttribute('aria-pressed',String(p.identity.every((v,i)=>Math.abs(v-state.identity[i])<1e-6)));
   b.onclick=()=>transaction(()=>state.identity.set(p.identity));grid.append(b);
  }
@@ -53,11 +53,11 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
   update();
  }
  const bodyMeasures=group(panel,'Body measurements',true);mountNamedDrag(bodyMeasures,0);bodyMeasures.append(el('p','Neutral-body landmark spans / thicknesses in cm, not clothing circumferences. Sliders redistribute genuine GNM shape modes.'));
- for(const m of data.measurements.filter(m=>m.region==='body'))dimSlider(bodyMeasures,m);
+ const bodySliders=group(bodyMeasures,'Measurement sliders');for(const m of data.measurements.filter(m=>m.region==='body'))dimSlider(bodySliders,m);
  const proportions=group(panel,'Skeletal proportions',true);mountNamedDrag(proportions,1);
- solver.raw.boneScaleLabels.forEach((n,i)=>{slider(proportions,n,state.identity,8+i,-3,3,.05);hover(proportions.lastElementChild,'proportion:'+(8+i))});
- data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion'){slider(proportions,n,state.identity,42+i,-2,2,.05);hover(proportions.lastElementChild,'proportion:'+(42+i))}});
- const facial=group(panel,'Face measurements');mountNamedDrag(facial,2);for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facial,m);
+ const proportionSliders=group(proportions,'Proportion sliders');solver.raw.boneScaleLabels.forEach((n,i)=>{slider(proportionSliders,n,state.identity,8+i,-3,3,.05);hover(proportionSliders.lastElementChild,'proportion:'+(8+i))});
+ data.identityLabels.forEach((n,i)=>{if(data.identityKinds[i]==='proportion'){slider(proportionSliders,n,state.identity,42+i,-2,2,.05);hover(proportionSliders.lastElementChild,'proportion:'+(42+i))}});
+ const facial=group(panel,'Face measurements');mountNamedDrag(facial,2);const facialSliders=group(facial,'Facial measurement sliders');for(const m of data.measurements.filter(m=>m.region==='face'))dimSlider(facialSliders,m);
  const advanced=group(panel,'Advanced body morphs'),bodyPca=[];
  const add=(parent,controls,label,index)=>{const c={label,index,min:-3,max:3};controls.push(c);slider(parent,label,state.identity,index,c.min,c.max,.05)};
  for(let i=0;i<8;i++)add(advanced,bodyPca,'Body '+(i+1),16+i);
@@ -77,13 +77,20 @@ export function detailPcaGroups(solver){
  const face=Array.from({length:10},(_,i)=>control(24+i,'Face '+(i+1)));
  data.identityLabels.forEach((name,i)=>{if(data.identityKinds[i]==='face')face.push(control(42+i,name))});
  return [
-  {key:'face-identity',title:'Face identity',field:'identity',open:true,controls:face},
+  {key:'face-identity',title:'Face identity',field:'identity',open:false,controls:face},
   {key:'hand-identity',title:'Hand identity',field:'identity',open:false,controls:Array.from({length:8},(_,i)=>control(34+i,'Hand '+(i+1)))},
-  {key:'expression-modes',title:'Expression modes',field:'expression',open:true,controls:solver.raw.expressionLabels.map((name,i)=>control(i,name))}
+  {key:'expression-modes',title:'Expression modes',field:'expression',open:false,controls:solver.raw.expressionLabels.map((name,i)=>control(i,name))}
  ];
 }
-export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,frame,refresh,detailColors,isDetailColored,mountPca=()=>{}}){
+export function buildDetailPanel(panel,{solver,state,transaction,slider,adjust,frame,refresh,detailColors,isDetailColored,mountPca=()=>{},identityFirst=false}){
  const data=solver.raw.physique;
+ if(identityFirst){
+  section(panel,'Face & hand identity');panel.append(el('p','Shape the actual GNM facial and hand identity. Expressions and gaze are in Pose → Expressions.'));
+  for(const modes of detailPcaGroups(solver).filter(m=>m.field==='identity')){
+   const d=group(panel,modes.title,modes.open);for(const c of modes.controls)slider(d,c.label,state.identity,c.index,c.min,c.max,.05);mountPca(d,modes.key,modes.field,modes.controls);
+  }
+  return;
+ }
  section(panel,'Face and tongue');
  const focus=el('button','Frame head','wide');focus.onclick=frame;panel.append(focus);const colors=el('button','Eye & mouth colours','wide');const sync=()=>colors.setAttribute('aria-pressed',String(isDetailColored()));colors.onclick=()=>{detailColors(!isDetailColored());sync()};sync();refresh(sync);panel.append(colors);
  let presets=expressionCache.get(solver);if(!presets){presets=expressionPresets(bodyFaceZones(solver),state.expression.length);expressionCache.set(solver,presets)}

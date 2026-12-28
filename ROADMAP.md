@@ -95,4 +95,6 @@
 
 - P41.1: visible active context, Done, hand frame shortcuts. Consolidated P40/P41 device acceptance before further control refinements.
 
-- P42.0: Level 3 exact GNM multires skinning and native sculpt-layer output, bounded File-slice reader and typed adjacency. Test Level 3 on iPad with actual Nomad saved sculpt and record safe memory/latency. Level 4 optional; explicit 9.47M-vertex refusal until new chunked processing and device capacity are verified.
+- P42.0: Level 3 exact GNM multires skinning and native sculpt-layer output, bounded File-slice reader and typed adjacency. Level 3 iPad PASS confirmed by Cris on 28 Dec 10:00 AEST; no exact iPad memory/latency benchmark. Level 4 optional; explicit 9.47M-vertex refusal until new chunked processing and device capacity are verified.
+
+- P43.0: four-stage artist workflow and contextual compact panel, expanded 14/18/22 presets. Test navigation and the complete iPad workflows before more tools. User confirmed P42 Level 3 PASS; Level 4 stays optional.

@@ -1,6 +1,7 @@
 """Real P4 browser: expanded GNM, starting presets, measurement slider,
 device-local reusable presets, actual physique File Open, v1 migration,
 manual mouth/tongue and native NOM."""
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import json, os, sys, tempfile, struct
@@ -25,7 +26,7 @@ with tempfile.TemporaryDirectory() as folder:
   assert female['expression']==pose['expression'];page.screenshot(path='/tmp/poselab-p4-feminine.png')
   page.locator('#undo').click();assert save()==male;page.locator('#redo').click();assert save()==female
   # A real touch/mouse UI slider uses the GNM metric, not a coincidental raw basis.
-  waist=page.get_by_label('Waist width',exact=True);waist.scroll_into_view_if_needed()
+  page.get_by_text('Measurement sliders',exact=True).click();waist=page.get_by_label('Waist width',exact=True);waist.scroll_into_view_if_needed()
   before=float(waist.input_value());target=round(max(float(waist.get_attribute('min'))+.2,before-2),1)
   waist.fill(str(target));adjusted=save();after=float(waist.input_value())
   assert adjusted['identity']!=female['identity'] and adjusted['rotations']==female['rotations'];assert after<before-.2,(before,after,target)
@@ -49,7 +50,7 @@ with tempfile.TemporaryDirectory() as folder:
   migrated=save();assert migrated['identity'][:42]==legacy['identity'][:42] or all(abs(x-y)<1e-6 for x,y in zip(migrated['identity'][:42],legacy['identity']))
   assert migrated['identity'][42:]==[0]*54 and migrated['expression'][16:]==[0]*27 and migrated['rotations']==legacy['rotations']
   # New expression controls move genuine basis coefficients; retain physique.
-  page.get_by_role('button',name='Detail',exact=True).click();page.get_by_role('button',name='Frame head',exact=True).click()
+  go_tab(page,'detail');page.get_by_role('button',name='Frame head',exact=True).click()
   assert page.locator('#anatomyView').get_attribute('aria-pressed')=='true';page.locator('#bones').click()
   page.get_by_label('Mouth opening change',exact=True).fill('8');mouth=save();assert mouth['expression']!=migrated['expression'] and mouth['identity']==migrated['identity']
   page.get_by_label('Tongue forward / back',exact=True).fill('10');tongue=save();assert tongue['expression']!=mouth['expression'];assert tongue['identity']==mouth['identity']

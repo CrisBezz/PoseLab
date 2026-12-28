@@ -40,7 +40,7 @@ with sync_playwright() as p:
  # Return to canonical and check the related custom physique extension uses
  # an unrestricted file picker while the existing codec remains strict.
  click('ownReturn');page.locator('[data-tab=shape]').click()
- page.get_by_text('My physiques',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3')
+ page.get_by_text('My physiques',exact=True).click();page.get_by_text('Proportion sliders',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3')
  expected=save()['identity']
  with page.expect_download() as dl:page.get_by_role('button',name='Export physique',exact=True).click()
  f=dl.value;raw=Path(f.path()).read_bytes();assert f.suggested_filename.endswith('.posephysique')

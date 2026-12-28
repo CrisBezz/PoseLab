@@ -1,3 +1,4 @@
+import {ADDITIONAL_PHYSIQUES} from './starter-physiques.js';
 export const PHYSIQUE_SHA='2cce0e0f317946a7b8aaa1894214dc194759cddac3dad1d97f5657157a2f93ab';
 export const MODEL_SHA='34e16a846e3aa5ed3ea1dce156a1cedd27ea0ef09a991142304697ccffea2691';
 export const decode=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)};
@@ -17,7 +18,7 @@ export function extendModel(raw,extra){
  if(raw.numIdentityInteractive!==42||raw.numExpressionInteractive!==16||extra.format!=='PoseLab-GNM-P4'||extra.baseModelSha!==MODEL_SHA||
   extra.identityLabels?.length!==54||extra.expressionLabels?.length!==27||extra.identityBasis?.counts?.length!==54||extra.expressionBasis?.counts?.length!==27||
   extra.presets?.some(p=>p.identity.length!==96||p.identity.some(v=>!Number.isFinite(v)||Math.abs(v)>3)))throw Error('Incompatible GNM physique expansion.');
- return {...raw,numIdentityInteractive:96,numExpressionInteractive:43,expressionLabels:[...raw.expressionLabels,...extra.expressionLabels],physique:extra};
+ return {...raw,numIdentityInteractive:96,numExpressionInteractive:43,expressionLabels:[...raw.expressionLabels,...extra.expressionLabels],physique:{...extra,presets:[...extra.presets,...ADDITIONAL_PHYSIQUES]}};
 }
 export async function verifiedPhysique(){
  const r=await fetch('./assets/physique-v1.json.gz');if(!r.ok)throw Error('GNM physique expansion unavailable.');

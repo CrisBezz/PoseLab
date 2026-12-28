@@ -2,6 +2,7 @@
 Public Google fixture photos become short, local videos. Fake camera uses the
 body fixture, not the computer's real camera. No sample is published.
 """
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import json, os, tempfile, urllib.request, hashlib, subprocess, sys, re
@@ -33,7 +34,7 @@ with tempfile.TemporaryDirectory() as directory:
   def save():
    with page.expect_download() as d:page.locator('#save').click()
    return json.loads(Path(d.value.path()).read_text())
-  def tab():page.get_by_role('button',name='Capture',exact=True).click()
+  def tab():go_tab(page,'capture')
   def choose(*channels):
    for label in ['Body','Face','Hands']:page.locator('#capture'+label).set_checked(label.lower() in channels)
    page.locator('#captureSmooth').fill('0') if page.locator('#captureSmooth').is_visible() else None
@@ -41,7 +42,7 @@ with tempfile.TemporaryDirectory() as directory:
    try:page.wait_for_function('(p)=>new RegExp(p).test(document.querySelector("#captureCounts").textContent)',arg=pattern,timeout=120000)
    except Exception:print('STATUS',page.locator('#captureStatus').inner_text(),'COUNTS',page.locator('#captureCounts').text_content(),'ERRORS',errors);raise
    print(page.locator('#captureCounts').inner_text(),flush=True)
-  page.get_by_role('button',name='Shape',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3');initial=save()
+  page.get_by_role('button',name='Shape',exact=True).click();page.get_by_text('Proportion sliders',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3');initial=save()
   tab();choose('body');page.locator('#captureFile').set_input_files(str(body));wait_counts(r'Body [1-9][0-9]* joints')
   assert page.locator('#save').is_disabled();page.locator('#pauseCapture').click();page.locator('#captureTime').fill('2.4');wait_counts(r'Body [1-9][0-9]* joints')
   page.locator('#freezeCapture').click();captured=save();assert captured['identity']==initial['identity'];assert captured['rotations']!=initial['rotations']

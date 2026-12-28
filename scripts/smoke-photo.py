@@ -1,4 +1,5 @@
 """Actual browser MediaPipe inference using upstream versioned assets and public test photo."""
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import hashlib, json, os, sys, tempfile, urllib.request
@@ -20,9 +21,9 @@ with tempfile.TemporaryDirectory() as dest:
   def save():
    with page.expect_download() as d:page.locator('#save').click()
    return json.loads(Path(d.value.path()).read_text())
-  page.get_by_role('button',name='Shape',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3')
+  page.get_by_role('button',name='Shape',exact=True).click();page.get_by_text('Proportion sliders',exact=True).click();page.get_by_label('Shoulder Width').fill('1.3')
   initial=save()
-  page.get_by_role('button',name='Photo',exact=True).click()
+  go_tab(page,'photo')
   page.locator('#photoFile').set_input_files(str(sample))
   try:page.wait_for_function("document.querySelector('#photoStatus').textContent.startsWith('Person detected') || document.querySelector('#photoStatus').textContent.startsWith('Detection unavailable')",timeout=180000)
   except Exception:print('Photo status:',page.locator('#photoStatus').inner_text());raise
@@ -90,7 +91,7 @@ with tempfile.TemporaryDirectory() as dest:
   page.locator('#undo').click();assert save()==neutral
   assert page.locator('[data-pin=left_foot]').get_attribute('aria-pressed')=='false'
   # Return to the photo fit, export actual baked NOM and verify project file.
-  page.get_by_role('button',name='Photo',exact=True).click();page.locator('#matchPhoto').click();final=save();assert final['identity']==initial['identity'];assert 'photo' not in final
+  go_tab(page,'photo');page.locator('#matchPhoto').click();final=save();assert final['identity']==initial['identity'];assert 'photo' not in final
   with page.expect_download() as d:
    page.locator('#export').click();page.locator('#nom').click()
   assert Path(d.value.path()).stat().st_size>1000000;page.locator('#closeExport').click()
@@ -108,7 +109,7 @@ with tempfile.TemporaryDirectory() as dest:
   page.locator('#projectFile').set_input_files(str(project))
   page.wait_for_function("document.querySelector('#notice').textContent==='Project loaded'")
   assert save()==final
-  page.set_viewport_size({'width':834,'height':1194});page.get_by_role('button',name='Photo',exact=True).click()
+  page.set_viewport_size({'width':834,'height':1194});go_tab(page,'photo')
   assert not page.locator('#photoCanvas').is_visible();assert page.locator('#choosePhoto').is_visible()
   assert not posts,posts;assert not external,external;assert not errors,errors
   print('P2.1 browser PASS: real photo inference, full-size portrait/landscape editor, touch landmark correction, shared canvas and unchanged pose on Done, GNM match, private photo, shape preservation, pin limits, Undo/Redo, NOM')

@@ -1,5 +1,6 @@
 """P9.1 native file-chooser path with actual bound Own mesh, generic photo
 provider MIME, invalid image refusal, retained reference and native posing."""
+from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
 from browser_save import save_text
 from pathlib import Path
@@ -33,7 +34,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
  page.touchscreen.tap(box['x']+box['width']*.5,box['y']+box['height']*.31);click('orbit')
  base=save();assert base['binding']['weights']!=baseline['binding']['weights']
  source=base64.b64decode(base['mesh']['positions']);assert native()==source
- page.locator('[data-tab=photo]').click()
+ go_tab(page,'photo')
  # Routine pin updates must not physically replace the native file chooser.
  page.evaluate("window.savedPhotoInput=document.querySelector('#photoFile')")
  page.locator('[data-pin=left_foot]').click();assert page.evaluate("window.savedPhotoInput===document.querySelector('#photoFile')")
@@ -57,7 +58,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as p:
  posed=native(True);assert posed!=source
  click('undo');assert save()==base;click('redo');assert save()==fitted
  # Reopen Photo after pose tab changes and keep the reference.
- page.locator('[data-tab=pose]').click();page.locator('[data-tab=photo]').click()
+ page.locator('[data-tab=pose]').click();go_tab(page,'photo')
  assert page.locator('#photoCanvas').is_visible()
  click('clearPhoto');assert not page.locator('#photoCanvas').is_visible();assert save()==fitted
  # Re-pick same image after clear. Scan again, Match enabled, same data.

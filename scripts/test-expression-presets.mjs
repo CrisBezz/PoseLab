@@ -14,7 +14,7 @@ const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.re
 const s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz')))));
 const st=newState(s);s.evaluate(st.identity,st.expression,st.rotations,st.translation);
 function verify(title,zones,n,base,evaluate){
- const presets=expressionPresets(zones,n);assert.equal(presets.length,10);
+ const presets=expressionPresets(zones,n);assert.equal(presets.length,22);
  for(const p of presets){
   assert(p.values.every(v=>Number.isFinite(v)&&Math.abs(v)<=2.400001));
   const mesh=evaluate(p.values);assert(mesh.every(Number.isFinite));
@@ -37,6 +37,16 @@ function verify(title,zones,n,base,evaluate){
  }
  assert(p('surprised').mouth>.3);
  assert(p('pucker').pucker>.4);
+ for(const side of ['left','right']){
+  assert(p('eyes-closed')[side+'-lid']>.6);
+  assert(p('smirk-'+side)[side+'-smile']>.24);
+  assert(p('smirk-'+side)[(side==='left'?'right':'left')+'-smile']<.20);
+ }
+ assert(p('laugh').mouth>.25&&p('yawn').mouth>.45);
+ assert(p('disgust').nose>.35&&p('fear')['left-brow']>.3);
+ assert.equal(new Set(presets.map(x=>x.key)).size,presets.length);
+ for(let i=0;i<presets.length;i++)for(let j=0;j<i;j++)
+  assert(Math.hypot(...presets[i].values.map((x,k)=>x-presets[j].values[k]))>.025,[title,presets[i].key,presets[j].key]);
 }
 verify('Body',bodyFaceZones(s),s.numExpression,s.vOut.slice(),a=>s.evaluate(st.identity,a,st.rotations,st.translation).slice());
 const path=process.env.GNM_HEAD_ASSETS||'/tmp/headAssets';
