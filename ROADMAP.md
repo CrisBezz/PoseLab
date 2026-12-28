@@ -104,3 +104,5 @@
 - P45.0: complete character randomisation in Shape (genuine morphology and expression, not pose), safe bounded generation with Undo/Redo. Retain Match Physique as the priority for future work.
 
 - P46.0: explicit textured smooth-backdrop segmentation tested against actual supplied photographic sheet; visible sticky side orientation. Preserve prior Auto/alpha. Next broaden ground-truth reference coverage before removing beta. MediaPipe pose-mask API in pinned runtime did not produce usable probability output; evaluate other on-device subject isolation methods independently before shipping.
+
+- P47.0: pelvis IK direct drag and Freepose expanded positional targets with pinned-foot position + orientation and length-safe solver. Test device handling. Opt-in Stylised morphology is P48 separate; existing Match Physique remains priority.

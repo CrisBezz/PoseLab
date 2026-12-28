@@ -1,3 +1,9 @@
+# P47.0 device acceptance — pelvis IK / Freepose
+- [ ] Pose → A Pose, lock both ankles, tap IK, pull pelvis node vertically down into crouch with Pencil/finger. Feet remain planted, joints bend; unreachable targets hold prior valid pose. Try axis gizmo. Pin/unpin one foot and repeat.
+- [ ] Freepose button: drag highlighted knee while foot pinned, elbows, wrists, shoulders, head/neck/spine. Confirm independent motion, no stretching, limits hold on unreachable target. Return to normal IK/Rotate for symmetry; fingers/eyes still use FK.
+- [ ] Single Undo/Redo per completed gesture, canceled touch reverts, two-finger pan/pinch and mode transitions do not stick. Save/open and native export current pose. Existing Own rig and standard controls preserved where applicable.
+- [ ] P46 textured photo mask and sticky side direction unchanged. Stylised shape mode separate upcoming build.
+
 # P46.0 consolidated iPad acceptance — textured turnarounds
 - [ ] Shape → Match physique from photos → Sheet · Photos or Files. Crop the complete front and side views of the supplied character sheet with a little unobstructed gray background around each; exclude adjacent figures and text. Choose Background → Textured studio photo for each view. Inspect the overlay around hair, hands, leg gaps and boots; use Edit silhouette larger for remaining shadow/edge defects. No automatic inference of body underneath hair or clothing.
 - [ ] Side reference direction stays at top while scrolling in both iPad orientations. Switch Auto, Facing right and Facing left (supplied profile is right-facing), fit in appropriate orientation. Save/reopen reference set, verify mode/direction and exact mask. Existing opaque and transparent modes continue to work as before.
