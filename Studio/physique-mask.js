@@ -20,7 +20,8 @@ function extractOriginal(rgba,w,h,threshold=38,mode='auto'){
  const dist=(r,g,b)=>Math.hypot(r-bg[0],g-bg[1],b-bg[2]);
  // The alpha path is authoritative and unaffected by opaque-background controls.
  if(alpha){const mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=rgba[i*4+3]>100?1:0;return finishMask(mask,w,h,true,'alpha')}
- if(!['auto','plain','light','dark'].includes(mode))throw Error('Unknown silhouette extraction mode.');
+ if(!['auto','plain','light','dark','texture'].includes(mode))throw Error('Unknown silhouette extraction mode.');
+ if(mode==='texture')return texturedStudioMask(rgba,w,h,threshold);
  // Use local luminance background only for a coherent shaded backdrop.
  // Uniform plain images stay on the exact legacy colour-distance path.
  if(mode!=='plain'){
@@ -80,9 +81,48 @@ function localBackground(rgba,w,h){
  }
  return {delta,positive,negative,range:percent(.98)-percent(.02),coherent:rough<h*.03&&percent(.98)-percent(.02)<85};
 }
-function closeSmallGaps(src,w,h,radius){
+// A separate, explicitly chosen method for a textured character against a
+// smooth studio backdrop. Unlike the signed light/dark paths, this uses RGB
+// colour difference, both light and strong dark contrast, and local texture
+// (e.g. a grey patterned garment). Smooth contact shadows are less likely to
+// be selected than an indiscriminately lower global RGB threshold.
+export function texturedStudioMask(rgba,w,h,threshold=38){
+ const edge=Math.max(3,Math.min(8,Math.round(w*.025))),left=[],right=[],lum=new Float32Array(w*h);
+ for(let i=0;i<lum.length;i++)lum[i]=(rgba[i*4]+rgba[i*4+1]+rgba[i*4+2])/3;
+ for(let y=0;y<h;y++){
+  const a=[],b=[];for(let ch=0;ch<3;ch++){
+   const l=[],r=[];for(let x=0;x<edge;x++){l.push(rgba[(y*w+x)*4+ch]);r.push(rgba[(y*w+w-1-x)*4+ch])}a.push(median(l));b.push(median(r));
+  }left.push(a);right.push(b);
+ }
+ const smooth=arr=>arr.map((_,y)=>[0,1,2].map(ch=>{const a=[];for(let j=-4;j<=4;j++)a.push(arr[Math.max(0,Math.min(h-1,y+j))][ch]);return median(a)}));
+ const l=smooth(left),r=smooth(right),highpass=new Float32Array(w*h),scale=Math.max(12,Math.min(105,threshold))/38;
+ // Small-area peak-to-peak response, then local average to distinguish a
+ // patterned/edge-rich subject from a low-frequency grey floor shadow.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let lo=255,hi=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const v=lum[Math.max(0,Math.min(h-1,y+dy))*w+Math.max(0,Math.min(w-1,x+dx))];lo=Math.min(lo,v);hi=Math.max(hi,v);
+  }highpass[y*w+x]=hi-lo;
+ }
+ const m=new Uint8Array(w*h);let rough=0,borderCount=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,k=i*4,t=x/(w-1),a=rgba[k]-(l[y][0]+(r[y][0]-l[y][0])*t),b=rgba[k+1]-(l[y][1]+(r[y][1]-l[y][1])*t),c=rgba[k+2]-(l[y][2]+(r[y][2]-l[y][2])*t),brightness=(a+b+c)/3,chroma=Math.max(a,b,c)-Math.min(a,b,c);
+  let texture=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)texture+=highpass[Math.max(0,Math.min(h-1,y+dy))*w+Math.max(0,Math.min(w-1,x+dx))];texture/=9;
+  // Do not trust the interpolated backdrop when adjacent people, text or
+  // busy objects reach the sampled side strips. Ask for a wider clean crop.
+  if(x<edge||x>=w-edge){borderCount++;if(texture>=16)rough++}
+  if(rgba[k+3]>100&&(chroma>=12*scale||brightness>=20*scale||brightness<=-40*scale||texture>=16*scale))m[i]=1;
+ }
+ if(rough>borderCount*.12)throw Error('Textured mode needs a clean, smooth backdrop on both sides. Refine the crop to exclude adjacent figures or use the mask editor.');
+ const radius=Math.max(1,Math.min(3,Math.round(h*.0026)));
+ // Bridge thin appearance-related gaps while suppressing isolated one-pixel
+ // specks. Edge replication deliberately retains clipped-figure evidence.
+ const cleaned=morphDiamond(closeSmallGaps(m,w,h,radius),w,h,1,[false,true]);
+ return finishMask(cleaned,w,h,false,'texture');
+}
+function closeSmallGaps(src,w,h,radius){return morphDiamond(src,w,h,radius,[true,false])}
+function morphDiamond(src,w,h,radius,order){
  let a=src,b=new Uint8Array(src.length);
- for(const dilate of [true,false])for(let pass=0;pass<radius;pass++){
+ for(const dilate of order)for(let pass=0;pass<radius;pass++){
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,n=a[i],l=x?a[i-1]:n,r=x<w-1?a[i+1]:n,t=y?a[i-w]:n,d=y<h-1?a[i+w]:n;b[i]=dilate?(n|l|r|t|d):(n&l&r&t&d)}
   [a,b]=[b,a];
  }
@@ -104,7 +144,13 @@ function finishMask(mask,w,h,alpha,method){
  // Opaque detector only: fill enclosed holes. Gaps open to background remain.
  seen.fill(0);for(let x=0;x<w;x++)for(const i of [x,(h-1)*w+x])if(!mask[i]&&!seen[i])flood(i,0,seen);
  for(let y=0;y<h;y++)for(const i of [y*w,y*w+w-1])if(!mask[i]&&!seen[i])flood(i,0,seen);
- for(let i=0;i<mask.length;i++)if(!seen[i])mask[i]=1;
+ if(method==='texture'){
+  // Some angled standing views have touching shoes or hands on hips: the
+  // background gap can be enclosed even though it is genuine negative space.
+  // Repair only small appearance-related holes in this explicit method.
+  const smallHole=Math.max(6,Math.round(h*h*.001));
+  for(let i=0;i<mask.length;i++)if(!mask[i]&&!seen[i]){const n=flood(i,0,seen);if(n<=smallHole)for(let k=0;k<n;k++)mask[q[k]]=1}
+ }else for(let i=0;i<mask.length;i++)if(!seen[i])mask[i]=1;
  return maskBounds(mask,w,h,alpha,method);
 }
 function maskBounds(mask,w,h,alpha,method){

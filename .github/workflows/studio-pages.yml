@@ -44,6 +44,7 @@ jobs:
       - run: node scripts/test-physique.mjs
       - run: node scripts/test-starting-physique.mjs
       - run: node scripts/test-physique-fit.mjs
+      - run: node scripts/test-textured-mask.mjs
       - run: node scripts/test-reference-set.mjs
       - run: node scripts/test-physique-compare.mjs
       - run: node scripts/test-turnaround-sheet.mjs
@@ -108,6 +109,8 @@ jobs:
           POSEL_LOW_CONTRAST_OFFLINE=1 python scripts/smoke-low-contrast-mask.py
           python scripts/smoke-reference-set.py
           python scripts/smoke-turnaround-sheet.py
+          python scripts/smoke-side-direction.py
+          POSEL_TEXTURE_OFFLINE=1 python scripts/smoke-textured-mask.py
           python scripts/smoke-own.py
           POSEL_MULTI_OFFLINE=1 python scripts/smoke-multires.py
           POSEL_REORDER_NATIVE=/tmp/p23-reordered.nom python scripts/smoke-indexed-artist.py

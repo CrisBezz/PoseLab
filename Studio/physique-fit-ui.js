@@ -1,8 +1,8 @@
-import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P44.0';
+import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P46.0';
 import {ROWS} from './physique-fit.js?v=P18.0';
 import {frontRegionConstraints} from './physique-regions.js?v=P18.0';
 import {openMaskEditor} from './physique-mask-editor.js?v=P18.0';
-import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P18.0';
+import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P46.0';
 import {openComparison} from './physique-compare-ui.js?v=P19.0';
 import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P44.0';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -13,12 +13,12 @@ async function imagePixels(file,maxSide=768){
 }
 export function openPhysiqueFit(api){
  const artist=api.artist;
- const dialog=el('dialog',null,'physique-fit-dialog'),title=el('h2',artist?'Match artist blend · beta':'Match physique · beta');dialog.append(title,el('p',artist?'Choose complete front and side or extra orthographic views in the same upright stance as your authored sculpt endpoints. The fitter searches only the bounded artist blend weights, registered by height; it will not warp vertices, infer a new pose or make a new identity. No photos leave this device.':'Choose complete, same-character standing turnarounds at a consistent stance. Front and side are required; add up to two calibrated extra angles. Auto handles transparent PNGs, plain backgrounds and some soft-shaded studio backdrops. Transparent cutouts may be tightly trimmed; check that the whole figure is present. Auto standing suits relaxed upright images; select T- or A-pose for exact matching turnarounds. Fit physique first, pose separately. No photos leave this device.'));
+ const dialog=el('dialog',null,'physique-fit-dialog'),title=el('h2',artist?'Match artist blend · beta':'Match physique · beta');dialog.append(title,el('p',artist?'Choose complete front and side or extra orthographic views in the same upright stance as your authored sculpt endpoints. The fitter searches only the bounded artist blend weights, registered by height; it will not warp vertices, infer a new pose or make a new identity. No photos leave this device.':'Choose complete, same-character standing turnarounds at a consistent stance. Front and side are required; add up to two calibrated extra angles. Auto handles transparent PNGs, plain backgrounds and some soft-shaded studio backdrops. For patterned clothing or textured characters against a smooth backdrop, choose Textured studio photo for that view. Transparent cutouts may be tightly trimmed; check that the whole figure is present. Auto standing suits relaxed upright images; select T- or A-pose for exact matching turnarounds. Fit physique first, pose separately. No photos leave this device.'));
  const grid=el('div',null,'physique-fit-grid'),views=[],activeViews=()=>views.filter(v=>v.enabled),status=el('p');status.setAttribute('role','status');status.className='fit-status';let worker=null,result=null,busy=false,closed=false,generation=0,pendingLoads=0,closeEditor=null,closeComparison=null;
  const controls=el('div',null,'physique-fit-controls');
  const pose=el('select');pose.setAttribute('aria-label','Reference pose');pose.append(new Option('T-pose (arms horizontal)','tpose'),new Option('A-pose (arms angled down)','apose'),new Option('Auto standing (estimate symmetric stance)','standing'));pose.value='standing';
  const side=el('select');side.setAttribute('aria-label','Side reference direction');side.append(new Option('Auto · estimate from feet','auto'),new Option('Facing right','right'),new Option('Facing left','left'));
- const sideHint=el('p','Load a side reference for direction estimation.','fit-side-hint');const sideDirection=()=>side.value==='auto'?detectSideDirection(views[1]?.mask):side.value;
+ const sideHint=el('p','Load a side reference for direction estimation.','fit-side-hint');sideHint.setAttribute('aria-live','polite');const sideDirection=()=>side.value==='auto'?detectSideDirection(views[1]?.mask):side.value;
  function refreshSideHint(){const direction=sideDirection();sideHint.textContent=side.value==='auto'?(direction?'Estimated facing '+direction+'. Override if incorrect.':'Direction uncertain; choose Facing left or right if needed.'):'Facing '+direction+' (manual).'}
  const cameraRefine=el('input');cameraRefine.type='checkbox';cameraRefine.setAttribute('aria-label','Refine camera angles');
  const regionRefine=el('input');regionRefine.type='checkbox';regionRefine.setAttribute('aria-label','Fit anatomical limb gaps');const regionHint=el('p','Fit limb gaps when the front silhouette clearly separates them.','fit-side-hint');const constraints=()=>views[0]?.mask?frontRegionConstraints(views[0].mask,ROWS):[];function updateRegionHint(){const n=constraints().length;regionRefine.disabled=!!artist||busy||n<12;regionHint.textContent=n>=12?n+' visible torso/limb spans. Optional detailed fit.':'Not enough separated limb spans in this front view.'}
@@ -39,7 +39,7 @@ export function openPhysiqueFit(api){
 
  function invalidate(){result=null;review.disabled=true;apply.disabled=applyStance.disabled=applyPhoto.disabled=true;refreshSideHint();updateRegionHint();for(const v of views)draw(v);fitButton.disabled=busy||pendingLoads>0||!activeViews().every(v=>v.mask)}
  function label(t,c){const l=el('label',t);l.append(c);return l}
- const cameraLabel=label('Refine camera angles ±15°',cameraRefine);cameraLabel.className='fit-camera-toggle';const regionLabel=label('Fit anatomical limb gaps',regionRefine);regionLabel.className='fit-camera-toggle';controls.append(label('Reference pose',pose),label('Side image direction',side),sideHint,label('Character height (cm)',height),cameraLabel,el('small','Optional: estimate slight yaw offsets for approximate orthographic views. Not perspective recovery.','fit-side-hint'),regionLabel,regionHint);const layout=el('div',null,'physique-fit-main'),settings=el('section',null,'physique-fit-settings'),samples=el('div',null,'fit-samples');samples.append(sample,relaxed,multiSample,offsetSample);settings.append(samples,referenceActions,addView,controls,status,progress,fitButton,review,apply,applyStance,applyPhoto,close);layout.append(grid,settings);dialog.append(layout);
+ const cameraLabel=label('Refine camera angles ±15°',cameraRefine);cameraLabel.className='fit-camera-toggle';const regionLabel=label('Fit anatomical limb gaps',regionRefine);regionLabel.className='fit-camera-toggle';const directionBar=el('div',null,'fit-direction-bar');const directionLabel=label('Side reference direction',side);directionBar.append(directionLabel,sideHint);dialog.append(directionBar);controls.append(label('Reference pose',pose),label('Character height (cm)',height),cameraLabel,el('small','Optional: estimate slight yaw offsets for approximate orthographic views. Not perspective recovery.','fit-side-hint'),regionLabel,regionHint);const layout=el('div',null,'physique-fit-main'),settings=el('section',null,'physique-fit-settings'),samples=el('div',null,'fit-samples');samples.append(sample,relaxed,multiSample,offsetSample);settings.append(samples,referenceActions,addView,controls,status,progress,fitButton,review,apply,applyStance,applyPhoto,close);layout.append(grid,settings);dialog.append(layout);
  if(artist){sample.textContent=artist.third?'Try known 35% + 25% artist sample':'Try known 62% artist sample';offsetSample.textContent='Try offset camera artist sample';for(const e of [relaxed,multiSample,pose.parentElement,height.parentElement,regionLabel,regionHint,applyStance,applyPhoto])e.hidden=true;fitButton.textContent='Fit artist blend';apply.textContent='Use fitted blend strength'}
  function draw(v){
   const c=v.canvas,ctx=c.getContext('2d');c.width=280;c.height=320;ctx.fillStyle='#111820';ctx.fillRect(0,0,c.width,c.height);
@@ -71,6 +71,7 @@ export function openPhysiqueFit(api){
  function describeMask(v){
   if(v.manual)return 'Silhouette ready · manually corrected. Check the full outline.';
   if(v.mask.alpha&&v.mask.tight)return 'Silhouette ready · tightly trimmed transparent PNG. Check the whole figure is present.';
+  if(v.mask.method==='texture')return 'Silhouette ready · textured studio photo. Check the overlay; hair, clothing and shoes affect the outer shape.';
   if(v.mask.lowContrast)return 'Silhouette ready · low contrast, stable automatic tolerance. Check the overlay.';
   if(v.mask.method==='light'||v.mask.method==='dark')return 'Silhouette ready · '+v.mask.method+' figure on shaded background. Check the overlay.';
   return 'Silhouette ready · inspect the edges.';
@@ -82,8 +83,8 @@ export function openPhysiqueFit(api){
    v.info.textContent=describeMask(v);
    v.toggle.disabled=false;
    if(v.mask.alpha)v.tolerance.disabled=v.mode.disabled=true;
-  }catch(e){v.info.textContent=e.message}
-  setPreview(v,'mask');
+  }catch(e){v.info.textContent=e.message+(v.mode.value==='auto'?' Try Textured studio photo for a patterned figure on a smooth backdrop, or edit the silhouette.':'')}
+  setPreview(v,v.mask?.method==='texture'?'overlay':'mask');
  }
  for(const [index,name] of ['Front','Side','View 3','View 4'].entries()){
   const card=el('section',null,'physique-fit-card'),canvas=el('canvas'),info=el('p','Choose a complete '+name.toLowerCase()+' view.'),v={index,canvas,info,pixels:null,mask:null,serial:0,preview:'mask',enabled:index<2,card};card.hidden=!v.enabled;
@@ -93,7 +94,7 @@ export function openPhysiqueFit(api){
   autoReset.onclick=()=>{if(busy||pendingLoads)return;remask(v);invalidate();setStatus('Automatic '+name.toLowerCase()+' silhouette restored.')};
   const tools=el('div',null,'fit-mask-tools');tools.append(toggle,edit,autoReset);card.append(el('h3',name+' reference'),canvas,tools,picks);
   for(const [source,accept] of [['Photos','image/*'],['Files',null]]){const input=el('input');input.type='file';if(accept)input.accept=accept;input.setAttribute('aria-label',name+' '+source);const l=el('label',name+' '+source,'fit-pick');l.append(input);picks.append(l);input.onchange=async()=>{const f=input.files?.[0];if(!f||closed||busy||!v.enabled)return;const token=++v.serial;pendingLoads++;syncAdd();invalidate();input.disabled=true;sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=true;try{const px=await imagePixels(f);if(closed||v.serial!==token||!v.enabled)return;v.pixels=px;remask(v);invalidate();setStatus('Review all reference silhouettes before fitting.')}catch(e){if(!closed&&v.serial===token){info.textContent=e.message}}finally{pendingLoads--;input.value='';input.disabled=busy;sample.disabled=relaxed.disabled=multiSample.disabled=offsetSample.disabled=busy||pendingLoads>0;syncAdd();fitButton.disabled=busy||pendingLoads>0||!activeViews().every(v=>v.mask)}}}
-  const tuning=el('div',null,'fit-view-tuning'),mode=el('select');mode.setAttribute('aria-label',name+' background method');mode.append(new Option('Auto','auto'),new Option('Plain background','plain'),new Option('Light figure · shaded','light'),new Option('Dark figure · shaded','dark'));mode.disabled=true;
+  const tuning=el('div',null,'fit-view-tuning'),mode=el('select');mode.setAttribute('aria-label',name+' background method');mode.append(new Option('Auto','auto'),new Option('Plain background','plain'),new Option('Light figure · shaded','light'),new Option('Dark figure · shaded','dark'),new Option('Textured studio photo','texture'));mode.disabled=true;
   const tolerance=el('input');tolerance.type='range';tolerance.min=12;tolerance.max=105;tolerance.value=38;tolerance.setAttribute('aria-label',name+' background tolerance');tolerance.disabled=true;v.mode=mode;v.tolerance=tolerance;
   const change=()=>{remask(v);invalidate();setStatus('Check that all masks contain only the complete figure.')};
   mode.onchange=change;tolerance.oninput=change;tuning.append(label('Background',mode),label('Tolerance',tolerance));
@@ -134,7 +135,7 @@ export function openPhysiqueFit(api){
     if(v.index>=2){v.yaw.value=item.angle;v.angles.value='custom';v.angleText.textContent='Camera angle '+v.yaw.value+'°'}
     v.edit.disabled=!v.pixels;v.toggle.disabled=!v.mask;v.autoReset.hidden=!v.manual;
     v.info.textContent=v.mask?describeMask(v):v.pixels?'Reference loaded; choose a background method or edit silhouette to make a mask.':'Choose a reference image.';
-    setPreview(v,v.manual?'overlay':'mask');
+    setPreview(v,v.manual||v.mask?.method==='texture'?'overlay':'mask');
    }
    invalidate();setStatus('Reference set restored, including masks and calibration. Fit again when ready.');
   }catch(e){if(!closed)setStatus(e.message+' Previous references kept.')}
@@ -161,7 +162,7 @@ export function openPhysiqueFit(api){
  fitButton.onclick=()=>{
   if(busy||pendingLoads||!activeViews().every(v=>v.mask))return;
   const cm=+height.value;if(!Number.isFinite(cm)||cm<60||cm>260){setStatus('Enter a character height between 60 and 260 cm.');return}
-  const direction=sideDirection();if(!direction){setStatus('Side direction uncertain. Choose Facing left or Facing right.');return}
+  const direction=sideDirection();if(!direction){setStatus('Side direction uncertain. Choose Facing left or Facing right at the top.');side.focus({preventScroll:true});return}
   const anatomical=!artist&&regionRefine.checked&&constraints().length>=12?constraints():[],extra=activeViews().slice(2),extraAngles=extra.map(v=>+v.yaw.value),target=[...maskFeatures(views[0].mask),...maskFeatures(views[1].mask,direction==='left'),...extra.flatMap(v=>maskFeatures(v.mask)),cm/100*.7];
   invalidate();setBusy(true);setStatus(artist?'Preparing local artist blend fit…':'Preparing local GNM fit…');progress.removeAttribute('value');let token=++generation;
   function done(){worker?.terminate();worker=null;setBusy(false)}

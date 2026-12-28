@@ -1,3 +1,8 @@
+# P46.0 consolidated iPad acceptance — textured turnarounds
+- [ ] Shape → Match physique from photos → Sheet · Photos or Files. Crop the complete front and side views of the supplied character sheet with a little unobstructed gray background around each; exclude adjacent figures and text. Choose Background → Textured studio photo for each view. Inspect the overlay around hair, hands, leg gaps and boots; use Edit silhouette larger for remaining shadow/edge defects. No automatic inference of body underneath hair or clothing.
+- [ ] Side reference direction stays at top while scrolling in both iPad orientations. Switch Auto, Facing right and Facing left (supplied profile is right-facing), fit in appropriate orientation. Save/reopen reference set, verify mode/direction and exact mask. Existing opaque and transparent modes continue to work as before.
+- [ ] Existing P45 Randomise Character and P44 editable crop, match, reference review, pose-preserving Apply and Undo remain available.
+
 # P45.0 device acceptance — Randomise Character
 - [ ] Shape → Randomise character several times. Each click changes anatomy, proportions, facial/hand identity and expression while leaving current body pose and root untouched; no broken geometry. Inspect Face/Skeleton/measurement/advanced groups.
 - [ ] Undo once restores entire preceding shape+expression, Redo restores random result; native Save/Open and NOM export retain random shape/pose and UVs. Active ankle pin gives unpin guidance without mutation; bound Own or attached head does not randomise.

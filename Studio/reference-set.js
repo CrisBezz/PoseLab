@@ -1,8 +1,8 @@
 // Explicit portable reference set. No automatic cloud/local storage, no
 // pose/identity parameters. Keep the exact decoded pixels and painted masks.
-import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P18.0';
+import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P46.0';
 const LIMIT=20*1024*1024,MAX_SIDE=768;
-const formats=['auto','plain','light','dark'];
+const formats=['auto','plain','light','dark','texture'];
 function encode(a){const b=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let parts=[];for(let i=0;i<b.length;i+=16384)parts.push(String.fromCharCode(...b.subarray(i,i+16384)));return btoa(parts.join(''))}
 function decode(s,n){if(typeof s!=='string'||s.length!==4*Math.ceil(n/3))throw Error('Invalid saved reference array length.');let str;try{str=atob(s)}catch{throw Error('Invalid saved reference bytes.')}if(str.length!==n)throw Error('Invalid saved reference bytes.');const out=new Uint8Array(n);for(let i=0;i<n;i++)out[i]=str.charCodeAt(i);return out}
 function settings(p){if(!p||!['apose','tpose','standing'].includes(p.pose)||!['auto','left','right'].includes(p.side)||!Number.isFinite(p.height)||p.height<60||p.height>260||typeof p.refineCamera!=='boolean'||typeof p.regionRefine!=='boolean')throw Error('Invalid reference settings.');return {pose:p.pose,side:p.side,height:p.height,refineCamera:p.refineCamera,regionRefine:p.regionRefine}}
@@ -16,7 +16,7 @@ export function serializeReferenceSet(config,views){
   if(!v.pixels){if(v.mask||v.manual)throw Error('Mask without a reference.');return {...meta,pixels:null,mask:null}}
   const {width:w,height:h,data}=v.pixels;if(!dimensions(w,h)||data.length!==w*h*4)throw Error('Invalid photo size.');
   const pixels={w,h,rgba:encode(data)};let mask=null;
-  if(v.mask){if(v.mask.mask.length!==w*h||!['manual','plain','light','dark','alpha'].includes(v.mask.method))throw Error('Invalid saved mask.');mask={method:v.mask.method,data:encode(v.mask.mask)}}
+  if(v.mask){if(v.mask.mask.length!==w*h||!['manual','plain','light','dark','alpha','texture'].includes(v.mask.method))throw Error('Invalid saved mask.');mask={method:v.mask.method,data:encode(v.mask.mask)}}
   if(v.manual&&mask?.method!=='manual')throw Error('Invalid corrected mask.');
   return {...meta,pixels,mask};
  });
@@ -35,7 +35,7 @@ export function parseReferenceSet(text){
   const {w,h,rgba}=v.pixels;if(!dimensions(w,h))throw Error('Invalid saved photo dimensions.');
   const data=new Uint8ClampedArray(decode(rgba,w*h*4));const pixels={width:w,height:h,data};let mask=null;
   if(v.mask){
-   if(!['manual','plain','light','dark','alpha'].includes(v.mask.method)||v.manual!==(v.mask.method==='manual'))throw Error('Invalid mask ownership.');
+   if(!['manual','plain','light','dark','alpha','texture'].includes(v.mask.method)||v.manual!==(v.mask.method==='manual'))throw Error('Invalid mask ownership.');
    mask=validateEditedMask(decode(v.mask.data,w*h),w,h,hasExteriorAlpha(data,w,h));mask.method=v.mask.method;
    if((mask.method==='alpha'&&!mask.alpha)||(!v.manual&&mask.alpha&&mask.method!=='alpha'))throw Error('Invalid alpha mask ownership.');
   }else if(v.manual)throw Error('Missing corrected mask.');
