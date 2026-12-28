@@ -2,7 +2,7 @@ name: PoseLab Head Studio | verification
 on:
   push:
     branches: [main]
-    paths: ['HeadStudio/**','HairLab/**','scripts/*hairlab*','scripts/*hair-appearance*','scripts/check-hair-glb-blender.py','scripts/build-hair-head.mjs','Studio/head-*.js','Studio/attached-face.js','scripts/*attached-face*','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
+    paths: ['HeadStudio/**','HairLab/**','scripts/*hairlab*','scripts/*hair-appearance*','scripts/check-hair-glb-blender.py','Studio/hair-*.js','scripts/*hair-*.mjs','scripts/*hair-*.py','scripts/build-hair-head.mjs','Studio/head-*.js','Studio/attached-face.js','scripts/*attached-face*','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
       - run: node scripts/build-hair-head.mjs --check
       - run: node scripts/test-hairlab.mjs
       - run: node scripts/test-hair-appearance.mjs
+      - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
       - run: node scripts/test-signed-face-zones.mjs
@@ -26,6 +27,7 @@ jobs:
       - run: node scripts/test-expression-library.mjs
       - run: node scripts/test-head-reference-set.mjs
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HEAD_LAYER_FIXTURE=/tmp/head-layer.nom node scripts/test-head-fit.mjs
+      - run: POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh node scripts/test-hair-attachment.mjs
       - run: POSEL_ASSEMBLY_FIXTURE=/tmp/p13-assembly.nom POSEL_ATTACHED_FACE_FIXTURE=/tmp/p59-face-fixture.json node scripts/test-head-assembly.mjs
       - run: POSEL_HEAD_PACK_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_INDEXED_HEAD_NATIVE=/tmp/indexed-head.nom POSEL_ARTIST_HEAD_NATIVE=/tmp/artist-components-head.nom node scripts/test-indexed-head-assembly.mjs
       - run: node scripts/prepare-headless-own.mjs
@@ -33,6 +35,7 @@ jobs:
       - name: Independent native head EXPRESSION layer reader
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
+          python scripts/check-hair-nom.py /tmp/nom_file.py /tmp/h4-hair-native.nom
           python scripts/check-head-layer.py /tmp/nom_file.py /tmp/head-layer.nom
           python scripts/check-assembly-nom.py /tmp/nom_file.py /tmp/p13-assembly.nom
           python scripts/check-indexed-head.py /tmp/nom_file.py /tmp/indexed-head.nom /tmp/artist-components-head.nom
@@ -43,6 +46,8 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 &
           POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh python scripts/smoke-hairlab.py
           python scripts/smoke-hair-appearance.py
+          POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh python scripts/smoke-hair-attachment.py
+          python scripts/smoke-hair-offline.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py
           python scripts/smoke-expression-presets.py

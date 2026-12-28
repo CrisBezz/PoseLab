@@ -379,3 +379,6 @@
 
 ## 2026-12-28 — HairLab H3.0
 - H2 iPad PASS at 18:24 AEST. H3 original RGBA four-tile strand atlas, transparent local PNG import, six palette presets and live alpha cutoff/roughness/density/highlights, per-card tile UVs, exact PNG/opacity output and embedded RGBA MASK GLB. Verified actual browser H2/H3, fitted-head, migration, image bytes and independent Blender import of 3,840-triangle Bob with alpha clip. Nomad demo 403; physical Nomad appearance remains to be validated. Body/Head unchanged.
+
+## 2026-12-28 — HairLab H4.0 / Body Studio P60.2
+- H3 iPad PASS 18:58 and native maps requested. Native RGBA + binary cutoff opacity NOM, actual pinned reader and Blender native import; separate textured hair attached through verified source GNM scalp correspondence, portable character/head/hair, independent HAIR POSE, actual mobile and cold offline Body export. H4 export atlas preview and head-scaled BoxLab key/fill/rim realtime Studio with alpha-tested shadows, anisotropic sheen and PNG capture. User asked for gravity/anti-gravity and strand grooming in future H5–H7. No Sisir proprietary engine; physical Nomad/iPad acceptance pending.
