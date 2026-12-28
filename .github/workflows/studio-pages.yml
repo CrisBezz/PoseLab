@@ -103,6 +103,7 @@ jobs:
           python scripts/smoke-physique.py
           python scripts/smoke-starting-physique.py
           python scripts/smoke-physique-fit.py
+          POSEL_LOW_CONTRAST_OFFLINE=1 python scripts/smoke-low-contrast-mask.py
           python scripts/smoke-reference-set.py
           python scripts/smoke-turnaround-sheet.py
           python scripts/smoke-own.py

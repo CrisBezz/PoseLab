@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cropRect,cropPixels} from '../Studio/turnaround-sheet.js';
+import {cropRect,cropPixels,cropDragKind,dragCrop} from '../Studio/turnaround-sheet.js';
 const r=cropRect({x:31.1,y:30.2},{x:-3,y:-2},40,40);assert.deepEqual(r,{x:0,y:0,w:32,h:31});
 assert.equal(cropRect({x:10,y:10},{x:15,y:15},40,40),null);
 const p={width:40,height:40,data:Uint8ClampedArray.from({length:40*40*4},(_,i)=>i%251)};
@@ -7,3 +7,16 @@ const c=cropPixels(p,{x:11,y:7,w:20,h:19});assert.equal(c.data.length,20*19*4);
 for(let y=0;y<c.height;y++)assert.deepEqual(c.data.subarray(y*80,(y+1)*80),p.data.subarray(((y+7)*40+11)*4,((y+7)*40+31)*4));
 assert.throws(()=>cropPixels(p,{x:30,y:0,w:20,h:20}),/complete reference/);
 console.log('Turnaround sheet integer crop, reverse drag, exact RGBA/alpha and bounds PASS');
+
+const editable={x:100,y:120,w:300,h:400},origin={x:250,y:320};
+const handle=(x,y)=>cropDragKind(editable,{x,y},12,12);
+assert.deepEqual([handle(100,120),handle(250,120),handle(400,120),handle(100,320),handle(400,320),handle(100,520),handle(250,520),handle(400,520)],['nw','n','ne','w','e','sw','s','se']);
+assert.equal(handle(250,320),'move');assert.equal(cropDragKind({x:100,y:100,w:20,h:180},{x:110,y:190},24,24),'move');assert.equal(handle(30,30),'draw');
+assert.deepEqual(dragCrop('move',editable,origin,{x:-200,y:300},640,720),{x:0,y:100,w:300,h:400});
+assert.deepEqual(dragCrop('move',editable,origin,{x:800,y:1000},640,720),{x:340,y:320,w:300,h:400});
+assert.deepEqual(dragCrop('nw',editable,{x:100,y:120},{x:-20,y:-40},640,720),{x:0,y:0,w:400,h:520});
+assert.deepEqual(dragCrop('se',editable,{x:400,y:520},{x:200,y:20},640,720),{x:100,y:120,w:100,h:16});
+assert.deepEqual(dragCrop('w',editable,{x:100,y:320},{x:500,y:80},640,720),{x:384,y:120,w:16,h:400});
+assert.deepEqual(dragCrop('n',editable,{x:250,y:120},{x:490,y:200},640,720),{x:100,y:200,w:300,h:320});
+assert.deepEqual(editable,{x:100,y:120,w:300,h:400});
+console.log('Eight source-pixel resize handles, move/clamp, min size, immutable prior crop PASS');

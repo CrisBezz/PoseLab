@@ -1,10 +1,10 @@
-import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P18.0';
+import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P44.0';
 import {ROWS} from './physique-fit.js?v=P18.0';
 import {frontRegionConstraints} from './physique-regions.js?v=P18.0';
 import {openMaskEditor} from './physique-mask-editor.js?v=P18.0';
 import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P18.0';
 import {openComparison} from './physique-compare-ui.js?v=P19.0';
-import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P21.0';
+import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P44.0';
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 async function imagePixels(file,maxSide=768){
  if(!file||file.size>32*1024*1024)throw Error('Choose a photo up to 32 MiB.');
@@ -71,6 +71,7 @@ export function openPhysiqueFit(api){
  function describeMask(v){
   if(v.manual)return 'Silhouette ready · manually corrected. Check the full outline.';
   if(v.mask.alpha&&v.mask.tight)return 'Silhouette ready · tightly trimmed transparent PNG. Check the whole figure is present.';
+  if(v.mask.lowContrast)return 'Silhouette ready · low contrast, stable automatic tolerance. Check the overlay.';
   if(v.mask.method==='light'||v.mask.method==='dark')return 'Silhouette ready · '+v.mask.method+' figure on shaded background. Check the overlay.';
   return 'Silhouette ready · inspect the edges.';
  }

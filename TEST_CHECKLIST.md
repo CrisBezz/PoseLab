@@ -1,3 +1,9 @@
+# P44.0 consolidated iPad acceptance — Match Physique
+- [ ] Shape → Match physique from photos → Sheet · Photos/Files. Draw, then drag the crop interior to move; resize all edges/corners. Resize a narrow side crop. Reset unassigned crop edit. Assign front/side, tap an assigned rectangle or choose its view and refine/reassign; other views stay unchanged. Apply only assigned edits. Cancel leaves previous references intact.
+- [ ] Load softly shaded/low-contrast full-body photo with default Auto tolerance; inspect indicated mask and overlay, including crown/feet/limb gaps. Try explicit method/tolerance; return to Auto. Completely ambiguous photos may still refuse; manual correction remains available.
+- [ ] Transparent PNG with actual enclosed background (e.g. hands on hips) retains hole; ordinary reference geometry unaffected. Save reference set, reopen and confirm exact editable masks and settings.
+- [ ] Fit multi-view physique, review silhouette against photos, apply shape and preserve pose, undo. Head Studio shared crop and existing photo fit remain available. Test P43 workflow and viewport access.
+
 # P43.0 consolidated iPad acceptance — artist workflow
 - [ ] Landscape and portrait: four tabs Character / Shape / Pose / Export, compact right dock; Panel button hides and restores dock. Character name, rig status and subdivision level visible. Freely switch stages without resetting shape or pose.
 - [ ] Character: choose GNM physique, try Own import and fit/bind only when needed; locate High-resolution GNM Levels 1–3. Open a previously saved Level 3 project and confirm full detail status and original Nomad export.

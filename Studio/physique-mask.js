@@ -2,6 +2,15 @@
 // No ML guessing or uploads; expose mask for inspection.
 import {ROWS} from './physique-fit.js?v=P18.0';
 export function extractMask(rgba,w,h,threshold=38,mode='auto'){
+ try{return extractOriginal(rgba,w,h,threshold,mode)}catch(e){
+  // Only recover an unrecognised, low-contrast silhouette in Auto. Never
+  // replace a successful existing mask, override explicit methods, or bypass
+  // the established multiple-figure and boundary refusals.
+  if(mode!=='auto'||threshold!==38||!/^No clear foreground figure found/.test(e.message))throw e;
+  const rescued=stableLowContrast(rgba,w,h);if(!rescued)throw e;return rescued;
+ }
+}
+function extractOriginal(rgba,w,h,threshold=38,mode='auto'){
  if(!Number.isInteger(w)||!Number.isInteger(h)||w<64||h<64||w*h>1024*1024||rgba.length!==w*h*4)throw Error('Choose a full-body reference, at least 64 pixels wide and tall.');
  const corners=[];for(const [x,y] of [[1,1],[w-8,1],[1,h-8],[w-8,h-8]])for(let j=0;j<7;j++)for(let i=0;i<7;i++){let k=((y+j)*w+x+i)*4;corners.push([rgba[k],rgba[k+1],rgba[k+2],rgba[k+3]])}
  // Tight cutouts can occupy most corner patches (especially a profile).
@@ -32,6 +41,26 @@ export function extractMask(rgba,w,h,threshold=38,mode='auto'){
  for(let i=0;i<mask.length;i++)mask[i]=rgba[i*4+3]>100&&dist(rgba[i*4],rgba[i*4+1],rgba[i*4+2])>=threshold?1:0;
  return finishMask(mask,w,h,false,'plain');
 }
+// Lower contrast is acceptable when two independent tolerance values agree
+// on the same complete, isolated figure. Restrict this rescue to the already
+// supported plain or coherent shaded studio background models.
+function stableLowContrast(rgba,w,h){
+ if(hasExteriorAlpha(rgba,w,h))return null;
+ const background=localBackground(rgba,w,h);
+ if(!background.coherent)return null;
+ const candidates=[];
+ for(const method of background.range<3?['plain']:['light','dark','plain']){
+  const levels=method==='plain'?[12,18]:[18,32];
+  try{const a=extractOriginal(rgba,w,h,levels[0],method),b=extractOriginal(rgba,w,h,levels[1],method);
+   if(a.tight||b.tight||Math.abs(a.y0-b.y0)>1||Math.abs(a.y1-b.y1)>1)continue;
+   let n=0,k=0;for(let i=0;i<a.mask.length;i++){n+=a.mask[i]|b.mask[i];k+=a.mask[i]&b.mask[i]}
+   if(k/n>=.98)candidates.push({...b,lowContrast:true});
+  }catch{}
+ }
+ // Never silently choose between conflicting plausible masks.
+ if(candidates.length!==1)return null;return candidates[0];
+}
+
 export function hasExteriorAlpha(rgba,w,h){
  let transparent=0,borderTransparent=0,border=0;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const clear=rgba[(y*w+x)*4+3]<128;if(clear)transparent++;if(x===0||x===w-1||y===0||y===h-1){border++;if(clear)borderTransparent++}}
@@ -69,7 +98,10 @@ function finishMask(mask,w,h,alpha,method){
  if(!largest||maxSize<.015*w*h)throw Error('No clear foreground figure found. Try adjusting Background tolerance.');
  if(components.some(n=>n>maxSize*.22))throw Error('More than one large foreground component. Crop to a single full character.');
  mask.fill(0);for(const i of largest)mask[i]=1;
- // Fill enclosed holes only. Gaps open to the background (between legs/arms) remain.
+ // Authoritative alpha distinguishes enclosed background (e.g. hands on
+ // hips) from opaque shading breaks. Do not fill transparent negative space.
+ if(alpha)return maskBounds(mask,w,h,true,method);
+ // Opaque detector only: fill enclosed holes. Gaps open to background remain.
  seen.fill(0);for(let x=0;x<w;x++)for(const i of [x,(h-1)*w+x])if(!mask[i]&&!seen[i])flood(i,0,seen);
  for(let y=0;y<h;y++)for(const i of [y*w,y*w+w-1])if(!mask[i]&&!seen[i])flood(i,0,seen);
  for(let i=0;i<mask.length;i++)if(!seen[i])mask[i]=1;

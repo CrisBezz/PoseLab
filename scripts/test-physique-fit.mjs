@@ -71,6 +71,12 @@ const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,
  }
  // A narrow alpha-cutout with opaque corner patches: current algorithm must use
  // exterior transparency, not require most corner samples to be transparent.
+ // Preserve a known enclosed alpha-clear area inside the connected figure.
+ const alphaSource=render(tightTarget,0),alphaTruth=extractMask(alphaSource,W,H),alphaPixels=alphaSource.slice();
+ const holeX=Math.round((alphaTruth.x0+alphaTruth.x1)/2),holeY=Math.round(alphaTruth.y0+alphaTruth.height*.32),holeExpected=alphaTruth.mask.slice();
+ for(let y=holeY-3;y<=holeY+3;y++)for(let x=holeX-3;x<=holeX+3;x++){assert(alphaTruth.mask[y*W+x]);holeExpected[y*W+x]=0}
+ for(let i=0;i<holeExpected.length;i++)alphaPixels[i*4+3]=holeExpected[i]?255:0;
+ assert.deepEqual(extractMask(alphaPixels,W,H).mask,holeExpected,'authoritative enclosed alpha negative space');
  const narrowW=87,narrowH=579,narrow=new Uint8Array(narrowW*narrowH*4);
  for(let y=0;y<narrowH;y++){let left=y<80?8:y>535?0:23,right=y<80?83:y>535?86:69;if(y===0){left=29;right=65}for(let x=left;x<=right;x++)narrow[(y*narrowW+x)*4+3]=255}
  const ns=extractMask(narrow,narrowW,narrowH);assert(ns.alpha&&ns.tight&&ns.height===narrowH);
@@ -99,7 +105,36 @@ const white=new Uint8Array(W*H*4).fill(255);assert.throws(()=>extractMask(white,
    assert.deepEqual(m.mask,extractMask(shaded,W,H,38,sign===1?'light':'dark').mask);
   }
  }
-
+ // Default Auto only: stable, genuinely low-contrast opaque render masks.
+ // Source topology is authentic GNM; recolour the known foreground and
+ // verify pixel overlap instead of treating successful extraction as proof.
+ for(const axis of [0,2]){
+  const original=render(tightTarget,axis),truth=extractMask(original,W,H,38,'plain');
+  for(const kind of ['uniform','colour','gradient']){
+   const im=new Uint8Array(original.length);
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,m=truth.mask[i],bg=kind==='gradient'?100+20*y/(H-1)+6*x/(W-1):120;
+    im.set(kind==='colour'?[120+14*m,120-14*m,120,255]:[bg+(kind==='gradient'?10:14)*m,bg+(kind==='gradient'?10:14)*m,bg+(kind==='gradient'?10:14)*m,255],i*4);
+   }
+   const rescued=extractMask(im,W,H);assert(rescued.lowContrast,kind);
+   let intersection=0,union=0;for(let i=0;i<rescued.mask.length;i++){intersection+=rescued.mask[i]&truth.mask[i];union+=rescued.mask[i]|truth.mask[i]}
+   assert(intersection/union>.98,kind+' IoU '+intersection/union);console.log('Default Auto low contrast',axis,kind,(intersection/union).toFixed(5));
+   assert.throws(()=>extractMask(im,W,H,38,'plain'),/No clear|boundary|uniform|standing/);
+   assert.throws(()=>extractMask(im,W,H,55,'auto'),/No clear|boundary|uniform|standing/);
+  }
+  const noise=new Uint8Array(original.length);for(let i=0;i<noise.length;i+=4){const k=(i/4),v=120+((k*23+Math.floor(k/W)*37)%5)-2;noise.set([v,v,v,255],i)}
+  assert.throws(()=>extractMask(noise,W,H),/No clear/);
+  if(axis===2){
+   const duplicates=new Uint8Array(original.length),cropped=new Uint8Array(original.length);
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,shift=Math.round(W*.23),cropOffset=truth.x0+5;
+    const twin=(x>=shift&&truth.mask[y*W+x-shift])||(x+shift<W&&truth.mask[y*W+x+shift]),cut=x+cropOffset<W&&truth.mask[y*W+x+cropOffset];
+    for(const [out,m] of [[duplicates,twin],[cropped,cut]]){const q=120+(m?14:0);out.set([q,q,q,255],i*4)}
+   }
+   assert.throws(()=>extractMask(duplicates,W,H),/No clear/,'ambiguous foreground is never rescued');
+   assert.throws(()=>extractMask(cropped,W,H),/No clear/,'cropped foreground is never rescued');
+  }
+ }
 
 function verifySample(asset,sample){
  const text=JSON.stringify(sample)+'\n';if(process.argv.includes('--write-sample'))fs.writeFileSync(asset,text);else{

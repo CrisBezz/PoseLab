@@ -6,7 +6,7 @@ import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';
 import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
 import {decodePhoto,MEDIAPIPE_ROOT} from '../Studio/photo-detector.js?v=P21.0';
-import {openTurnaroundSheet} from '../Studio/turnaround-sheet-ui.js?v=P21.0';
+import {openTurnaroundSheet} from '../Studio/turnaround-sheet-ui.js?v=P44.0';
 import {openHeadCrop} from './head-crop-ui.js?v=P21.0';
 import {saveHeadReferenceSet,readHeadReferenceSet} from './head-reference-set.js?v=P22.0';
 import {openHeadReview} from './head-review-ui.js?v=P22.0';
