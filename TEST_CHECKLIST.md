@@ -1,3 +1,9 @@
+# HairLab H2.0 iPad acceptance
+- [ ] Open HairLab via Body Studio → Workspace or Head Studio header. Initial Short crop on original GNM; try Bob/Side sweep, orbit, Side and Wire (true quad edges), hide/show groups.
+- [ ] Clear hair, choose Crown or Fringe then Draw. Draw a stroke starting on the scalp, outwards in the viewport. Select card, change width/tip/twist/segments/cross curve; Edit to drag a guide node in screen space, root slides on actual head. Draw symmetry creates opposite guide. Undo/Redo and interrupted touch cancellation.
+- [ ] With selected card duplicate/mirror, adjust spread count/radius and Distribute on scalp. Select card/assign group; hide/show. Comb on active group (radius/strength), Smooth; root anchored. Two-finger pan/pinch and portrait panel.
+- [ ] Head → Latest fitted head after Head Studio Send fitted head to Body, or Open .poseheadmesh; changing head asks confirmation/clears previous cards. Try a starter on fitted head. Save .posehair; Open restores all guides, groups and exact head. Export visible hair OBJ/NOM/GLB; Nomad import quad geometry with UVs. H2 untextured only, no auto body attachment yet.
+
 # P54–P60.0 integrated device acceptance
 One test round, P53 iPad PASS retained; browser results alone are not device PASS.
 - [ ] P54 Shape → Match physique from photos → Open references and choose provided PoseLab - P54 Guide Calibration.poserefs. Side → Calibrate this view: crown 5%, sole 5%, centre +6%, confidence override 10/10%. Drag cyan line, reset, compare fit; save/reopen. Front settings should not change. Try own clear references with correct barefoot height and individual calibration.

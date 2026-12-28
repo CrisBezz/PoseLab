@@ -373,3 +373,6 @@
 ## 2026-12-28 — P54–P60.0 artist bundle
 - P53 iPad PASS 17:09 AEST. P54 independent per-reference confidence and reversible crown/sole/centre registration, original source and exact .poserefs reopen. P55 selected local fields and unchanged unrelated surface; P56 guarded live main-viewport blend with exact Cancel/history/native layers; integrated browser proof.
 - P57/P58 guided anatomical and posed reference fitting, reference-only two-view pose estimate, independent GNM rasters and held-out shape, editable marks and conservative refusal. P59 genuine mapped face detail, separate HEAD FIT and independent native layers. P60 real five-view detection and bounded complete-chain limb fit, bidirectional actual surface guard vs original and pose-only, exact source/UV/project/NOM.
+
+## 2026-12-28 — HairLab H1–H2.0
+- Independent genuine GNM reference head, curve-to-quad ribbon geometry and UVs, brush comb/smooth, scalp distribution, mirrored draw, group visibility and reassignment, three editable starters, portable .posehair, hair-only OBJ/NOM/GLB. No imported Sisir generator or code. Body P60.1/Head P51.1 navigation only. Actual local numeric and browser tests with genuine fitted head pack passed. Physical acceptance pending.

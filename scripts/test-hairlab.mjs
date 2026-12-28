@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {Vector3} from '../Studio/vendor/three.module.js';
+import {defaultStyle,makeGuide,validateGuide,validateProject,ribbon,mirrorGuide,reRoot,smoothGuide,deformGuide,collectCards} from '../HairLab/cards.js';
+import {ownOBJ,ownNOM} from '../Studio/own-export.js';
+import {buildPosedGLB} from '../Studio/posed-glb.js';
+const raw=gunzipSync(fs.readFileSync('HairLab/gnm-head.bin.gz'));assert.equal(createHash('sha256').update(raw).digest('hex'),'bd5a59b5cdf2fc376e7881d4508bf044745b9881a9b33f7af65d55680f61b71e');assert.equal(raw.length,17821*12+17662*8);
+const g=makeGuide(1,'Crown',[[.02,1.7,.01],[.045,1.73,.035],[.065,1.69,.07],[.08,1.65,.1]],[0,1,0],{...defaultStyle(),width:.04,segments:20,twist:85,arch:.4});
+const r=ribbon(g);assert.equal(r.quads.length,20*2*4);assert.equal(r.positions.length,21*3*3);assert(r.positions.every(Number.isFinite));
+const v=i=>new Vector3(...r.positions.subarray(i*3,i*3+3));
+for(let i=0;i<r.triangles.length;i+=3){const [a,b,c]=Array.from(r.triangles.subarray(i,i+3),v);assert(b.sub(a).cross(c.sub(a)).length()>1e-10)}
+assert(Math.abs(v(1).distanceTo(new Vector3(...g.points[0])))<2e-7);
+assert(Math.abs(v(61).distanceTo(new Vector3(...g.points.at(-1))))<2e-7);
+assert(r.uvs.every(x=>x>=0&&x<=1));assert.equal(r.uvs[1],1);assert.equal(r.uvs.at(-1),0);
+const m=mirrorGuide(g,2,.01);assert(Math.abs(m.points[0][0])<1e-9);assert.equal(m.twist,-85);
+const moved=reRoot(g,3,[.1,1.7,0],[1,0,0]);assert.deepEqual(moved.points[0],[.1,1.7,0]);for(let i=1;i<g.points.length;i++)assert(Math.abs(new Vector3(...moved.points[i]).distanceTo(new Vector3(...moved.points[0]))-new Vector3(...g.points[i]).distanceTo(new Vector3(...g.points[0])))<1e-12);
+const sm=smoothGuide(g,.5),comb=deformGuide(g,[[.2,.2,.2],[.01,0,0],[.02,0,0],[.01,0,0]]);
+assert.deepEqual(sm.points[0],g.points[0]);assert.deepEqual(sm.points.at(-1),g.points.at(-1));assert.notDeepEqual(sm.points,g.points);assert.deepEqual(comb.points[0],g.points[0]);assert.equal(comb.points[1][0],g.points[1][0]+.01);
+const project={format:'PoseLab HairLab',version:1,head:null,guides:[g,m,{...moved,group:'Sides'}],hidden:['Sides']};assert.deepEqual(validateProject(JSON.parse(JSON.stringify(project))),project);assert.throws(()=>validateProject({...project,guides:[g,g]}));assert.throws(()=>validateGuide({...g,segments:90000}));assert.throws(()=>validateGuide({...g,points:[g.points[0],g.points[0]]}));
+const mesh=collectCards(project.guides,project.hidden);assert.equal(mesh.faceOffsets.length-1,80);assert.deepEqual(mesh.groups,['Crown']);assert(mesh.faceIndices.every(x=>x<mesh.positions.length/3));assert.deepEqual(Array.from(mesh.faceIndices),Array.from(mesh.uvIndices));
+const obj=new TextDecoder().decode(ownOBJ(mesh,mesh.positions));assert.equal((obj.match(/^f /gm)||[]).length,80);assert(obj.split('\n').filter(x=>x.startsWith('f ')).every(x=>x.split(' ').length===5));
+const nom=ownNOM(mesh,mesh.positions),dv=new DataView(nom.buffer,nom.byteOffset,nom.byteLength),json=JSON.parse(new TextDecoder().decode(nom.slice(72,72+Number(dv.getBigUint64(32,true)))));assert.equal(json.meshes[0].count_face,80);assert.equal(json.meshes[0].count_vertex,126);assert.equal(json.meshes[0].count_uv,126);
+const glb=buildPosedGLB(mesh,mesh.positions);assert.equal(glb.triangleCount,160);
+console.log('PASS: authentic GNM head checksum, curve endpoints, nondegenerate curved quads and UVs, mirror and reroot, pinned brush roots, project validation, OBJ/NOM/GLB face counts.');

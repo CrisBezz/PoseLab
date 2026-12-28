@@ -2,7 +2,7 @@ name: PoseLab Head Studio | verification
 on:
   push:
     branches: [main]
-    paths: ['HeadStudio/**','Studio/head-*.js','Studio/attached-face.js','scripts/*attached-face*','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
+    paths: ['HeadStudio/**','HairLab/**','scripts/*hairlab*','scripts/build-hair-head.mjs','Studio/head-*.js','Studio/attached-face.js','scripts/*attached-face*','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python scripts/hydrate-head-test-assets.py
+      - run: node scripts/build-hair-head.mjs --check
+      - run: node scripts/test-hairlab.mjs
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
       - run: node scripts/test-signed-face-zones.mjs
@@ -38,6 +40,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: |
           python -m http.server 8765 --bind 127.0.0.1 &
+          POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh python scripts/smoke-hairlab.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py
           python scripts/smoke-expression-presets.py

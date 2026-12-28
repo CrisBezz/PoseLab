@@ -1,3 +1,8 @@
+# HairLab separate track
+- H1–H2.0 bundled: editable scalp-rooted quad ribbons on original GNM/fitted head, touch grooming, symmetry, root distribution, three editable starter styles, groups, portable project and opaque geometry export. Physical iPad acceptance pending.
+- H3: procedurally generate or import hair atlases, colour/highlights and transparency cutouts, preserve per-card UV selection; actual textured alpha GLB export and separate Nomad material compatibility test. No Sisir proprietary generator.
+- H4: use the original head source and verified placement/rig transform to attach separate hairstyle to body and export; preserve individual head/body expression/pose layers. Optional solid sculpted-lock mode later. P60 body benchmark plan remains separate.
+
 # PoseLab roadmap — wide packages
 - P54–P60.0 artist workflow bundle: per-view calibration, selected local refinement, guarded 3D fit preview, posed-reference/manual anatomical evidence and reference-only pose estimate, separate attached face detail and editable layers, conservative adaptive Own limb lengths. Tests; actual device acceptance pending. Next prioritize device defects and measured performance profiling (actual iPad benchmark before optimising; no blind rewrite, no Level 4 without measured memory).
 - P53.0 optional body-focused confidence for hair/footwear in Match Physique, actual silhouette and photo-overlay comparison with independently reported quality, touch-adjustable bands, sample and saved reference settings. Test real turnarounds; continue conservative evidence-based subject isolation and fit refinement. No universal reconstruction claim. Cris confirmed P53.0 iPad PASS 28 Dec at 17:09 AEST.
