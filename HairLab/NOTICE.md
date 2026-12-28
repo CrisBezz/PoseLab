@@ -5,3 +5,5 @@ HairLab guide raster interaction and curve-to-ribbon geometry are original PoseL
 HairLab H4 Studio preview adapts the original BoxLab Studio key/fill/rim light rig and light direction controls from CrisBezz/BoxLab commit be2b0644b7b3c9a79c52df986fbf607140de5031 (src/render-modes.js, src/studio-polish.js, src/studio-light-angle.js); scaled shadow frustum and card material added for HairLab. No proprietary Sisir rendering engine, no BoxLab/Helios runtime changes.
 
 H5–H7 guide shaping, strand generation, tangent-lit preview and envelope/lock baking are original HairLab code built on the same Three.js and PoseLab geometry. No proprietary Sisir generator or shader is embedded.
+
+H8 dense fibre preview uses original camera-facing tapered ribbon shader, actual source head nearest-triangle anchor queries and Three.js directional shadow depth pipeline. No proprietary Sisir renderer or copied shader.

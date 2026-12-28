@@ -84,7 +84,7 @@ function frameAt(path,u){
 // over the actual card width. Clumping only affects downstream positions. Curl
 // and stray splay gradually rise after the pinned root. Longer variations
 // continue tangent-wise beyond the guide's end; shorter ones stop along it.
-function oneStrand(g,path,o,index){
+function oneStrand(g,path,o,index,rootSpread=0){
  const rand=randomFor(o.seed,g.id,index),theta=rand()*tau,rho=Math.sqrt(rand()),
   spreadX=Math.cos(theta)*rho,spreadY=Math.sin(theta)*rho,
   lengthFactor=1+o.lengthVariation*(-1+1.25*rand()),
@@ -95,7 +95,7 @@ function oneStrand(g,path,o,index){
  for(let i=0;i<=o.samples;i++){
   const t=i/o.samples,u=t*lengthFactor,k=clamp(u),f=frameAt(path,u),
    grow=smooth(t/.25),
-   rootHalf=Math.min(g.width*.14,.007)*o.width,
+   rootHalf=Math.min(g.width*(.14+.24*rootSpread),.007+.012*rootSpread)*o.width,
    fullHalf=g.width*.5*o.width*(1-(1-g.taper)*k),
    half=(rootHalf+(fullHalf-rootHalf)*grow)*(1-.9*o.clump*smooth(t/.85)),
    sx=spreadX*half,sy=spreadY*half*.27,
@@ -117,7 +117,7 @@ function oneStrand(g,path,o,index){
  return {guideId:g.id,group:g.group,index,points,colorFactor,flyaway,lengthFactor};
 }
 
-export function generateStrands(input,options={}){
+function generate(input,options,densityMultiplier,cap,rootSpread=0){
  const o=validateStrandOptions(options);
  if(!Array.isArray(input)||input.length>MAX_GUIDES)throw Error('Invalid strand guide list.');
  if(!input.length)return [];
@@ -125,10 +125,21 @@ export function generateStrands(input,options={}){
  if(new Set(guides.map(g=>g.id)).size!==guides.length)throw Error('Duplicate hair strand guide identity.');
  // Proportionate global cap: every guide gets an equal share within 1 strand.
  // Avoids starving later groups when the artist requests a dense full head.
- const total=Math.min(MAX_STRANDS,guides.length*o.density),base=Math.floor(total/guides.length),extra=total-guides.length*base,out=[];
+ const total=Math.min(cap,guides.length*o.density*densityMultiplier),base=Math.floor(total/guides.length),extra=total-guides.length*base,out=[];
  for(let j=0;j<guides.length;j++){
   const g=guides[j],path=frames(g,Math.max(24,o.samples));
-  for(let i=0;i<base+(j<extra?1:0);i++)out.push(oneStrand(g,path,o,i));
+  for(let i=0;i<base+(j<extra?1:0);i++)out.push(oneStrand(g,path,o,i,rootSpread));
  }
  return out;
+}
+
+// The groom and export engine keep the accepted 4096 cap and exact first-N
+// paths. Render density samples more of the very same stable seeded field.
+export const MAX_RENDER_STRANDS=16384;
+export function generateStrands(input,options={}){return generate(input,options,1,MAX_STRANDS)}
+export function generateRenderStrands(input,options={},quality='studio',rootSpread=0){
+ const levels={draft:[3,4096],studio:[6,8192],fine:[12,MAX_RENDER_STRANDS]};
+ if(!Object.hasOwn(levels,quality))throw Error('Invalid strand render quality.');
+ if(!range(rootSpread,0,1))throw Error('Invalid render root spread.');
+ return generate(input,options,...levels[quality],rootSpread);
 }

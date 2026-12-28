@@ -5,8 +5,9 @@
 - H4.1: finger orbit in every mode, Pencil/mouse scalp/guide editing and background orbit, bounded pick tolerance with stable gesture ownership; Cris confirmed H4.1 iPad PASS 21:08 AEST.
 - H5 in H7.0: gravity/anti-gravity, stiffness, root lift and directional comb with one live Apply/Cancel; exact root/segment lengths.
 - H6 in H7.0: true deterministic 3D strands with density/clumping/length/curl/flyaways/spread, tangent-lit line preview / hybrid, max4096.
-- H7.0: actual representative envelope card bake (existing atlas), closed quad sculpt lock preview + geometry NOM/OBJ/GLB. Device acceptance pending.
-- H8 next: artist-quality Sisir-inspired strand render, coverage/lighting/shadows and possible actual groom-specific atlas bake; assess realism/performance on iPad. P60 body benchmark plan remains separate.
+- H7.0: actual representative envelope card bake (existing atlas), closed quad sculpt lock preview + geometry NOM/OBJ/GLB. Cris passed H7.0 at 21:37 AEST.
+- H8.0: dense view-only GPU tapered strand ribbons, up to 16k, actual shadow depth pass, root coverage and studio render controls. Device acceptance pending.
+- H9: more realistic original starter hairstyles, natural partings, layers and distinct silhouettes. Future actual groom-specific atlas bake and further optical quality after iPad feedback. P60 body benchmark plan remains separate.
 
 # PoseLab roadmap — wide packages
 - P54–P60.0 artist workflow bundle: per-view calibration, selected local refinement, guarded 3D fit preview, posed-reference/manual anatomical evidence and reference-only pose estimate, separate attached face detail and editable layers, conservative adaptive Own limb lengths. Tests; actual device acceptance pending. Next prioritize device defects and measured performance profiling (actual iPad benchmark before optimising; no blind rewrite, no Level 4 without measured memory).

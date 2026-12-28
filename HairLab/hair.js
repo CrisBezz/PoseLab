@@ -13,9 +13,10 @@ import {texturedHairNOM,hairCutoutPixels} from '../Studio/hair-nom.js?v=H4.0';
 import {writeHairHandoff} from '../Studio/hair-handoff.js?v=H4.0';
 import {createHairStudio} from './studio-look.js?v=H4.0';
 import {shapeGroom} from './groom-shape.js?v=H7.0';
-import {generateStrands,validateStrandOptions,DEFAULT_STRAND_OPTIONS,MAX_STRANDS} from './strands.js?v=H7.0';
+import {generateStrands,validateStrandOptions,DEFAULT_STRAND_OPTIONS,MAX_STRANDS} from './strands.js?v=H8.0';
 import {bakeCards,bakeLocks} from './groom-bake.js?v=H7.0';
 import {makeStrandPreview,updateStrandLight} from './strand-preview.js?v=H7.0';
+import {makeFibreRender,updateFibreRender,DEFAULT_RENDER_SETTINGS,validateRenderSettings} from './fibre-render.js?v=H8.0';
 const $=id=>document.getElementById(id),on=(id,fn)=>$(id).addEventListener('click',fn),V=a=>new T.Vector3(...a),A=v=>v.toArray(),clone=structuredClone;
 const viewport=$('viewport'),scene=new T.Scene();scene.background=new T.Color('#2b323b');
 const camera=new T.OrthographicCamera(-.22,.22,.22,-.22,.001,20),renderer=new T.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor('#2b323b');$('canvas').append(renderer.domElement);const canvas=renderer.domElement;
@@ -27,6 +28,7 @@ let head=null,headRaw=null,defaultData=null,center=new T.Vector3(),bounds=new T.
 let appearance=defaultAppearance(),atlasPixels=null,atlasTexture=null,atlasKey=null,atlasImported=null;
 let guides=[],hidden=[],selected=null,group='Crown',style=defaultStyle(),nextId=1,mode='view',sym=false,history=[],redo=[],gesture=null,touchNav=null,busy=false,dirty=true,wire=false,showGuides=true;
 let strandSettings={...DEFAULT_STRAND_OPTIONS},groomView='cards',shapePreview=null,groomFrame=0,strandFrame=0,strandBefore=null;
+let renderSettings={...DEFAULT_RENDER_SETTINGS},renderTimer=0,renderRevision=0,renderPending=false,lastGroomView='cards';
 const groomKnobs=[['groomGravity','gravity',0],['groomStiff','stiffness',.45],['groomLift','rootLift',0],['groomX','combX',0],['groomZ','combZ',0]];
 const strandKnobs=[['strandDensity','density'],['strandClump','clump'],['strandLength','lengthVariation'],['strandCurl','curl'],['strandFlyaways','flyaways'],['strandWidth','width']];
 const shownGuides=()=>shapePreview??guides;
@@ -34,7 +36,7 @@ const visibleStrands=(source=shownGuides())=>generateStrands(source.filter(visib
 const lockMesh=(source=shownGuides())=>bakeLocks(source,visibleStrands(source),{widthScale:+$('bakeWidth').value,hidden});
 const studio=createHairStudio(renderer,scene,workingLights,()=>{dirty=true});
 const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.enablePan=true;orbit.enableZoom=true;orbit.minZoom=.25;orbit.maxZoom=12;orbit.touches.ONE=T.TOUCH.ROTATE;orbit.touches.TWO=T.TOUCH.DOLLY_PAN;orbit.enabled=false;orbit.addEventListener('change',()=>{dirty=true;resizeNodes()});
-function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;const a=w/h;camera.left=-zoomSpan/2*a;camera.right=zoomSpan/2*a;camera.top=zoomSpan/2;camera.bottom=-zoomSpan/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);resizeNodes();dirty=true}
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;const a=w/h;camera.left=-zoomSpan/2*a;camera.right=zoomSpan/2*a;camera.top=zoomSpan/2;camera.bottom=-zoomSpan/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);resizeNodes();refreshFibreUniforms();dirty=true}
 new ResizeObserver(resize).observe(viewport);resize();
 function loop(){requestAnimationFrame(loop);if(dirty){renderer.render(scene,camera);dirty=false}}loop();
 const notify=s=>$('hint').textContent=s;
@@ -47,9 +49,9 @@ function commit(before){const after=snapshot();if(before.appearance.imported===a
 function action(fn){if(busy||!head||shapePreview)return;const before=snapshot();try{fn();rebuild();commit(before);sync()}catch(e){restore(before);fail(e)}}
 function undo(){if(busy||gesture||shapePreview||!history.length)return;redo.push(snapshot());restore(history.pop());notify('Undo')}
 function redoIt(){if(busy||gesture||shapePreview||!redo.length)return;history.push(snapshot());restore(redo.pop());notify('Redo')}
-function setMode(m){if(shapePreview)return;resetInput();mode=m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Finger · orbit; two fingers · pan and zoom',draw:'Pencil · draw from scalp outwards. Finger or background drag · orbit.',select:'Pencil · tap a card to select. Finger or background drag · orbit.',edit:'Pencil · drag a guide point. Finger or background drag · orbit.',comb:'Pencil · comb the active group. Finger or background drag · orbit.',smooth:'Pencil · smooth guides. Finger or background drag · orbit.'})[m])}
+function setMode(m){if(shapePreview)return;resetInput();if(groomView==='render'&&m!=='view')groomView=lastGroomView;mode=m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Finger · orbit; two fingers · pan and zoom',draw:'Pencil · draw from scalp outwards. Finger or background drag · orbit.',select:'Pencil · tap a card to select. Finger or background drag · orbit.',edit:'Pencil · drag a guide point. Finger or background drag · orbit.',comb:'Pencil · comb the active group. Finger or background drag · orbit.',smooth:'Pencil · smooth guides. Finger or background drag · orbit.'})[m])}
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>setMode(b.dataset.mode);
-function disposeChildren(g){for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()}}
+function disposeChildren(g){for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();o.customDepthMaterial?.dispose();if(o.material?.dispose)o.material.dispose()}}
 function meshGeo(p,t,uv){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setIndex(new T.BufferAttribute(t,1));if(uv)geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();return geo}
 function resizeNodes(){const s=zoomSpan/camera.zoom/Math.max(1,viewport.clientHeight)*5;for(const n of nodeGroup.children)n.scale.setScalar(s);dirty=true}
 function ensureAtlas(){
@@ -68,7 +70,7 @@ function materialSettings(g,isSel){return {color:textured()?0xffffff:isSel?0xf4d
 function refreshAppearance(){
  ensureAtlas();
  for(const m of cardGroup.children){const g=guides.find(h=>h.id===m.userData.id);if(!g)continue;const a=materialSettings(g,g.id===selected),mat=m.material,changed=mat.map!==a.map||!!mat.alphaTest!==!!a.alphaTest;mat.color.set(a.color);mat.map=a.map;mat.alphaTest=a.alphaTest;mat.roughness=a.roughness;const anisotropy=studio.enabled&&textured()?.58:0,sheen=studio.enabled&&textured()?.08:0;if(!!mat.anisotropy!==!!anisotropy||!!mat.sheen!==!!sheen)mat.needsUpdate=true;mat.anisotropy=anisotropy;mat.sheen=sheen;if(changed)mat.needsUpdate=true}
- if(studio.enabled)renderer.shadowMap.needsUpdate=true;refreshGroomView();dirty=true;
+ if(studio.enabled)renderer.shadowMap.needsUpdate=true;if(groomView==='render'&&strandGroup.children.some(m=>m.userData.fibreRender))refreshFibreUniforms();else refreshGroomView();dirty=true;
 }
 function rebuild(){
  ensureAtlas();
@@ -148,13 +150,13 @@ function brushTarget(x,y){
  return guides.some(g=>g.group===group&&visible(g)&&g.points.some(p=>{const q=project(p);return Math.hypot(q[0]-x,q[1]-y)<=reach}));
 }
 function ring(e){
- if(!['comb','smooth'].includes(mode)||e.pointerType==='touch'||navigation||(!gesture&&e.buttons)){ $('brushRing').hidden=true;return }
+ if(groomView==='render'||!['comb','smooth'].includes(mode)||e.pointerType==='touch'||navigation||(!gesture&&e.buttons)){ $('brushRing').hidden=true;return }
  const r=viewport.getBoundingClientRect(),b=$('brushRing'),d=+$('radius').value*2;b.hidden=false;b.style.width=b.style.height=d+'px';b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px'
 }
 function cancelGesture(){if(!gesture)return;const old=gesture;gesture=null;restore(old.before);$('brushRing').hidden=true}
 // Return false for genuine background so the same pointer can orbit instead.
 function start(e){
- if(busy||!head||e.button!==0||mode==='view'||shapePreview)return false;
+ if(busy||!head||e.button!==0||mode==='view'||shapePreview||groomView==='render')return false;
  if(mode==='draw'){const root=drawRoot(e.clientX,e.clientY);if(!root)return false;gesture={type:'draw',id:e.pointerId,before:snapshot(),points:[root.point],normal:root.normal,plane:planeFor(root.point)}}
  else if(mode==='select'){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}
  else if(mode==='edit'){const p=findNode(e.clientX,e.clientY);if(p===null){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}const g=current();if(!g)return false;gesture={type:'edit',id:e.pointerId,before:snapshot(),point:p,guide:g.id,plane:planeFor(g.points[p])}}
@@ -274,11 +276,11 @@ function starterHair(kind){
  group='Crown';rebuild();sync();notify(kind==='crop'?'Short crop · all cards editable.':kind==='bob'?'Bob · editable scalp-rooted cards.':'Side sweep · editable scalp-rooted cards.')
 }
 for(const b of document.querySelectorAll('[data-style]'))b.onclick=()=>action(()=>starterHair(b.dataset.style));
-function projectObject(){return {format:'PoseLab HairLab',version:2,head:headRaw,guides,hidden,appearance,strandSettings,groomView,bakeWidth:+$('bakeWidth').value}}
+function projectObject(){return {format:'PoseLab HairLab',version:2,head:headRaw,guides,hidden,appearance,strandSettings,groomView,renderSettings,bakeWidth:+$('bakeWidth').value}}
 on('sendBody',async()=>{try{if(!guides.some(visible))throw Error('Show some hair cards first.');await writeHairHandoff(JSON.stringify(projectObject()));notify('Editable cards sent locally. Open Body → HairLab / attach → Use latest hairstyle.')}catch(e){fail(e)}});
 on('save',()=>{if(!head)return;download(JSON.stringify(projectObject()),'HairLab.posehair','application/json')});
 on('open',()=>$('projectFile').click());
-$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;sync();try{if(f.size>9*1024*1024)throw Error('HairLab project exceeds 9 MiB.');const raw=JSON.parse(await f.text()),p=validateProject(raw),ss=validateStrandOptions(raw.strandSettings??DEFAULT_STRAND_OPTIONS),pv=['cards','strands','hybrid','locks'].includes(raw.groomView)?raw.groomView:'cards',bw=Number.isFinite(raw.bakeWidth)&&raw.bakeWidth>=.5&&raw.bakeWidth<=1.5?raw.bakeWidth:1,h=p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false};if(a.imported!==null)renderAtlas(a);appearance=a;strandSettings=ss;groomView=pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);guides=p.guides;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;rebuild();notify('HairLab project reopened with original guides and reference head.')}catch(e){fail(e)}finally{busy=false;sync()}});
+$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;sync();try{if(f.size>9*1024*1024)throw Error('HairLab project exceeds 9 MiB.');const raw=JSON.parse(await f.text()),p=validateProject(raw),ss=validateStrandOptions(raw.strandSettings??DEFAULT_STRAND_OPTIONS),pv=['cards','strands','hybrid','locks','render'].includes(raw.groomView)?raw.groomView:'cards',rs=validateRenderSettings(raw.renderSettings??DEFAULT_RENDER_SETTINGS),bw=Number.isFinite(raw.bakeWidth)&&raw.bakeWidth>=.5&&raw.bakeWidth<=1.5?raw.bakeWidth:1,h=p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false};if(a.imported!==null)renderAtlas(a);appearance=a;strandSettings=ss;groomView=pv;renderSettings=rs;lastGroomView=pv==='render'?'cards':pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);guides=p.guides;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;rebuild();notify('HairLab project reopened with original guides and reference head.')}catch(e){fail(e)}finally{busy=false;sync()}});
 on('export',()=>{try{ensureAtlas();const pixels=atlasPixels.slice(),mask=hairCutoutPixels(pixels,appearance.cutoff);$('exportAtlasPreview').getContext('2d').putImageData(new ImageData(pixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);let visible=0;for(let i=3;i<pixels.length;i+=4){pixels[i]=mask[i];if(mask[i])visible++}$('exportCutoutPreview').getContext('2d').putImageData(new ImageData(pixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);$('exportLookInfo').textContent='1024 × 512 atlas · '+Math.round(appearance.cutoff*100)+'% cutoff · '+Math.round(visible/(ATLAS_WIDTH*ATLAS_HEIGHT)*100)+'% of atlas pixels retained.';$('exportDialog').showModal()}catch(e){fail(e)}});on('closeExport',()=>$('exportDialog').close());
 async function doExport(type){
  if(busy||shapePreview)return;
@@ -293,14 +295,14 @@ async function doExport(type){
 for(const t of ['obj','nom','nomTextured','glb','plainGLB','atlasPNG','maskPNG','lockNOM','lockOBJ','lockGLB'])on(t,()=>doExport(t));
 function syncStudio(){
  const s=studio.settings;for(const [id,key,unit] of [['studioAngle','angle','°'],['studioElevation','elevation','°'],['studioKey','key','%'],['studioFill','fill','%'],['studioRim','rim','%']]){$(id).value=s[key];$(id+'Out').textContent=s[key]+unit}
- $('studioBackground').value=s.background;$('studioPreview').setAttribute('aria-pressed',String(studio.enabled));$('studioModeInfo').textContent=studio.enabled?'BoxLab lighting · alpha-cutout shadows':'Original grooming lights';if(head){head.castShadow=false;head.receiveShadow=studio.enabled;}for(const m of strandGroup.children)updateStrandLight(m,appearance,studio.settings,studio.enabled)
+ $('studioBackground').value=s.background;$('studioPreview').setAttribute('aria-pressed',String(studio.enabled));$('studioModeInfo').textContent=studio.enabled?'BoxLab lighting · alpha-cutout shadows':'Original grooming lights';if(head){head.castShadow=false;head.receiveShadow=studio.enabled;}for(const m of strandGroup.children)if(!m.userData.fibreRender)updateStrandLight(m,appearance,studio.settings,studio.enabled);refreshFibreUniforms();syncFibreControls()
 }
 on('studioPreview',()=>{studio.toggle();syncStudio();rebuild();notify(studio.enabled?'Studio lighting · realtime alpha-cutout shadows.':'Grooming lights · original preview.')});
 for(const [id,key] of [['studioAngle','angle'],['studioElevation','elevation'],['studioKey','key'],['studioFill','fill'],['studioRim','rim']])$(id).oninput=()=>{studio.set({[key]:+$(id).value});syncStudio()};
 $('studioBackground').onchange=()=>{studio.set({background:$('studioBackground').value});syncStudio()};
 on('resetStudio',()=>{studio.reset();syncStudio()});
 on('captureStudio',()=>{
- if(!head)return;
+ if(!head||renderPending)return;
  try{const guide=lineGroup.visible,node=nodeGroup.visible;lineGroup.visible=nodeGroup.visible=false;
  renderer.render(scene,camera);canvas.toBlob(blob=>{if(blob){download(blob,'HairLab-studio-render.png','image/png');notify('Clean studio render saved.')}else fail(Error('Could not encode render.'))},'image/png');
  lineGroup.visible=guide;nodeGroup.visible=node;dirty=true
@@ -347,7 +349,7 @@ function resetGroomKnobs(){for(const [id,key,value] of groomKnobs){$(id).value=v
 function syncGroom(){
  const preview=!!shapePreview,active=guides.filter(visible).length;
  for(const [id,key] of strandKnobs){$(id).value=strandSettings[key];$(id+'Out').textContent=key==='density'?String(strandSettings[key]):Math.round(strandSettings[key]*100)+'%'}
- $('groomView').value=groomView;$('strandToggle').setAttribute('aria-pressed',String(groomView!=='cards'));
+ $('groomView').value=groomView;$('strandToggle').setAttribute('aria-pressed',String(groomView==='strands'||groomView==='hybrid'));$('renderToggle').setAttribute('aria-pressed',String(groomView==='render'));syncFibreControls();
  $('groomApply').disabled=$('groomCancel').disabled=!preview;
  $('groomShapeStatus').textContent=preview?'Live preview · Apply shape or Cancel. Finger can orbit.':'Drag a slider to preview. Roots and guide lengths stay fixed.';
  $('groomScope').querySelector('[value=selected]').disabled=!current()||!visible(current());
@@ -384,12 +386,45 @@ on('groomApply',()=>finishGroomShape(true));on('groomCancel',()=>finishGroomShap
 function layoutGroomStudio(){
  if(head&&studio.enabled&&!gesture){const box=bounds.clone();for(const m of [...cardGroup.children,...strandGroup.children]){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox)}studio.layout(box);renderer.shadowMap.needsUpdate=true}
 }
+function cancelFibreBuild(){
+ renderRevision++;if(renderTimer)clearTimeout(renderTimer);renderTimer=0;renderPending=false;
+}
+function refreshFibreUniforms(){
+ for(const mesh of strandGroup.children)updateFibreRender(mesh,appearance,studio.settings,renderSettings,canvas.height,studio.enabled);
+ if(groomView==='render'&&studio.enabled)renderer.shadowMap.needsUpdate=true;dirty=true;
+}
+function syncFibreControls(){
+ $('fibreQuality').value=renderSettings.quality;$('fibreDiameter').value=renderSettings.diameter;$('fibreGloss').value=renderSettings.gloss;$('fibreAmbient').value=renderSettings.ambient;$('fibreShadow').checked=renderSettings.shadow;$('fibreCardCore').checked=renderSettings.cardCore;$('fibreCoverage').value=renderSettings.coverage;$('fibreCoverageOut').textContent=Math.round(renderSettings.coverage*100)+'%';
+ $('fibreDiameterOut').textContent=renderSettings.diameter.toFixed(2)+' mm';$('fibreGlossOut').textContent=Math.round(renderSettings.gloss*100)+'%';$('fibreAmbientOut').textContent=Math.round(renderSettings.ambient*100)+'%';
+ $('captureStudio').disabled=renderPending;$('studioModeInfo').textContent=studio.enabled?(groomView==='render'?'Dense fibre lighting · shadows '+(renderSettings.shadow?'ON':'OFF'):'BoxLab lighting · alpha-cutout shadows'):'Original grooming lights';
+}
+function queueFibreBuild(source){
+ const revision=renderRevision;renderPending=true;
+ $('fibreStatus').textContent='Building dense fibres…';$('strandCount').textContent='Rendering fibres…';syncFibreControls();cardGroup.visible=true;dirty=true;
+ // Let the browser paint the loading hint before bounded CPU path sampling.
+ renderTimer=setTimeout(()=>{
+  if(revision!==renderRevision||groomView!=='render'||wire)return;
+  renderTimer=0;
+  try{
+   const mesh=makeFibreRender(source.filter(visible),strandSettings,appearance,studio.settings,renderSettings,canvas.height,head.geometry);
+   if(revision!==renderRevision){mesh.geometry.dispose();mesh.material.dispose();mesh.customDepthMaterial.dispose();return}
+   strandGroup.add(mesh);cardGroup.visible=renderSettings.cardCore;refreshFibreUniforms();layoutGroomStudio();
+   const st=mesh.userData.fibreStats;$('strandCount').textContent=st.count.toLocaleString()+' render fibres';$('fibreStatus').textContent=st.count.toLocaleString()+' fibres · '+st.triangles.toLocaleString()+' triangles · '+(st.bytes/1048576).toFixed(1)+' MiB geometry · '+st.anchored.toLocaleString()+' roots anchored';
+   notify('Dense fibre render · finger/Pencil orbit; tap Render to groom.');
+  }catch(e){cardGroup.visible=true;$('fibreStatus').textContent='Render unavailable; try Draft.';fail(e)}
+  finally{renderPending=false;syncFibreControls();dirty=true}
+ },40);
+}
 function refreshGroomView(){
- disposeChildren(strandGroup);
+ cancelFibreBuild();disposeChildren(strandGroup);
+ lineGroup.visible=nodeGroup.visible=groomView!=='render'||wire;studio.setFibreShadows(groomView==='render'&&!wire&&renderSettings.shadow);
+ if(groomView!=='render'){$('fibreStatus').textContent='Use Render to enter the dense studio preview.'}
+
  cardGroup.visible=groomView==='cards'||groomView==='hybrid'||wire;
  if(groomView==='cards'||wire){$('strandCount').textContent=wire&&groomView!=='cards'?'Wire · strand preview paused':'Editable guide cards';layoutGroomStudio();return}
  const source=shownGuides(),active=source.filter(visible);
- if(!active.length){$('strandCount').textContent='No visible groom';layoutGroomStudio();return}
+ if(!active.length){$('strandCount').textContent='No visible groom';$('fibreStatus').textContent='No visible groom. Draw or show guides.';layoutGroomStudio();return}
+ if(groomView==='render'){queueFibreBuild(source);return}
  try{
   const opts=gesture?{...strandSettings,density:Math.min(strandSettings.density,Math.max(1,Math.floor(1024/active.length)))}:strandSettings;
   const strands=generateStrands(active,opts);
@@ -405,8 +440,16 @@ function refreshGroomView(){
  }catch(e){cardGroup.visible=true;$('strandCount').textContent='Preview unavailable';fail(e)}
  layoutGroomStudio();
 }
-function setGroomView(view){groomView=view;if(view!=='cards'&&wire){wire=false;$('wire').setAttribute('aria-pressed','false');rebuild()}else refreshGroomView();if(studio.enabled)renderer.shadowMap.needsUpdate=true;syncGroom();dirty=true;notify(view==='strands'?'Actual individual guide-following strands.':view==='hybrid'?'Textured cards plus individual strands.':view==='locks'?'Closed solid sculpt locks · guides remain editable.':'Editable textured cards.')}
-$('groomView').onchange=()=>setGroomView($('groomView').value);on('strandToggle',()=>setGroomView(groomView==='cards'?'strands':'cards'));
+function setGroomView(view){if(view==='render'&&groomView!=='render')lastGroomView=groomView;groomView=view;if(view!=='cards'&&wire){wire=false;$('wire').setAttribute('aria-pressed','false');rebuild()}else refreshGroomView();if(studio.enabled)renderer.shadowMap.needsUpdate=true;syncGroom();dirty=true;notify(view==='strands'?'Actual individual guide-following strands.':view==='hybrid'?'Textured cards plus individual strands.':view==='locks'?'Closed solid sculpt locks · guides remain editable.':view==='render'?'Building dense fibre preview…':'Editable textured cards.')}
+$('groomView').onchange=()=>setGroomView($('groomView').value);on('strandToggle',()=>setGroomView(groomView==='strands'||groomView==='hybrid'?'cards':'strands'));
+on('renderToggle',()=>{if(groomView==='render'){setGroomView(lastGroomView);return}setGroomView('render');if(!$('panel').hidden){$('studioTools').open=true;$('fibreSettings').scrollIntoView({block:'start',behavior:'auto'})}});
+$('fibreQuality').onchange=()=>{renderSettings=validateRenderSettings({...renderSettings,quality:$('fibreQuality').value});if(groomView==='render')refreshGroomView();else setGroomView('render');syncFibreControls()};
+for(const [id,key] of [['fibreDiameter','diameter'],['fibreGloss','gloss'],['fibreAmbient','ambient']])$(id).oninput=()=>{renderSettings=validateRenderSettings({...renderSettings,[key]:+$(id).value});refreshFibreUniforms();syncFibreControls()};
+let coverageTimer=0;
+$('fibreCoverage').oninput=()=>{renderSettings=validateRenderSettings({...renderSettings,coverage:+$('fibreCoverage').value});syncFibreControls();clearTimeout(coverageTimer);coverageTimer=setTimeout(()=>{if(groomView==='render')refreshGroomView()},150)};
+$('fibreCardCore').onchange=()=>{renderSettings=validateRenderSettings({...renderSettings,cardCore:$('fibreCardCore').checked});if(groomView==='render'&&!renderPending){cardGroup.visible=renderSettings.cardCore;renderer.shadowMap.needsUpdate=true;dirty=true}syncFibreControls()};
+$('fibreShadow').onchange=()=>{renderSettings=validateRenderSettings({...renderSettings,shadow:$('fibreShadow').checked});studio.setFibreShadows(groomView==='render'&&renderSettings.shadow);refreshFibreUniforms();syncFibreControls()};
+
 function finishStrandEdit(){
  if(strandFrame){cancelAnimationFrame(strandFrame);strandFrame=0;refreshGroomView();dirty=true}
  if(strandBefore){const b=strandBefore;strandBefore=null;commit(b)}

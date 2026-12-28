@@ -1,3 +1,9 @@
+# HairLab H8.0 iPad test
+H7.0 passed 21:37 AEST.
+- [ ] Select Bob or Side sweep; tap Render in top viewport controls. Studio opens fibre settings; compare Render OFF to ON. Orbit with finger; tap Render again or a grooming tool to return to normal editing. No card changes in Render; UI hides editing overlays.
+- [ ] Studio → Fibre render: compare Draft/Studio/Fine, diameter, gloss, soft light and root coverage. Card volume ON gives dense underlying textured coverage; OFF pure fibres. Enable/disable fibre shadows, change Studio light angle, background, key/fill/rim. Shadows from actual depth pass appear on head/other fibres; not physically exact scattering. Fine is higher memory; if iPad feels heavy choose Draft.
+- [ ] Save render PNG and .posehair; reopen same original guide and render settings. Export native textured NOM before and after enabling Render: should remain byte-identical geometry/material; bake H7 remains separate. Test portrait and Pencil Draw exit. H8 acceptance pending.
+
 # HairLab H7.0 iPad test (H5–H7 bundle)
 H4.1 HairLab iPad PASS 21:08 AEST.
 - [ ] Choose Bob or Side sweep. Gravity & groom → All visible → drag Gravity across zero from downward to anti-gravity, then change Stiffness, Root lift and both Comb sliders. Orbit with finger. Cancel restores old shape; Apply shape commits in one Undo/Redo. Try Selected card/Active group, hidden groups unaffected. Static styling, not collision simulation.
