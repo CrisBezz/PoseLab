@@ -1,7 +1,8 @@
-import {isStylised,setStylised,coefficientBounds,measurementBounds} from './shape-mode.js?v=P48.0';
+import {copyLocalShape} from './local-shape.js?v=P51.0';
+import {isStylised,setStylised,coefficientBounds,measurementBounds} from './shape-mode.js?v=P51.0';
 // Direct body shaping is an adapter for existing measured physique and named
 // GNM proportion sliders. No second shape basis or deformation kernel.
-import {measureValue,setMeasurement} from './physique.js?v=P50.0';
+import {measureValue,setMeasurement} from './physique.js?v=P51.0';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const palette=['#48d5de','#f9b64d','#e887c8','#9ad959','#6da3ff','#e6a3ff','#eb7a73','#80cfb2','#b29cff','#ffd16a','#f19554','#79bdff','#a7e176','#d08be9','#ff7593','#f5c966'];
 const avg=(v,ids)=>[0,1,2].map(k=>ids.reduce((s,i)=>s+v[3*i+k],0)/ids.length);
@@ -80,7 +81,7 @@ export function bodyTargets(model,zones,count){
  return {zones,owner,weight,visible,colors};
 }
 function value(z,identity){return z.measurement?measureValue(z.measurement,identity):identity[z.index]}
-function range(z,identity,stylised){const m=z.measurement||z,v=value(z,identity),[lo,hi]=z.measurement?measurementBounds(m,stylised):coefficientBounds(m.min,m.max,stylised);return [Math.min(lo,v),Math.max(hi,v)]}
+function range(z,identity,stylised){const m=z.measurement||z,v=value(z,identity),[lo,hi]=z.measurement?measurementBounds(m,stylised,identity):coefficientBounds(m.min,m.max,stylised);return [Math.min(lo,v),Math.max(hi,v)]}
 export function bodyZoneValue(z,identity,stylised=isStylised(identity)){const [a,b]=range(z,identity,stylised);return clamp((value(z,identity)-a)/(b-a))}
 export function bodyZoneDisplay(z,identity,stylised=isStylised(identity)){return z.measurement?(100*value(z,identity)).toFixed(1)+' cm':Math.round(bodyZoneValue(z,identity,stylised)*100)+'%'}
-export function bodyZoneApply(z,source,amount,stylised=isStylised(source)){const dest=setStylised(Float32Array.from(source),stylised),[a,b]=range(z,source,stylised),target=a+clamp(amount)*(b-a);if(z.measurement){const exact=setMeasurement(z.measurement,dest,target,z.measurementSet);if(stylised&&!exact)Object.defineProperty(dest,'independentLimit',{value:true})}else dest[z.index]=target;return dest}
+export function bodyZoneApply(z,source,amount,stylised=isStylised(source)){const dest=copyLocalShape(setStylised(Float32Array.from(source),stylised),source),[a,b]=range(z,source,stylised),target=a+clamp(amount)*(b-a);if(z.measurement){const exact=setMeasurement(z.measurement,dest,target,z.measurementSet);if(stylised&&!exact)Object.defineProperty(dest,'independentLimit',{value:true})}else dest[z.index]=target;return dest}

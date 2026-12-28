@@ -6,7 +6,7 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 // One direct manipulation owner, shared by the two studios. Hover and touch
 // use the real mesh ray and local anatomical anchors, never a screen image.
-export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,enabled,getValues,begin,preview,finish,notify,targetBuilder=faceTargets,readValue=zoneValue,applyValue=applyZone,formatValue=null,ui={},presentation=null}){
+export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,enabled,getValues,copyValues=values=>Float32Array.from(values),begin,preview,finish,notify,targetBuilder=faceTargets,readValue=zoneValue,applyValue=applyZone,formatValue=null,ui={},presentation=null,pickSurface=null}){
  const names={title:'Direct facial posing',toggle:'Face drag',map:'Show facial zones',picker:'Facial zone picker',auto:'Auto pick facial zone',sliders:'Facial zone sliders',...ui};
  // The shared Body/Skeleton editor supplies its own value/adjustment
  // functions and keeps its accepted unsigned slider semantics.
@@ -18,7 +18,20 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
  const ray=new T.Raycaster(),point=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),bary=new T.Vector3(),ndc=new T.Vector2();
  const legend=el('div');legend.className=ui.legendClass||'face-zone-legend';legend.hidden=true;legend.setAttribute('aria-live','polite');canvas.parentElement.append(legend);
  let highlight=null,highlightMesh=null,hover=null,stroke=null,selected=null,forced='',controls=null,slider=null,targets=null,mapVisible=true,mapButton=null,paintKey=null,single=null,highlightVersion=-1;
- function targetData(){const mesh=getMesh();if(!mesh)return null;if(!targets||targets.owner.length!==mesh.geometry.attributes.position.count||targets.zones!==getZones()){clear();targets=targetBuilder(getZones(),mesh.geometry.attributes.position.count);targets.feather=featherZoneMap(targets,mesh.geometry.index.array);}return targets}
+ // Keep a tiny LRU of recently visited influence maps. Geometry/highlight mesh
+ // is retained across same-model selection changes; only repaint its colours.
+ const targetCache=new Map();
+ function targetData(){
+  const mesh=getMesh();if(!mesh)return null;
+  const zones=getZones(),count=mesh.geometry.attributes.position.count,index=mesh.geometry.index.array;
+  if(!targets||targets.owner.length!==count||targets.zones!==zones||targetCache.get(zones)?.index!==index){
+   paintKey=null;const saved=targetCache.get(zones);targetCache.delete(zones);
+   if(saved?.index===index)targets=saved.targets;
+   else{targets=targetBuilder(zones,count);targets.feather=featherZoneMap(targets,index);}
+   targetCache.set(zones,{index,targets});while(targetCache.size>4)targetCache.delete(targetCache.keys().next().value);
+  }
+  return targets;
+ }
  function colorOf(z){if(z?.color)return z.color;const t=targetData();return t?.colors[t.zones.indexOf(z)]||'#efb36b'}
  function updateLegend(z){if(!z){legend.hidden=true;return}legend.textContent=z.label+' · '+display(z,getValues());legend.style.borderColor=colorOf(z);legend.style.color=colorOf(z);legend.hidden=false}
  function clearSurface(){if(highlight){scene.remove(highlight);highlight.geometry.dispose();highlight.material.dispose();highlight=null;highlightMesh=null}paintKey=null;highlightVersion=-1}
@@ -49,14 +62,14 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
   point.copy(hit.point);mesh.worldToLocal(point);const positions=mesh.geometry.attributes.position;
   const ids=[hit.face.a,hit.face.b,hit.face.c];a.fromBufferAttribute(positions,ids[0]);b.fromBufferAttribute(positions,ids[1]);c.fromBufferAttribute(positions,ids[2]);
   if(!T.Triangle.getBarycoord(point,a,b,c,bary))return null;
-  return hitFaceTarget(t,ids,[bary.x,bary.y,bary.z],forced);
+  return pickSurface?pickSurface(t,ids,[bary.x,bary.y,bary.z],forced):hitFaceTarget(t,ids,[bary.x,bary.y,bary.z],forced);
  }
  function sync(){if(!controls)return;for(const [z,row] of controls){const p=percent(z,getValues());if(facial){
    const active=stroke?.zone===z?stroke:slider?.zone===z?slider:null,r=active?.limits||limits(z,read(z,getValues()));
    row.input.min=String(Math.floor(r.min*100+1e-6));row.input.max=String(Math.ceil(r.max*100-1e-6));
    row.input.setAttribute('aria-valuetext',p===0?'Neutral':Math.abs(p)+'% '+(p<0?(z.oppositeLabel||'opposite'):'positive'));
   }row.input.value=String(p);row.out.textContent=display(z,getValues());row.input.disabled=!enabled();row.row.classList.toggle('face-zone-active',z===selected)}if(oppositeButton){oppositeButton.disabled=!enabled();oppositeButton.setAttribute('aria-pressed',String(opposite));oppositeButton.textContent='Opposite direction · '+(opposite?'ON':'OFF')}if(mapButton){mapButton.disabled=!enabled();mapButton.setAttribute('aria-pressed',String(mapVisible));mapButton.textContent=names.map+' · '+(mapVisible?'ON':'OFF')}if(single){const z=selected||getZones()[0];single.input.disabled=!enabled()||!z;single.label.textContent=z?z.label:'Select a zone';if(z){single.input.value=String(percent(z,getValues()));single.out.textContent=display(z,getValues());ui.selectionChanged?.(z)}}if(enabled())show(hover);else clear()}
- function start(z){selected=z;const before=begin(),values=Float32Array.from(getValues()),v=read(z,values);return {before,values,start:v,limits:limits(z,v),opposite,zone:z}}
+ function start(z){selected=z;const before=begin(),values=copyValues(getValues()),v=read(z,values);return {before,values,start:v,limits:limits(z,v),opposite,zone:z}}
  function apply(s,target){preview(facial?applyValue(s.zone,s.values,target,{opposite:s.opposite}):applyValue(s.zone,s.values,target));sync();show(s.zone)}
  function stop(cancel=false){if(!stroke)return;const s=stroke;stroke=null;orbit.enabled=true;try{if(canvas.hasPointerCapture(s.id))canvas.releasePointerCapture(s.id)}catch{}finish(s.before,cancel);sync();if(!enabled())clear();else show(s.zone)}
  function cancelSlider(cancel=false){if(!slider)return;const s=slider;slider=null;finish(s.before,cancel);sync()}
@@ -67,7 +80,7 @@ export function installFaceZoneUI({canvas,camera,scene,orbit,getMesh,getZones,en
   if(!enabled()||!e.isPrimary||e.button!==0)return;
   const z=pick(e);if(!z)return;swallow(e);orbit.cancelInteraction?.();orbit.enabled=false;stroke={...start(z),id:e.pointerId,x:e.clientX,type:e.pointerType};try{canvas.setPointerCapture(e.pointerId)}catch{}show(z);sync();
  }
- function move(e){if(stroke){if(e.pointerId!==stroke.id)return;swallow(e);if(Math.abs(e.clientX-stroke.x)>=2||(facial&&stroke.moved)){stroke.moved=true;apply(stroke,stroke.start+(e.clientX-stroke.x)/180)}return}if(enabled()&&e.buttons===0&&e.pointerType!=='touch'){const z=pick(e);if(z)show(z);else if(hover){show(null)}}}
+ function move(e){if(stroke){if(e.pointerId!==stroke.id)return;swallow(e);if(Math.abs(e.clientX-stroke.x)>=2||(facial&&stroke.moved)){stroke.moved=true;apply(stroke,stroke.start+(e.clientX-stroke.x)/180)}return}if(enabled()&&e.buttons===0&&e.pointerType!=='touch'){const z=pick(e);if(z){if(selected!==z){selected=z;if(single){single.label.textContent=z.label;single.input.value=String(percent(z,getValues()));single.out.textContent=display(z,getValues());ui.selectionChanged?.(z)}}show(z)}else if(hover){show(null)}}}
  function up(e){if(stroke?.id!==e.pointerId)return;swallow(e);stop(e.type!=='pointerup')}
  function leave(){if(!stroke)show(null)}
  const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up],['lostpointercapture',up],['pointerleave',leave]];

@@ -14,7 +14,7 @@ with sync_playwright() as p:
    cdp.send('Input.dispatchTouchEvent',{'type':typ,'touchPoints':[{'x':a,'y':b,'id':1} for a,b in pts]})
  for key,count,label in [('body-morphs',32,'Body 1'),('skeletal-pca',16,'Skeleton 1')]:
   group=page.locator('details[data-pca-group="'+key+'"]')
-  group.locator('summary').click();group.get_by_role('button',name='Viewport drag · OFF').click()
+  group.locator('summary').click();group.locator('.pca-mode-controls select').select_option(label=label);group.get_by_role('button',name='Viewport drag · OFF').click();assert group.get_by_role('button',name='Auto region pick · OFF').is_visible()
   assert group.locator('select option').count()==count
   original=group.get_by_label(label,exact=True);before=float(original.input_value())
   if key=='skeletal-pca':

@@ -1,4 +1,4 @@
-import {isStylised,coefficientBounds} from './shape-mode.js?v=P48.0';
+import {isStylised,coefficientBounds} from './shape-mode.js?v=P51.0';
 // Real neutral-bind skeletal measurements computed from the same GNM joint
 // identity basis as the pose solver. Only the selected existing coefficient
 // is adjusted; no joint dragging, guessed scale or separate skeleton state.

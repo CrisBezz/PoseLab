@@ -2,7 +2,7 @@
 // surface. The original GNM rig remains the animation owner. Nothing is
 // remeshed; bake the change relative to the exact bind-pose joint transforms.
 import * as T from './vendor/three.module.js';
-import {solveIK,vectorAt} from './pose.js?v=P4.0';
+import {solveIK,vectorAt} from './pose.js?v=P51.0';
 export const OWN_K=8;
 const clamp=T.MathUtils.clamp,finite=a=>a.every(Number.isFinite);
 export function bounds(v){

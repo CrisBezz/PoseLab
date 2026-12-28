@@ -20,7 +20,7 @@ with sync_playwright() as p:
  page.close();server.shutdown();server.server_close()
  page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url);page.wait_for_selector('body[data-ready=true]',timeout=90000)
  page.locator('[data-tab=shape]').click()
- group=page.locator('details[data-pca-group=body-morphs]');group.locator('summary').click();group.get_by_role('button',name='Viewport drag · OFF').click()
+ group=page.locator('details[data-pca-group=body-morphs]');group.locator('summary').click();group.locator('.pca-mode-controls select').select_option(label='Body 1');group.get_by_role('button',name='Viewport drag · OFF').click();assert group.get_by_role('button',name='Auto region pick · OFF').is_visible()
  slider=group.get_by_label('Body 1',exact=True);before=float(slider.input_value())
  r=page.locator('#canvas canvas').bounding_box();legend=page.locator('.pca-zone-legend')
  hit=None

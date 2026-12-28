@@ -4,7 +4,7 @@ import {normalizeFit,configureFit,validFit} from './own-fit.js?v=P8.0';
 // photo, textures or capture data. Pose-only history remains small.
 import {validateOwnMesh,LIMITS} from './own-mesh.js?v=P33.0';
 import {alignmentMatrix,transformVertices,OWN_K} from './own-rig.js?v=P6.1';
-import {newState,deserialize,serialize} from './pose.js?v=P48.0';
+import {newState,deserialize,serialize} from './pose.js?v=P51.0';
 const encode=a=>{const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''))};
 function decode(s,T,max){if(typeof s!=='string'||s.length>Math.ceil(max*T.BYTES_PER_ELEMENT/3)*4+4)throw Error('Oversized custom project array.');const raw=atob(s);if(raw.length%T.BYTES_PER_ELEMENT||raw.length/T.BYTES_PER_ELEMENT>max)throw Error('Invalid custom project array.');const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new T(bytes.buffer)}
 export function serializeOwnProject(own,state){

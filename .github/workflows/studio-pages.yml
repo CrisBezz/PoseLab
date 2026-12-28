@@ -28,7 +28,7 @@ jobs:
       - run: node scripts/test-studio.mjs
       - run: node scripts/test-freepose.mjs
       - run: node scripts/test-grounded-freepose.mjs
-      - run: node scripts/test-independent-measurements.mjs
+      - run: node scripts/test-local-shape.mjs
       - run: node scripts/test-stylised.mjs
       - run: node scripts/test-random-character.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
@@ -96,10 +96,11 @@ jobs:
           python scripts/smoke-named-drag.py
           python scripts/smoke-direct-dock.py
           python scripts/smoke-pca-direct.py
+          python scripts/smoke-auto-direct.py
           python scripts/smoke-detail-pca.py
           python scripts/smoke-pca-offline.py
           python scripts/smoke-body-zones.py
-          POSEL_INDEPENDENT_OFFLINE=1 python scripts/smoke-independent-measurements.py
+          POSEL_LOCAL_OFFLINE=1 python scripts/smoke-local-shape.py
           python scripts/smoke-skeleton-shape.py
           python scripts/smoke-bone-length.py
           python scripts/smoke-expression-presets.py

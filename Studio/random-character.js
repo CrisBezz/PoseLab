@@ -1,7 +1,7 @@
 // Generate a complete new canonical GNM character, not a new rig or pose.
 // Start from the existing authentic editable physique/expression library,
 // then perturb every actual coefficient within conservative regional ranges.
-import {measureValue,validatePhysique} from './physique.js?v=P50.0';
+import {measureValue,validatePhysique} from './physique.js?v=P51.0';
 import {expressionPresets} from './expression-presets.js?v=P43.0';
 const expressionCache=new WeakMap(),rangeCache=new WeakMap();
 const clamp=(v,max)=>Math.max(-max,Math.min(max,v));

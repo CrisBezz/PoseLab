@@ -191,6 +191,21 @@
         }
       }
 
+      // Artist-local bind-space fields, authored from the same canonical
+      // mesh. Apply once before the existing expression and skinning paths.
+      if (!jointsOnly && identity?.localShape) {
+        if (!this.localShapeFields) throw Error('Local sculpt fields unavailable');
+        const same=this.localGuardIdentity?.length===identity.length&&identity.every((v,i)=>v===this.localGuardIdentity[i])&&identity.localShape.every((v,i)=>v===this.localGuardShape[i]);
+        const baseline=same?null:this.vBind.slice();
+        for (let k=0;k<identity.localShape.length;k++) {
+          const c=identity.localShape[k];if(!c)continue;
+          const {indices,deltas}=this.localShapeFields[k];
+          for(let i=0;i<indices.length;i++){const v=indices[i]*3,d=i*3;for(let a=0;a<3;a++)this.vBind[v+a]+=c*deltas[d+a]}
+        }
+        if(!same){this.localGuardIdentity=Float32Array.from(identity);this.localGuardShape=Float32Array.from(identity.localShape);this.localGuardSafe=this.checkLocalShape(baseline,this.vBind)}
+        this.localShapeSafe=this.localGuardSafe;
+      } else if (!jointsOnly) this.localShapeSafe=true;
+
       if (expression && !jointsOnly) {
         for (let k = 0; k < this.numExpression; k++) {
           const c = expression[k];

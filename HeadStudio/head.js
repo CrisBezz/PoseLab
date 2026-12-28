@@ -1,6 +1,6 @@
 import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P43.0';
 import {headFaceZones} from '../Studio/face-zones.js?v=P40.3';
-import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P40.3';
+import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P51.0';
 import {headMap} from '../Studio/head-transfer.js?v=P13.1';
 import {EX_IDS} from './head-model.js?v=P12.1';
 import * as T from '../Studio/vendor/three.module.js';

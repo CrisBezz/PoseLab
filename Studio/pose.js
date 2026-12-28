@@ -1,4 +1,5 @@
-import {isStylised,setStylised,STYLISED_SHAPE_LIMIT} from './shape-mode.js?v=P48.0';
+import {hasLocalShape,setLocalShape,LOCAL_COUNT,LOCAL_MIN,LOCAL_MAX} from './local-shape.js?v=P51.0';
+import {isStylised,setStylised,STYLISED_SHAPE_LIMIT} from './shape-mode.js?v=P51.0';
 import * as T from './vendor/three.module.js';
 export function vectorAt(a,i){return new T.Vector3().fromArray(a,i*3)}
 export function matrixAt(a,i){return new T.Matrix3().set(...a.slice(i*9,i*9+9))}
@@ -14,11 +15,11 @@ export function solveIK(s,state,j,target,{jointsOnly=false,bendTarget=null}={}){
  let q=new T.Quaternion().setFromUnitVectors(m.clone().sub(p).normalize(),desiredMid.clone().sub(p).normalize());addWorldRotation(s,state.rotations,a,q);evalPose();m=vectorAt(s.worldT,b);e=vectorAt(s.worldT,c);q.setFromUnitVectors(e.clone().sub(m).normalize(),desiredEnd.clone().sub(m).normalize());addWorldRotation(s,state.rotations,b,q);evalPose();return vectorAt(s.worldT,c).distanceTo(target)}
 export function newState(s){return {identity:new Float32Array(s.numIdentity),expression:new Float32Array(s.numExpression),rotations:new Float32Array(s.numControlJoints*3),translation:new Float32Array(3)}}
 export const P4_BASIS='gnm-p4-physique-v1';
-export const serialize=s=>JSON.stringify({format:'PoseLab',version:s.identity.length===42?1:isStylised(s.identity)?3:2,model:'GNM Body v4 interactive',...(s.identity.length===42?{}:{basis:P4_BASIS}),...(isStylised(s.identity)?{stylised:true}:{}),...Object.fromEntries(Object.entries(s).map(([k,v])=>[k,Array.from(v)]))});
+export const serialize=s=>JSON.stringify({format:'PoseLab',version:s.identity.length===42?1:hasLocalShape(s.identity)?4:isStylised(s.identity)?3:2,model:'GNM Body v4 interactive',...(s.identity.length===42?{}:{basis:P4_BASIS}),...(isStylised(s.identity)?{stylised:true}:{}),...(hasLocalShape(s.identity)?{localShape:Array.from(s.identity.localShape)}:{}),...Object.fromEntries(Object.entries(s).map(([k,v])=>[k,Array.from(v)]))});
 export function deserialize(s,text){
  let x=JSON.parse(text);
- if(x.format!=='PoseLab'||x.model!=='GNM Body v4 interactive'||![1,2,3].includes(x.version)||x.version!==1&&x.basis!==P4_BASIS||x.version===3&&x.stylised!==true||x.version!==3&&x.stylised!==undefined)throw Error('Unsupported project format');
- const legacy=x.version===1,stylised=x.version===3,limits={identity:stylised?STYLISED_SHAPE_LIMIT:3,expression:3,rotations:Math.PI*2,translation:20};
+ if(x.format!=='PoseLab'||x.model!=='GNM Body v4 interactive'||![1,2,3,4].includes(x.version)||x.version!==1&&x.basis!==P4_BASIS||x.version>=3&&x.stylised!==true||x.version<3&&x.stylised!==undefined||x.version!==4&&x.localShape!==undefined||x.version===4&&(!Array.isArray(x.localShape)||x.localShape.length!==LOCAL_COUNT||x.localShape.some(v=>!Number.isFinite(v)||v<LOCAL_MIN-1e-6||v>LOCAL_MAX+1e-6)))throw Error('Unsupported project format');
+ const legacy=x.version===1,stylised=x.version>=3,limits={identity:stylised?STYLISED_SHAPE_LIMIT:3,expression:3,rotations:Math.PI*2,translation:20};
  if(!legacy&&(s.identity.length!==96||s.expression.length!==43))throw Error('Expanded physique project requires PoseLab P4 or later.');
  for(let k of Object.keys(s)){
   const n=legacy?({identity:42,expression:16,rotations:192,translation:3}[k]):s[k].length;
@@ -27,5 +28,5 @@ export function deserialize(s,text){
  // All fields validated before mutation. Legacy projects zero-fill only
  // appended modes, without altering any accepted coefficient or retarget.
  for(let k of Object.keys(s)){s[k].fill(0);s[k].set(x[k])}
- setStylised(s.identity,stylised);
+ setStylised(s.identity,stylised);setLocalShape(s.identity,x.localShape);
 }
