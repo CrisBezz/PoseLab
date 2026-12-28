@@ -100,3 +100,5 @@
 - P43.0: four-stage artist workflow and contextual compact panel, expanded 14/18/22 presets. Test navigation and the complete iPad workflows before more tools. User confirmed P42 Level 3 PASS; Level 4 stays optional.
 
 - P44.0: editable assigned and draft turnaround crops, conservative low-contrast Auto rescue and transparent enclosed background preservation. Match Physique is the product priority; next benchmark existing on-device Pose Landmarker segmentation, optional interactive subject isolation and confidence/overlay correction on real photographic and stylised references; no heavy default startup or false universal claim. Then refine multiview fitting and actual GNM/artist-palette silhouette agreement; leave beta only after device coverage.
+
+- P45.0: complete character randomisation in Shape (genuine morphology and expression, not pose), safe bounded generation with Undo/Redo. Retain Match Physique as the priority for future work.

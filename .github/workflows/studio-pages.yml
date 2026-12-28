@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
+      - run: node scripts/test-random-character.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
       - run: node scripts/test-signed-face-zones.mjs
       - run: node scripts/test-pca-direct.mjs
@@ -83,6 +84,7 @@ jobs:
         run: |
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke-workflow.py
+          POSEL_RANDOM_OFFLINE=1 python scripts/smoke-random-character.py
           python scripts/smoke.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py

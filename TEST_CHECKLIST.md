@@ -1,3 +1,8 @@
+# P45.0 device acceptance — Randomise Character
+- [ ] Shape → Randomise character several times. Each click changes anatomy, proportions, facial/hand identity and expression while leaving current body pose and root untouched; no broken geometry. Inspect Face/Skeleton/measurement/advanced groups.
+- [ ] Undo once restores entire preceding shape+expression, Redo restores random result; native Save/Open and NOM export retain random shape/pose and UVs. Active ankle pin gives unpin guidance without mutation; bound Own or attached head does not randomise.
+- [ ] P44 editable crops and low-contrast masks remain unchanged; no regression to Match Physique.
+
 # P44.0 consolidated iPad acceptance — Match Physique
 - [ ] Shape → Match physique from photos → Sheet · Photos/Files. Draw, then drag the crop interior to move; resize all edges/corners. Resize a narrow side crop. Reset unassigned crop edit. Assign front/side, tap an assigned rectangle or choose its view and refine/reassign; other views stay unchanged. Apply only assigned edits. Cancel leaves previous references intact.
 - [ ] Load softly shaded/low-contrast full-body photo with default Auto tolerance; inspect indicated mask and overlay, including crown/feet/limb gaps. Try explicit method/tolerance; return to Auto. Completely ambiguous photos may still refuse; manual correction remains available.
