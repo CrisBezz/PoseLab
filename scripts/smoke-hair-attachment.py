@@ -33,7 +33,11 @@ with sync_playwright() as p:
   f=out/path;d.value.save_as(f);return f.read_bytes()
  def save(pg,name):return json.loads(dl(pg,'save',name+'.poselab'))
  hair=page(root+'HairLab/');hair.wait_for_selector('#loading',state='hidden',timeout=60000)
- hair.locator('[data-style=bob]').click();hair.wait_for_timeout(200)
+ baked=os.environ.get('POSEL_HAIR_BAKED_FIXTURE')
+ if baked:
+  hair.locator('#projectFile').set_input_files(baked);hair.wait_for_function("document.querySelector('#hint').textContent.includes('reopened')")
+ else:hair.locator('[data-style=bob]').click()
+ hair.wait_for_timeout(200)
  assert hair.locator('#studioPreview').get_attribute('aria-pressed')=='true'
  studio_before=hair.locator('#canvas canvas').screenshot();hair.locator('#studioPreview').click();hair.wait_for_timeout(150);working=hair.locator('#canvas canvas').screenshot();assert studio_before!=working
  hair.locator('#studioPreview').click();hair.locator('#studioTools summary').click()

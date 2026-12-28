@@ -3,3 +3,5 @@ The neutral reference asset is an exact subset of the verified original GNM Body
 HairLab guide raster interaction and curve-to-ribbon geometry are original PoseLab code. The Sisir Plugins audit informed the planned interchange conventions only (world metres, Y up, bottom-left UV, quad cards); no proprietary engine, Sisir source code, binaries, logos or assets are included. Source documentation: https://github.com/Rick-Barber/Sisir-Plugins/blob/main/docs/HOW_IT_WORKS.md (public plug-ins MIT; generator not included).
 
 HairLab H4 Studio preview adapts the original BoxLab Studio key/fill/rim light rig and light direction controls from CrisBezz/BoxLab commit be2b0644b7b3c9a79c52df986fbf607140de5031 (src/render-modes.js, src/studio-polish.js, src/studio-light-angle.js); scaled shadow frustum and card material added for HairLab. No proprietary Sisir rendering engine, no BoxLab/Helios runtime changes.
+
+H5–H7 guide shaping, strand generation, tangent-lit preview and envelope/lock baking are original HairLab code built on the same Three.js and PoseLab geometry. No proprietary Sisir generator or shader is embedded.

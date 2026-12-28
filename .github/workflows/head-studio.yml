@@ -19,6 +19,9 @@ jobs:
       - run: node scripts/build-hair-head.mjs --check
       - run: node scripts/test-hairlab.mjs
       - run: node scripts/test-hair-appearance.mjs
+      - run: node scripts/test-hair-groom.mjs
+      - run: node scripts/test-hair-strands.mjs
+      - run: node scripts/test-hair-bake.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
@@ -46,7 +49,9 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 &
           POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh python scripts/smoke-hairlab.py
           python scripts/smoke-hair-appearance.py
-          POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh python scripts/smoke-hair-attachment.py
+          python scripts/smoke-hair-groom.py
+          python scripts/check-hair-locks.py /tmp/nom_file.py /tmp/hair-groom-smoke/sculpt-locks.nom
+          POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HAIR_BAKED_FIXTURE=/tmp/hair-groom-smoke/baked.posehair python scripts/smoke-hair-attachment.py
           python scripts/smoke-hair-offline.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py

@@ -1,3 +1,11 @@
+# HairLab H7.0 iPad test (H5–H7 bundle)
+H4.1 HairLab iPad PASS 21:08 AEST.
+- [ ] Choose Bob or Side sweep. Gravity & groom → All visible → drag Gravity across zero from downward to anti-gravity, then change Stiffness, Root lift and both Comb sliders. Orbit with finger. Cancel restores old shape; Apply shape commits in one Undo/Redo. Try Selected card/Active group, hidden groups unaffected. Static styling, not collision simulation.
+- [ ] Strands toolbar or Strands & bake → preview Individual strands, Cards + strands, Cards. Adjust hairs per guide/clump/length/curl/flyaways/spread/reseed, orbit and use Pencil Draw/Edit/Comb to change actual guides. Try an intense style; max 4096 preview fibres; wire mode pauses strands. Save/reopen .posehair preserves settings, original guides and preview mode. Inspect Studio angle/lighting and clean PNG.
+- [ ] Bake groom to editable cards → width scale, root/shape, Undo returns original. Export textured NOM/GLB preserves existing atlas/masks, not exact per-flyaway texture rasterization. Send hairstyle to Body Studio and pose head; existing compatible GNM attachment uses baked editable cards.
+- [ ] Preview solid sculpt locks → width scale, orbit, Export → NOM · solid sculpt locks; in Nomad inspect opaque closed quad geometry and sculpt/remesh as desired. Existing cards/guide project still available. OBJ and GLB locks also; separate watertight locks may overlap, not union/remeshed.
+- [ ] Finger rotates in every mode, Pencil starts draws on scalp and rotates clear background, no mode change. Two-finger pan/pinch, two/three-finger history. H7 device acceptance pending.
+
 # HairLab H4.1 iPad acceptance
 H4.0 HairLab PASS 19:35 AEST.
 - [ ] Keep Draw active. One finger starting on scalp or background rotates only; no card created. Pencil starting on scalp draws, then continues beyond silhouette instead of rotating. Pencil starting well outside head rotates, even crossing onto head. Try starting just inside the scalp edge.

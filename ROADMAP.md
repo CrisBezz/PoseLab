@@ -2,10 +2,11 @@
 - H1–H2.0 bundled: editable scalp-rooted quad ribbons on original GNM/fitted head, touch grooming, symmetry, root distribution, three editable starter styles, groups, portable project and opaque geometry export. Cris confirmed iPad PASS 28 Dec 18:24 AEST.
 - H3.0: original deterministic four-variant RGBA strand atlas, optional imported transparent PNG, material palettes and live cutout; exact textured GLB including PNG and per-card atlas UV, native geometry fallback. Independent Blender verified actual alpha cutoff and textured materials. Cris confirmed H3 iPad PASS 28 Dec 18:58 AEST, requested native NOM texture maps.
 - H4.0: native NOM embeds color and explicit cutout opacity, compatible source scalp attachment follows evaluated head, standalone and combined textured NOM with independent HAIR POSE, local portable project and offline. BoxLab realtime Studio lighting, directional hair sheen, actual alpha-cutout shadows and clean PNG, atlas preview before export. HairLab H4 iPad PASS 19:35 AEST.
-- H4.1: finger orbit in every mode, Pencil/mouse scalp/guide editing and background orbit, bounded pick tolerance with stable gesture ownership; H4.1 device acceptance pending.
-- H5: interactive gravity/anti-gravity and stiffness, root pinned, live guide/card shaping; no mandatory continuously running simulation.
-- H6: generate and groom individual strands from guides: density, clumping, length/curl and flyaways; iPad-safe preview limits.
-- H7: convert groom into optimized hair cards, optional opaque solid sculpted locks. Keep user ability to edit underlying guides. P60 body benchmark plan remains separate.
+- H4.1: finger orbit in every mode, Pencil/mouse scalp/guide editing and background orbit, bounded pick tolerance with stable gesture ownership; Cris confirmed H4.1 iPad PASS 21:08 AEST.
+- H5 in H7.0: gravity/anti-gravity, stiffness, root lift and directional comb with one live Apply/Cancel; exact root/segment lengths.
+- H6 in H7.0: true deterministic 3D strands with density/clumping/length/curl/flyaways/spread, tangent-lit line preview / hybrid, max4096.
+- H7.0: actual representative envelope card bake (existing atlas), closed quad sculpt lock preview + geometry NOM/OBJ/GLB. Device acceptance pending.
+- H8 next: artist-quality Sisir-inspired strand render, coverage/lighting/shadows and possible actual groom-specific atlas bake; assess realism/performance on iPad. P60 body benchmark plan remains separate.
 
 # PoseLab roadmap — wide packages
 - P54–P60.0 artist workflow bundle: per-view calibration, selected local refinement, guarded 3D fit preview, posed-reference/manual anatomical evidence and reference-only pose estimate, separate attached face detail and editable layers, conservative adaptive Own limb lengths. Tests; actual device acceptance pending. Next prioritize device defects and measured performance profiling (actual iPad benchmark before optimising; no blind rewrite, no Level 4 without measured memory).
