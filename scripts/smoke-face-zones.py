@@ -2,7 +2,7 @@
 from workflow_nav import go_tab
 import json,math,os,pathlib,io
 from PIL import Image
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 data=json.loads(pathlib.Path(os.environ.get('POSEL_FACE_FIXTURE','/tmp/face-fixture.json')).read_text())
 assets=pathlib.Path(os.environ.get('GNM_HEAD_ASSETS','/tmp/headAssets'))
 runtime=pathlib.Path(os.environ.get('GNM_LITERT_RUNTIME','/tmp/headRuntime/node_modules/@litertjs/core/wasm'))
@@ -53,7 +53,7 @@ def check(page,kind):
     cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
     assert value(page,'Left eyelid · close')>=95,value(page,'Left eyelid · close')
     assert value(page,'Right eyelid · close')==0
-    page.locator(undo).click();x,y=point(page,kind,'left-lid');cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+70,'y':y,'id':1}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]});assert value(page,'Left eyelid · close')==0
+    page.locator(undo).click();x,y=point(page,kind,'left-lid');cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+70,'y':y,'id':1}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]});expect(slider(page,'Left eyelid · close')).to_have_value('0',timeout=3000)
     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':2}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+180,'y':y,'id':2}]});cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});assert value(page,'Left eyelid · close')>=95
     print(kind,'hover, pointer drag 50%, touch drag 100%, independent opposite eyelid, undo and redo',flush=True)
     page.screenshot(path='/tmp/face-'+kind+'.png')

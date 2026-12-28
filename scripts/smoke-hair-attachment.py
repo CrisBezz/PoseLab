@@ -43,7 +43,8 @@ with sync_playwright() as p:
  hair.locator('#studioPreview').click();hair.locator('#studioTools summary').click()
  hair.locator('#studioAngle').fill('90');hair.locator('#studioBackground').select_option('light');hair.wait_for_timeout(150)
  png=dl(hair,'captureStudio','studio-render.png');assert Image.open(io.BytesIO(png)).size[0]>400
- hair.locator('#resetStudio').click();hair.locator('#studioTools summary').click();hair.locator('#appearanceTools summary').click();hair.locator('#hairColour').select_option('Copper')
+ hair.locator('#resetStudio').click();hair.locator('#studioTools summary').click();hair.locator('#appearanceTools summary').click()
+ if not hair.locator('#hairColour').is_disabled():hair.locator('#hairColour').select_option('Copper')
  hair.locator('#cutoff').fill('0.47');hair.locator('#cutoff').dispatch_event('change')
  raw=dl(hair,'save','hair.posehair')
  hair.locator('#export').click();assert hair.locator('#exportAtlasPreview').is_visible() and 'cutoff' in hair.locator('#exportLookInfo').inner_text();atlas=dl(hair,'atlasPNG','atlas.png');standalone=dl(hair,'nomTextured','hair-textured.nom');j,bin,h=verify_nom(standalone,1,atlas,.47);assert h['count_face']>1000

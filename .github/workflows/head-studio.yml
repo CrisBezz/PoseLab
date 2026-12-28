@@ -24,6 +24,15 @@ jobs:
       - run: node scripts/test-hair-bake.mjs
       - run: node scripts/test-hair-fibre.mjs
       - run: node scripts/test-hair-starters.mjs
+      - run: node scripts/test-hair-scalp-masks.mjs
+      - run: node scripts/test-hair-card-shape.mjs
+      - run: node scripts/test-hair-groom-atlas.mjs
+      - run: node scripts/test-hair-render-polish.mjs
+      - run: node scripts/test-hair-special.mjs
+      - run: node scripts/test-hair-facial.mjs
+      - run: node scripts/test-hair-bridge.mjs
+      - run: node scripts/test-hair-local-groom.mjs
+      - run: node scripts/test-hair-environment.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
@@ -54,8 +63,12 @@ jobs:
           python scripts/smoke-hair-groom.py
           python scripts/smoke-hair-fibre.py
           python scripts/smoke-hair-starters.py
+          python scripts/smoke-hair-sisir-tools.py
+          python scripts/smoke-hair-render-polish.py
+          python scripts/smoke-hair-artist-expansion.py
+          python scripts/smoke-hair-environment.py
           python scripts/check-hair-locks.py /tmp/nom_file.py /tmp/hair-groom-smoke/sculpt-locks.nom
-          POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HAIR_BAKED_FIXTURE=/tmp/hair-groom-smoke/baked.posehair python scripts/smoke-hair-attachment.py
+          POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HAIR_BAKED_FIXTURE=/tmp/hair-sisir-smoke/atlas-baked.posehair python scripts/smoke-hair-attachment.py
           python scripts/smoke-hair-offline.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py

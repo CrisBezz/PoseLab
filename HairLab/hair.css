@@ -9,3 +9,6 @@ details summary{cursor:pointer;color:#e7c897;font-size:13px;font-weight:700;min-
 .artist-preset{padding:0 0 7px!important;flex-direction:column;overflow:hidden;margin:0!important;background:#252e38;min-height:48px}
 .artist-preset img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#15191f;border-bottom:1px solid var(--line)}
 .artist-preset span{display:block;padding:5px 3px 0;font-size:12px;line-height:1.25;text-align:center}
+.mask-legend{display:grid;grid-template-columns:repeat(3,1fr);font-size:10px;text-align:center;background:linear-gradient(90deg,#c03f50,#858a91,#32b779);border-radius:7px;padding:7px 3px;margin:6px 0;color:white;text-shadow:0 1px 3px #000}
+#maskDone{background:var(--accent);color:#1c1813}#scalpTools input[type=checkbox],#cardShapeTools input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
+.facial-styles{display:grid;grid-template-columns:1fr 1fr;gap:5px}.facial-styles button{margin:0}.facial-styles+label{margin-top:10px}#bridgeMirror,#replaceFacial{width:24px;height:24px;accent-color:var(--accent)}
