@@ -1,3 +1,8 @@
+# P48.0 device acceptance — Stylised shape + Freepose
+- [ ] Shape → Stylised mode ON. See explicit warning. Drag coloured skeleton length/measure zones and advanced/body/face/hand sliders past normal limits; try extending limbs, soft/strong body and facial proportions. Geometry may look messy; impossible joint shapes refuse without mutation.
+- [ ] Wide coefficient > normal, OFF refuses and offers Normalize to normal range (or reduce manually); Normalize plus Undo/Redo preserves exact prior values. Save/close/open a wide named project and reusable physique, export layered NOM and GLB. Normal project restores OFF. Existing normal sliders and 14/18/22 libraries unchanged.
+- [ ] Wide character: Pose → lock feet, IK pull pelvis, Freepose drag knee/elbow/head. Identity remains wide, feet fixed and same bone lengths; touch interruption recovery and Undo/Redo. Normalise if you want Match Physique, Own or head attachment.
+
 # P47.0 device acceptance — pelvis IK / Freepose
 - [ ] Pose → A Pose, lock both ankles, tap IK, pull pelvis node vertically down into crouch with Pencil/finger. Feet remain planted, joints bend; unreachable targets hold prior valid pose. Try axis gizmo. Pin/unpin one foot and repeat.
 - [ ] Freepose button: drag highlighted knee while foot pinned, elbows, wrists, shoulders, head/neck/spine. Confirm independent motion, no stretching, limits hold on unreachable target. Return to normal IK/Rotate for symmetry; fingers/eyes still use FK.

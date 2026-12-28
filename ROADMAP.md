@@ -106,3 +106,5 @@
 - P46.0: explicit textured smooth-backdrop segmentation tested against actual supplied photographic sheet; visible sticky side orientation. Preserve prior Auto/alpha. Next broaden ground-truth reference coverage before removing beta. MediaPipe pose-mask API in pinned runtime did not produce usable probability output; evaluate other on-device subject isolation methods independently before shipping.
 
 - P47.0: pelvis IK direct drag and Freepose expanded positional targets with pinned-foot position + orientation and length-safe solver. Test device handling. Opt-in Stylised morphology is P48 separate; existing Match Physique remains priority.
+
+- P48.0: opt-in Stylised canonical shape doubles real GNM coefficient UI limits, maintains hard bone integrity and exact project/history/export. Wide morphology and P47 Freepose tested together; Match Physique stays normal-range and core priority. Later explore additional authentic shape modes/artist endpoints only if useful.

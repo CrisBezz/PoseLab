@@ -1,3 +1,4 @@
+import {isStylised,coefficientBounds} from './shape-mode.js?v=P48.0';
 // Real neutral-bind skeletal measurements computed from the same GNM joint
 // identity basis as the pose solver. Only the selected existing coefficient
 // is adjusted; no joint dragging, guessed scale or separate skeleton state.
@@ -37,7 +38,7 @@ export function boneLengthKind(control){
 // skeletal guard's .18..3 relative rest direction range for every joint.
 function coefficientDomain(s,control,identity,base,delta){
  const z=control.zone,c=identity[z.index],rest=s.templateJoints;
- let min=z.min,max=z.max;
+ let [min,max]=coefficientBounds(z.min,z.max,isStylised(identity));min=Math.min(min,c);max=Math.max(max,c);
  for(let j=1;j<s.numControlJoints;j++){
   if(s.jointNames[j].endsWith('_eye'))continue;
   const p=s.jointParents[j];let r=0,d=0,len=0;

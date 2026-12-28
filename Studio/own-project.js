@@ -4,7 +4,7 @@ import {normalizeFit,configureFit,validFit} from './own-fit.js?v=P8.0';
 // photo, textures or capture data. Pose-only history remains small.
 import {validateOwnMesh,LIMITS} from './own-mesh.js?v=P33.0';
 import {alignmentMatrix,transformVertices,OWN_K} from './own-rig.js?v=P6.1';
-import {newState,deserialize,serialize} from './pose.js?v=P4.0';
+import {newState,deserialize,serialize} from './pose.js?v=P48.0';
 const encode=a=>{const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''))};
 function decode(s,T,max){if(typeof s!=='string'||s.length>Math.ceil(max*T.BYTES_PER_ELEMENT/3)*4+4)throw Error('Oversized custom project array.');const raw=atob(s);if(raw.length%T.BYTES_PER_ELEMENT||raw.length/T.BYTES_PER_ELEMENT>max)throw Error('Invalid custom project array.');const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new T(bytes.buffer)}
 export function serializeOwnProject(own,state){
@@ -18,7 +18,7 @@ export function deserializeOwnProject(text,solver){
  if(text.length>LIMITS.projectBytes)throw Error('Custom project is too large.');
  const p=JSON.parse(text);if(p.format!=='PoseLab own'||![1,2,3].includes(p.version)||p.basis!=='gnm-p4-physique-v1'||!p.mesh||!p.driver)throw Error('Unsupported own-character project.');
  const m=p.mesh,mesh=validateOwnMesh({name:m.name,format:m.format,positions:decode(m.positions,Float32Array,LIMITS.vertices*3),uvs:decode(m.uvs,Float32Array,LIMITS.uvs*2),faceOffsets:decode(m.faceOffsets,Uint32Array,LIMITS.faces+1),faceIndices:decode(m.faceIndices,Uint32Array,LIMITS.faces*4),uvIndices:decode(m.uvIndices,Int32Array,LIMITS.faces*4),faceGroups:decode(m.faceGroups,Uint16Array,LIMITS.faces),groups:Array.isArray(m.groups)?m.groups:[],warnings:Array.isArray(m.warnings)?m.warnings.slice(0,8).map(x=>String(x).slice(0,256)):[]});
- const state=newState(solver);deserialize(state,JSON.stringify(p.driver));
+ const state=newState(solver);deserialize(state,JSON.stringify(p.driver));if(state.identity.stylised)throw Error('Stylised drivers are not supported in Own projects.');
  const fitOffsets=normalizeFit(p.fitOffsets);if((p.version===1&&!!fitOffsets)||(p.version===2&&!fitOffsets)||(p.version<3&&p.artistMix)||(p.version===3&&!p.artistMix))throw Error('Invalid fitted project version.');
  let artistMix=null;
  if(p.version===3){
@@ -36,7 +36,7 @@ export function deserializeOwnProject(text,solver){
  if(p.binding){
   if(fitOffsets&&p.binding.fitKey!==JSON.stringify(Array.from(fitOffsets)))throw Error('Saved fitted GNM offsets differ from the original binding.');
   if(!p.bindPose)throw Error('Missing original bind pose.');
-  const bindState=newState(solver);deserialize(bindState,JSON.stringify(p.bindPose));
+  const bindState=newState(solver);deserialize(bindState,JSON.stringify(p.bindPose));if(bindState.identity.stylised)throw Error('Stylised bind rigs are not supported in Own projects.');
   if(!bindState.identity.every((v,i)=>v===state.identity[i]))throw Error('Driver physique differs from bound rig.');
   const n=mesh.positions.length/3,x=p.binding,r=x.report;
   if(!r||r.count!==n||!['coverage','mean','max','p95','height'].every(k=>Number.isFinite(r[k])&&r[k]>=0)||r.coverage<.55||r.coverage>1||r.height<=0||r.mean>r.max||r.p95>r.max+1e-6)throw Error('Invalid saved alignment report.');

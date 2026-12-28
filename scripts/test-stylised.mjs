@@ -1,0 +1,42 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync} from 'node:zlib';
+import {extendModel,decode} from '../Studio/model.js';
+import {newState,applyPreset,serialize,deserialize,vectorAt} from '../Studio/pose.js';
+import {validatePhysique,physiqueJSON,parsePhysique,measureValue} from '../Studio/physique.js';
+import {setStylised,isStylised,exceedsNormal,normalizedIdentity,measurementBounds} from '../Studio/shape-mode.js';
+import {buildBodyZones,bodyZoneApply} from '../Studio/body-zones.js';
+import {skeletalControls} from '../Studio/skeleton-shape-view.js';import {boneLengthFit} from '../Studio/bone-length.js';
+import {movePelvisTarget,moveFreeposeTarget} from '../Studio/freepose.js';import {pinFoot} from '../Studio/photo-pose.js';
+import {pcaApply} from '../Studio/pca-direct.js';import {canonicalPhysiqueNOM} from '../Studio/physique-export.js';
+globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
+const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-0'+i+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),extra=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,extra)),st=newState(s);
+applyPreset(s,st.rotations,'wave');st.translation.set([.12,0,.08]);
+const orig=serialize(st),beforeR=st.rotations.slice(),beforeT=st.translation.slice();
+assert.equal(JSON.parse(orig).version,2);setStylised(st.identity,true);assert.equal(JSON.parse(serialize(st)).version,3);
+assert.equal(Object.keys(st.identity).length,96);assert(isStylised(st.identity));
+const props=buildBodyZones(s).groups[1].zones,ctrls=skeletalControls(s,props),thigh=props.find(z=>z.index===14);
+assert(thigh);let next=bodyZoneApply(thigh,st.identity.slice(),1,true);
+assert.equal(next[14],6);assert(isStylised(next));st.identity.set(next);
+assert(validatePhysique(s,st));assert(exceedsNormal(st.identity));
+const pca=pcaApply({field:'identity',index:10,min:-3,max:3},st.identity.slice(),1,true);console.log('PCA',pca[10]);assert.equal(pca[10],6);
+const saved=serialize(st),q=newState(s);deserialize(q,saved);assert(isStylised(q.identity));assert.equal(serialize(q),saved);assert.deepEqual(q.rotations,beforeR);assert.deepEqual(q.translation,beforeT);
+const invalid=JSON.parse(saved);invalid.version=2;delete invalid.stylised;assert.throws(()=>deserialize(q,JSON.stringify(invalid)));assert.equal(serialize(q),saved);
+invalid.version=3;invalid.stylised=true;invalid.identity[14]=7;assert.throws(()=>deserialize(q,JSON.stringify(invalid)));assert.equal(serialize(q),saved);
+// Combined P47/P48: world-locked feet and Freepose use the actual wide rig.
+const wideRig=newState(s);deserialize(wideRig,saved);s.evaluate(wideRig.identity,wideRig.expression,wideRig.rotations,wideRig.translation);
+const pins=Object.fromEntries(['left_foot','right_foot'].map(n=>[n,pinFoot(s,wideRig,n)])),wideId=wideRig.identity.slice(),wideEx=wideRig.expression.slice(),pelvis=vectorAt(s.worldT,s.jointMap.hips),target=pelvis.clone();target.y-=.22;
+assert(movePelvisTarget(s,wideRig,target,pins).accepted);assert(vectorAt(s.worldT,s.jointMap.hips).distanceTo(target)<1e-6);
+const elbow=vectorAt(s.worldT,s.jointMap.left_elbow),elbowTarget=elbow.clone();elbowTarget.y+=.12;assert(moveFreeposeTarget(s,wideRig,s.jointMap.left_elbow,elbowTarget,pins).accepted);
+for(const [name,pin] of Object.entries(pins))assert(vectorAt(s.worldT,s.jointMap[name]).distanceTo(pin)<.0002);
+assert(isStylised(wideRig.identity));assert.deepEqual(wideRig.identity.slice(),wideId);assert.deepEqual(wideRig.expression,wideEx);assert(validatePhysique(s,wideRig));
+console.log('Combined wide GNM Freepose crouch and elbow, pinned feet and unchanged identity PASS.');
+const preset=physiqueJSON('Wide',st.identity);assert.equal(JSON.parse(preset).version,2);assert(parsePhysique(preset).stylised);
+assert(!exceedsNormal(normalizedIdentity(st.identity)));
+const ctrl=ctrls.find(c=>c.zone.index===14);const id0=new Float32Array(96),id1=setStylised(id0.slice(),true),a=boneLengthFit(s,ctrl,id0),b=boneLengthFit(s,ctrl,id1);console.log('Thigh length cm',a,b);assert(b.max>a.max);const fit=boneLengthFit(s,ctrl,id1,(a.max+b.max)*.5);assert(fit.ok&&Math.abs(fit.coefficient)>3);
+const bounds=v=>[0,1,2].map(axis=>{let lo=Infinity,hi=-Infinity;for(let i=axis;i<v.length;i+=3){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}return +(hi-lo).toFixed(4)});
+st.identity.fill(0);s.evaluate(st.identity,st.expression,new Float32Array(192),new Float32Array(3));const base=s.vOut.slice();
+function inspect(name,values){st.identity.set(values);assert(validatePhysique(s,st),name+' rejected');s.evaluate(st.identity,st.expression,new Float32Array(192),new Float32Array(3));assert(s.vOut.every(Number.isFinite));assert(s.computeNormals().every(Number.isFinite));const rms=Math.sqrt(s.vOut.reduce((a,v,i)=>a+(v-base[i])**2,0)/s.vOut.length*3);console.log(name,'extent m',bounds(s.vOut),'RMS mm',Math.round(rms*1000), 'max coef',Math.max(...values.map(Math.abs)));assert(rms>.01);}
+const tall=new Float32Array(96);tall[14]=5;tall[15]=5;inspect('Tall',tall);
+console.log('presets',extra.presets.map(p=>p.key));
+for(const name of ['athletic','feminine']){let p=extra.presets.find(p=>p.key===name);const values=Float32Array.from(p.identity,x=>x*2.5);inspect(name,values)}
+const d=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/topology.json.gz'))),top={quads:decode(d.quads,Uint16Array),uvs:decode(d.uvs,Float32Array),uvFaces:decode(d.uvFaces,Uint32Array)};s.evaluate(st.identity,st.expression,st.rotations,st.translation);const bytes=canonicalPhysiqueNOM(s,st,top,true),v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),ja=Number(v.getBigUint64(24,true)),jl=Number(v.getBigUint64(32,true)),m=JSON.parse(new TextDecoder().decode(bytes.subarray(ja,ja+jl))).meshes[0];assert.equal(m.count_vertex,37105);assert.equal(m.count_face,37000);assert.deepEqual(m.layers.map(l=>l.name),['PHYSIQUE','BODY POSE']);
+console.log('Stylised normal guard, exact v3 project+physique presets, direct controls, actual mesh/joints and editable native NOM PASS.');

@@ -3,7 +3,7 @@
 // Normal endpoints retain the existing analytical IK. Freepose expands
 // positional targets; impossible geometry is length-limited or refused.
 import * as T from './vendor/three.module.js';
-import {addWorldRotation,chainFor,matrixAt,solveIK,vectorAt} from './pose.js?v=P47.0';
+import {addWorldRotation,chainFor,matrixAt,solveIK,vectorAt} from './pose.js?v=P48.0';
 const EPS=1e-8,PIN_TOL=.0002,POS_TOL=.002,ROOT_LIMIT=1.5;
 const fast=(s,a)=>s.evaluate(a.identity,a.expression,a.rotations,a.translation,true);
 const position=(s,j)=>vectorAt(s.worldT,j);

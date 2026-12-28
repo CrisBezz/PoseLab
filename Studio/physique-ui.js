@@ -1,7 +1,8 @@
+import {isStylised,measurementBounds} from './shape-mode.js?v=P48.0';
 import {bodyFaceZones} from './face-zones.js?v=P40.3';
 import {expressionPresets,mountExpressionGallery} from './expression-presets.js?v=P43.0';
 import {startingPhysiqueBlend,startingPhysiquePosition} from './starting-physique.js?v=P39.1';
-import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P4.0';
+import {measureValue,setMeasurement,tongueOffset,setTongue,makePreset,physiqueJSON,parsePhysique,readPresetLibrary,savePresetLibrary,MAX_PRESETS} from './physique.js?v=P48.0';
 import {download} from './export.js?v=P3.1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const detailsState=new Map(),expressionCache=new WeakMap(),expressionControllers=new WeakMap();
@@ -32,21 +33,22 @@ export function buildShapePanel(panel,{solver,state,transaction,slider,adjust,re
  const buttons=el('div',null,'preset');const save=el('button','Save current'),apply=el('button','Apply saved'),remove=el('button','Delete saved'),exportButton=el('button','Export physique'),importButton=el('button','Import physique'),file=el('input');file.type='file';file.hidden=true; // Custom iPad extensions may have a generic MIME; validate content below.
  buttons.append(save,apply,remove,exportButton,importButton);library.append(name,list,buttons,file);
  const selected=()=>list.value===''?null:records[+list.value];
+ const applyRecord=p=>{if(p.stylised&&!isStylised(state.identity)){say('Enable Stylised mode before applying this artistic physique.');return false}return transaction(()=>state.identity.set(p.identity))};
  list.onchange=()=>{apply.disabled=remove.disabled=!selected()};sync();
  save.onclick=()=>{try{
   const p=makePreset(name.value,state.identity);if(records.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))throw Error('Name already saved; choose a different name.');
   if(records.length>=MAX_PRESETS)throw Error('Library is full; export or remove a preset.');
   const next=[...records,p];savePresetLibrary(next);records=next;sync();list.value=String(records.length-1);list.onchange();say('Physique saved on this device.');
  }catch(e){say(e.message)}};
- apply.onclick=()=>{const p=selected();if(p)transaction(()=>state.identity.set(p.identity))};
+ apply.onclick=()=>{const p=selected();if(p)applyRecord(p)};
  remove.onclick=()=>{const p=selected();if(!p||!confirm('Delete saved physique "'+p.name+'"?'))return;try{const next=records.filter(r=>r!==p);savePresetLibrary(next);records=next;sync();say('Saved physique removed.')}catch(e){say(e.message)}};
  exportButton.onclick=()=>{try{const label=name.value.trim()||'My physique',text=physiqueJSON(label,state.identity),safe=label.replace(/[^a-zA-Z0-9 _-]/g,'_');download(text,safe+'.posephysique','application/json');say('Physique exported.')}catch(e){say(e.message)}};
- importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){if(file.files[0].size>65536)throw Error('Physique file is too large.');const p=parsePhysique(await file.files[0].text());if(transaction(()=>state.identity.set(p.identity)))say('Physique loaded: '+p.name)}}catch(e){say(e.message)}finally{file.value=''}};
+ importButton.onclick=()=>file.click();file.onchange=async()=>{try{if(file.files[0]){if(file.files[0].size>65536)throw Error('Physique file is too large.');const p=parsePhysique(await file.files[0].text());if(applyRecord(p))say('Physique loaded: '+p.name)}}catch(e){say(e.message)}finally{file.value=''}};
  library.append(el('p','Saved starts are stored on this device only. Export a physique to carry it between devices.'));
  const measureRows=[];const hover=(row,key)=>{row.addEventListener('pointerenter',()=>zoneHover(key));row.addEventListener('pointerleave',()=>zoneHover(null))};
  function dimSlider(parent,m,factor=100,unit='cm'){
   const row=el('div',null,'slider'),label=el('label',m.label),output=el('output'),input=el('input');input.type='range';input.step='.1';input.setAttribute('aria-label',m.label);row.append(label,output,input);parent.append(row);hover(row,'measure:'+m.label);
-  const update=()=>{const val=measureValue(m,state.identity)*factor;input.min=(Math.floor(Math.min(m.min*factor,val)*10)/10).toFixed(1);input.max=(Math.ceil(Math.max(m.max*factor,val)*10)/10).toFixed(1);input.value=String(val);output.textContent=val.toFixed(1)+' '+unit};
+  const update=()=>{const val=measureValue(m,state.identity)*factor,[lo,hi]=measurementBounds(m,isStylised(state.identity));input.min=(Math.floor(Math.min(lo*factor,val)*10)/10).toFixed(1);input.max=(Math.ceil(Math.max(hi*factor,val)*10)/10).toFixed(1);input.value=String(val);output.textContent=val.toFixed(1)+' '+unit};
   measureRows.push(update);
   adjust(input,{apply:()=>setMeasurement(m,state.identity,+input.value/factor),update:()=>{measureRows.forEach(f=>f());for(const b of grid.children)b.setAttribute('aria-pressed','false')},identity:true});
   // Bind actual values after all helpers exist.

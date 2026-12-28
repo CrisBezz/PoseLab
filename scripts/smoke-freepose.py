@@ -47,6 +47,16 @@ window.__freeProbe=()=>{camera.updateMatrixWorld();const rect=renderer.domElemen
     # a history entry. A normal completed drag remains exactly one history step.
     drag('hips',0,-40,True);assert save()==crouched
     for n in ['left_foot','right_foot']:assert math.dist(measure()[n]['p'],before[n]['p'])<.0002
+    # Simulate the OS losing all release/cancel notifications during direct
+    # movement. A fresh primary must recover and use the current pose/history.
+    q=measure()['hips'];touch('touchStart',[(q['x'],q['y'])]);touch('touchMove',[(q['x'],q['y']+24)])
+    page.wait_for_timeout(80)
+    page.evaluate("""()=>{window.skipDirectEnd=e=>e.stopImmediatePropagation();for(const k of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(k,window.skipDirectEnd,true)}""")
+    touch('touchCancel',[]);page.wait_for_timeout(90)
+    page.evaluate("""()=>{for(const k of ['pointerup','pointercancel','lostpointercapture'])document.removeEventListener(k,window.skipDirectEnd,true)}""")
+    touch('touchStart',[(150,240)]);touch('touchMove',[(175,260)]);touch('touchEnd',[]);page.wait_for_timeout(100)
+    assert save()['translation'][1]<crouched['translation'][1]-.02
+    click('undo');assert save()==crouched
     click('undo');assert save()==initial
     click('redo');assert save()==crouched
     # Undo/Redo intentionally clears session pins (existing policy).

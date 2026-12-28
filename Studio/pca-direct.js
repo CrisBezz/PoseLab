@@ -1,3 +1,4 @@
+import {isStylised,coefficientBounds} from './shape-mode.js?v=P48.0';
 import * as T from './vendor/three.module.js';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -22,9 +23,9 @@ export function pcaTargets(zones,count){
  }
  return {zones,owner,weight,visible,colors:zones.map(z=>z.color)};
 }
-const range=(z,a)=>[Math.min(z.min,a[z.index]),Math.max(z.max,a[z.index])];
-export function pcaValue(z,a){const [lo,hi]=range(z,a);return clamp((a[z.index]-lo)/(hi-lo),0,1)}
-export function pcaApply(z,a,u){const [lo,hi]=range(z,a),b=a.slice();b[z.index]=clamp(Math.round((lo+clamp(u,0,1)*(hi-lo))*20)/20,lo,hi);return b}
+const range=(z,a,stylised)=>{const [lo,hi]=coefficientBounds(z.min,z.max,z.field==='identity'&&stylised);return [Math.min(lo,a[z.index]),Math.max(hi,a[z.index])]};
+export function pcaValue(z,a,stylised=isStylised(a)){const [lo,hi]=range(z,a,stylised);return clamp((a[z.index]-lo)/(hi-lo),0,1)}
+export function pcaApply(z,a,u,stylised=isStylised(a)){const [lo,hi]=range(z,a,stylised),b=a.slice();b[z.index]=clamp(Math.round((lo+clamp(u,0,1)*(hi-lo))*20)/20,lo,hi);return b}
 export function mountPcaControls(group,zones,{active,current,choose,toggle}){
  const row=document.createElement('div'),button=document.createElement('button'),picker=document.createElement('select'),hint=document.createElement('p');
  row.className='pca-mode-controls';button.type='button';button.className='wide';const title=group.querySelector('summary')?.textContent||'PCA';
