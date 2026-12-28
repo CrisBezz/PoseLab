@@ -32,3 +32,16 @@ for(const focus of [{top:-1,bottom:12},{top:26,bottom:12},{top:15,bottom:21},{to
 }
 assert.deepEqual(parseReferenceSet(text).config,settings);
 console.log('P53 confidence settings exact, old packs unchanged and invalid confidence rejected.');
+
+// P54 per-view calibration metadata; explicit zero override disables shared
+// weighting. Both source image and mask remain byte-for-byte identical.
+const viewCalibrated=views.map((v,i)=>i===0?{...v,guides:{crown:5,sole:3,centre:-7},focusOverride:{top:0,bottom:0}}:v);
+const viewPack=await readReferenceSet(await encodeReferenceSet(focusedSettings,viewCalibrated));
+assert.deepEqual(viewPack.views[0].guides,{crown:5,sole:3,centre:-7});
+assert.deepEqual(viewPack.views[0].focusOverride,{top:0,bottom:0});
+assert.deepEqual(viewPack.views[0].mask.mask,bits);
+assert.deepEqual(viewPack.views[0].pixels.data,pixels.data);
+for(const invalid of [{guides:{crown:21,sole:0,centre:0}},{guides:{crown:0,sole:0,centre:26}},{focusOverride:{top:0,bottom:-1}}]){
+ const p=JSON.parse(text);Object.assign(p.views[0],invalid);assert.throws(()=>parseReferenceSet(JSON.stringify(p)),/guides|confidence/);
+}
+console.log('P54 calibration and explicit zero-confidence override round-trip; original mask and pixels unchanged.');

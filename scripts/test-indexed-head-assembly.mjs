@@ -49,3 +49,22 @@ assert.throws(()=>indexedArtistAssemblyNOM(own,s,state,top,pack,settings,false,f
 for(let i=0;i<top.quads.length;i++){assert.equal(cview.getInt32(cba+cm.faces.offset+i*4,true),top.quads[i]);assert.equal(cview.getInt32(cba+cm.faces_uv.offset+i*4,true),top.uvFaces[i])}
 if(process.env.POSEL_ARTIST_HEAD_NATIVE){const f=process.env.POSEL_ARTIST_HEAD_NATIVE;fs.writeFileSync(f,componentBytes);for(const [k,a] of [['base',mixBase],['mid',mixMid],['sculpt',sample.positions],['shape',base],['pose',pose],['expression',expression]])fs.writeFileSync(f+'.'+k,Buffer.from(a.buffer))}
 console.log('P35 artist components + HEAD FIT / BODY POSE / EXPRESSION: exact five native layers, shared UVs, telescoped endpoint max error',componentError);
+
+// P59 explicit independent HEAD FIT and manual Face Detail, on exact
+// indexed artist source positions and on the existing two-palette endpoint.
+import {attachedFaceZones} from '../Studio/attached-face.js';
+import {expressionPresets} from '../Studio/expression-presets.js';
+const face=expressionPresets(attachedFaceZones(s,pack),s.numExpression).find(p=>p.key==='happy').values;
+const detailSettings=validateHeadSettings({...settings,splitFit:true,face:Array.from(face)});
+const userHead=posedIndexedAttachment(pack,s,detailSettings,own),detail=transformVertices(unifiedVertices(body,userHead.posedExpression),matrix);
+assert(seamError(userHead.posedExpression,body)<2e-7);assert.deepEqual(userHead.posedPhoto,h.posedExpression);
+let splitError=0;
+for(const components of [false,true]){
+ const bytes=indexedArtistAssemblyNOM(own,s,state,top,pack,detailSettings,true,!components,components),dv=new DataView(bytes.buffer),j=Number(dv.getBigUint64(24,true)),l=Number(dv.getBigUint64(32,true)),b=Number(dv.getBigUint64(40,true)),m=JSON.parse(new TextDecoder().decode(bytes.subarray(j,j+l))).meshes[0];
+ const names=components?['ARTIST A 40%','ARTIST B 60%','HEAD FIT','BODY POSE','EXPRESSION','FACE DETAIL']:['PHYSIQUE','HEAD FIT','BODY POSE','EXPRESSION','FACE DETAIL'];
+ assert.deepEqual(m.layers.map(x=>x.name),names);assert.deepEqual([m.count_vertex,m.count_face,m.count_uv],[37105,37000,38655]);
+ const ends=components?[mixBase,mixMid,sample.positions,base,pose,expression,detail]:[original,sample.positions,base,pose,expression,detail];
+ for(let i=0;i<detail.length;i++){let x=dv.getFloat32(b+m.vertices.offset+i*4,true);assert.equal(x,detail[i]);for(let k=m.layers.length-1;k>=0;k--){const d=dv.getFloat32(b+m.layers[k].offsets.offset+i*4,true);assert.equal(d,Math.fround(ends[k+1][i]-ends[k][i]));x-=d;splitError=Math.max(splitError,Math.abs(x-ends[k][i]))}}
+}
+assert(splitError<3e-7);
+console.log('P59 indexed artist PHYSIQUE or A/B + independent HEAD FIT / BODY POSE / EXPRESSION / FACE DETAIL: exact endpoints error',splitError);

@@ -1,11 +1,12 @@
 // Optional anatomical silhouette intervals for separated limb/torso regions.
 // Image evidence comes only from visible gaps, and predicted regions come
 // from verified GNM skin influence ownership (not guessed vertex positions).
+import {alignmentForMask} from './physique-alignment.js?v=P60.0';
 const GROUPS=['torso','rightArm','leftArm','rightLeg','leftLeg'];
-export function frontRegionConstraints(m,rows){
- const out=[],h=m.height,c=(m.x0+m.x1+1)/2;
+export function frontRegionConstraints(m,rows,guides=null){
+ const out=[],{height:h,center:c,soleY}=alignmentForMask(m,guides);
  for(let i=0;i<rows.length;i++){
-  const t=rows[i],y=Math.max(m.y0,Math.min(m.y1,Math.floor(m.y1+1-t*h))),runs=[];
+  const t=rows[i],y=Math.max(m.y0,Math.min(m.y1,Math.floor(soleY-t*h))),runs=[];
   let start=-1;for(let x=m.x0;x<=m.x1+1;x++){const inside=x<=m.x1&&m.mask[y*m.w+x];if(inside&&start<0)start=x;if(!inside&&start>=0){if(x-start>=h*.009)runs.push([start,x]);start=-1}}
   let groups=null;
   // In front view x<0 is the character's right side.

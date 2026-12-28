@@ -367,3 +367,9 @@
 - P52 iPad PASS 15:49 AEST. Optional confidence bands only in GNM Match Physique, preserve complete decoded masks, bounding box, full-height registration and camera owner. Weighted least squares with soft 8% floor and 3.5%-height fade, independent full residual and weighted raster coverage guard; normal default remains exact. Source settings portable in v1 .poserefs, invalid ranges refused. Local refinement weighted objective and existing full mask guard, direct artist blend untouched.
 - Independently rasterized authentic athletic A and feminine T with synthetic accessory widths; all six clean held-out views improved 9–35%, underlying core vertex RMS 14.88→11.72 and 7.75→6.74 mm. Athletic full vertex RMS improved 19.95→12.06 mm; feminine full vertex RMS worsened slightly 7.78→8.93 mm. Not a general 3D likeness guarantee.
 - Actual photo + projected silhouette overlay with opacity, independent full and weighted overlap, large single panel, clear ability to refit and save custom confidence. Sample is synthetic, not private content. Device acceptance pending.
+
+- Cris confirmed P53.0 iPad PASS at 17:09 AEST on 28 Dec. Hosted verification also passed.
+
+## 2026-12-28 — P54–P60.0 artist bundle
+- P53 iPad PASS 17:09 AEST. P54 independent per-reference confidence and reversible crown/sole/centre registration, original source and exact .poserefs reopen. P55 selected local fields and unchanged unrelated surface; P56 guarded live main-viewport blend with exact Cancel/history/native layers; integrated browser proof.
+- P57/P58 guided anatomical and posed reference fitting, reference-only two-view pose estimate, independent GNM rasters and held-out shape, editable marks and conservative refusal. P59 genuine mapped face detail, separate HEAD FIT and independent native layers. P60 real five-view detection and bounded complete-chain limb fit, bidirectional actual surface guard vs original and pose-only, exact source/UV/project/NOM.

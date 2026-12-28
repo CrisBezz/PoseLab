@@ -2,8 +2,8 @@
 // the CHOSEN contribution, not a full unbounded target. Any layer combination
 // remains inside the convex palette; both at 100% reproduces the live mix.
 import {ownNOM} from './own-export.js?v=P13.1';
-import {indexedCompatibility} from './indexed-artist.js?v=P24.0';
-import {mixArtistPositions} from './artist-morph.js?v=P27.0';
+import {indexedCompatibility} from './indexed-artist.js?v=P60.0';
+import {mixArtistPositions} from './artist-morph.js?v=P60.0';
 export function artistMixNOM(mesh,palette,top){
  if(!indexedCompatibility(mesh,top))throw Error('Artist mix export requires exact original GNM indexing.');
  const a=palette.strength,b=palette.thirdStrength,base=palette.base,target=mesh.positions,third=palette.third,final=mixArtistPositions(base,target,third,a,b);

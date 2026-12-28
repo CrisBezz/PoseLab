@@ -22,6 +22,7 @@ jobs:
       - run: sha256sum -c scripts/own-assets.sha256
       - run: node scripts/test-own-fit.mjs
       - run: node scripts/test-own-auto-fit.mjs
+      - run: POSEL_PROPORTION_FIXTURE=/tmp/p60-stylised.obj node scripts/test-own-proportions.mjs
       - run: node scripts/test-own-weights.mjs
       - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
@@ -48,6 +49,10 @@ jobs:
       - run: node scripts/test-physique.mjs
       - run: node scripts/test-starting-physique.mjs
       - run: node scripts/test-physique-focus.mjs
+      - run: POSEL_ALIGN_FIXTURE=/tmp/p54-fixture node scripts/test-physique-alignment.mjs
+      - run: node scripts/test-posed-physique.mjs
+      - run: node scripts/test-local-refinement-regions.mjs
+      - run: node scripts/test-physique-preview.mjs
       - run: node scripts/test-physique-fit.mjs
       - run: POSEL_LOCAL_FIT_FIXTURE=/tmp/p52-fit-fixture node scripts/test-local-physique-fit.mjs
       - run: node scripts/test-textured-mask.mjs
@@ -114,6 +119,11 @@ jobs:
           python scripts/smoke-physique.py
           python scripts/smoke-starting-physique.py
           POSEL_FOCUS_OFFLINE=1 python scripts/smoke-physique-focus.py
+          POSEL_ALIGN_FIXTURE=/tmp/p54-fixture POSEL_ALIGN_OFFLINE=1 python scripts/smoke-physique-alignment.py
+          POSEL_POSED_FIT_OFFLINE=1 python scripts/smoke-posed-physique.py
+          python scripts/smoke-combined-physique.py
+          POSEL_LOCAL_REGIONS_OFFLINE=1 python scripts/smoke-local-refinement-regions.py
+          POSEL_PHYSIQUE_PREVIEW_OFFLINE=1 python scripts/smoke-physique-preview.py
           python scripts/smoke-physique-fit.py
           POSEL_LOCAL_FIT_OFFLINE=1 python scripts/smoke-local-physique-fit.py
           POSEL_LOW_CONTRAST_OFFLINE=1 python scripts/smoke-low-contrast-mask.py
@@ -132,6 +142,7 @@ jobs:
           python scripts/smoke-artist-palette-file.py
           python scripts/smoke-own-fit.py
           python scripts/smoke-own-auto-fit.py
+          POSEL_PROPORTION_FIXTURE=/tmp/p60-stylised.obj python scripts/smoke-own-proportions.py
           python scripts/smoke-own-weights.py
           python scripts/smoke-own-weight-mirror.py
           python scripts/smoke-own-photo.py

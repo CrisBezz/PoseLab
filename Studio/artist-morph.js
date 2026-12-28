@@ -1,8 +1,8 @@
 // Exact same-topology artist morph interpolation. No new skinning solver;
 // preview/commit merely interpolates source coordinates, retaining all indices.
 import {alignmentMatrix,transformVertices,bounds} from './own-rig.js?v=P6.1';
-import {indexedCompatibility} from './indexed-artist.js?v=P24.0';
-export {artistNeutralSource} from './indexed-artist.js?v=P24.0';
+import {indexedCompatibility} from './indexed-artist.js?v=P60.0';
+export {artistNeutralSource} from './indexed-artist.js?v=P60.0';
 export function blendArtistPositions(base,target,t){
  if(!Number.isFinite(t)||t<0||t>1||base.length!==target.length||base.length!==37105*3||!base.every(Number.isFinite)||!target.every(Number.isFinite))throw Error('Blend requires two valid original GNM sculpt coordinate arrays.');
  if(t===0)return Float32Array.from(base);if(t===1)return Float32Array.from(target);

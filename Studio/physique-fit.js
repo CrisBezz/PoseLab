@@ -1,8 +1,8 @@
 // Experimental calibrated silhouettes; actual GNM evaluated geometry only.
 import {newState,applyPreset} from './pose.js';
 import {validatePhysique} from './physique.js';
-import {projectedRegionFeatures,validRegionConstraints} from './physique-regions.js?v=P18.0';
-import {validateFitFocus,featureConfidence,weightedRMS} from './physique-focus.js?v=P53.0';
+import {projectedRegionFeatures,validRegionConstraints} from './physique-regions.js?v=P60.0';
+import {validateFitFocuses,featureConfidence,weightedRMS} from './physique-focus.js?v=P60.0';
 export const ROWS=Array.from({length:40},(_,i)=>.055+i*.02);
 const width=ROWS.length;
 export const bodyHeight=v=>{let lo=Infinity,hi=-Infinity;for(let i=1;i<v.length;i+=3){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}return hi-lo};
@@ -59,7 +59,7 @@ export function standingReferencePose(s,rot,params){
 export function fit(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{},extraAngles=[],warmStance=null,refineCamera=false,regions=[],focus=null){
  if(!Array.isArray(extraAngles)||extraAngles.length>2||!extraAngles.every(x=>Number.isFinite(x)&&x>=-180&&x<=180))throw Error('Invalid extra reference view angles.');
  if(!validRegionConstraints(regions,ROWS))throw Error('Invalid front anatomical silhouette constraints.');
- focus=validateFitFocus(focus);
+ focus=validateFitFocuses(focus,2+extraAngles.length);
  const viewCount=2+extraAngles.length,weights=focus?featureConfidence(ROWS,viewCount,focus):null,shapeScale=Math.sqrt(2/viewCount)*(weights?Math.sqrt(weights.length/weights.reduce((a,b)=>a+b,0)):1),regionWeight=.85,camera=refineCamera?new Float32Array(viewCount):null,nominal=[0,90,...extraAngles];
  if(!['apose','tpose','standing'].includes(pose)||target.length!==width*3*viewCount+1||!target.every(Number.isFinite)||target.at(-1)<.7*.6||target.at(-1)>.7*2.6||initial&&(!initial.every(x=>Number.isFinite(x)&&Math.abs(x)<=3)||initial.length!==96))throw Error('Invalid calibrated physique reference.');
  const st=newState(s);if(initial)st.identity.set(initial);
@@ -93,10 +93,11 @@ export function fit(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{
 // avoids jointly searching all silhouette projections from a neutral guess.
 export function fitCalibrated(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{},extraAngles=[],refineCamera=false,regions=[],focus=null){
  if(!Array.isArray(extraAngles)||extraAngles.length>2||!extraAngles.every(x=>Number.isFinite(x)&&x>=-180&&x<=180)||target.length!==width*3*(2+extraAngles.length)+1||!target.every(Number.isFinite))throw Error('Invalid calibrated physique reference.');
+ focus=validateFitFocuses(focus,2+extraAngles.length);
  if(!extraAngles.length&&!refineCamera&&!regions.length)return fit(s,target,pose,initial,passes,onProgress,[],null,false,[],focus);
  const st=newState(s);if(initial)st.identity.set(initial);if(pose==='standing')standingReferencePose(s,st.rotations,STANCE_INITIAL);else applyPreset(s,st.rotations,pose);
  const startV=s.evaluate(st.identity,st.expression,st.rotations,st.translation),startF=features(startV,s.visibleTriangles,extraAngles);if(pose==='standing')startF[startF.length-1]=bodyHeight(s.vBind)*.7;
- const total=passes*2,first=fit(s,[...target.slice(0,width*6),target.at(-1)],pose,initial,passes,(i,n,e)=>onProgress(i,total,e),[],null,false,[],focus);
+ const total=passes*2,first=fit(s,[...target.slice(0,width*6),target.at(-1)],pose,initial,passes,(i,n,e)=>onProgress(i,total,e),[],null,false,[],Array.isArray(focus)?focus.slice(0,2):focus);
  const result=fit(s,target,pose,first.identity,passes,(i,n,e)=>onProgress(passes+i,total,e),extraAngles,first.referenceStance,refineCamera,regions,focus);
  result.initialFeatures=startF;result.shapeRMSBefore=weightedRMS(startF.slice(0,-1),target.slice(0,-1),focus?featureConfidence(ROWS,2+extraAngles.length,focus):null);if(focus)result.fullShapeRMSBefore=rms(startF.slice(0,-1),target.slice(0,-1));
  return result;

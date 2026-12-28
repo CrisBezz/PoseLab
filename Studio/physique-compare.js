@@ -1,15 +1,16 @@
 // Exact triangle silhouette diagnostics from evaluated GNM geometry.
 // Same height normalization, horizontal midpoint and yaw as the fit. Include
 // model pixels outside the source crop instead of artificially improving IoU.
+import {alignmentForMask} from './physique-alignment.js?v=P60.0';
 function project(v,angle,flip,f){
  const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a),xy=new Float64Array(v.length/3*2);
  let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
  for(let i=0,j=0;i<v.length;i+=3,j+=2){const x=c*v[i]+s*v[i+2],y=v[i+1];xy[j]=x;xy[j+1]=y;xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y)}
  const mid=(xmin+xmax)/2,h=ymax-ymin;
  if(!Number.isFinite(h)||h<=0)throw Error('Invalid comparison geometry.');
- const scale=f.height/h,mx=(f.x0+f.x1+1)/2;
+ const registration=alignmentForMask(f),scale=registration.height/h,mx=registration.center;
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
- for(let j=0;j<xy.length;j+=2){const x=mx+(flip?-1:1)*(xy[j]-mid)*scale,y=f.y1+1-(xy[j+1]-ymin)*scale;xy[j]=x;xy[j+1]=y;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}
+ for(let j=0;j<xy.length;j+=2){const x=mx+(flip?-1:1)*(xy[j]-mid)*scale,y=registration.soleY-(xy[j+1]-ymin)*scale;xy[j]=x;xy[j+1]=y;left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}
  return {xy,left,right,top,bottom};
 }
 function raster(p,tri,w,h,ox,oy){

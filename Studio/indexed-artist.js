@@ -4,7 +4,7 @@ import {canonicalMesh} from './posed-glb.js?v=P10.2';
 import {alignmentMatrix,transformVertices,bindTransforms,bounds,OWN_K} from './own-rig.js?v=P6.1';
 import {configureFit,validFit} from './own-fit.js?v=P8.0';
 import {ownNOM} from './own-export.js?v=P33.0';
-import {headRest,posedIndexedAttachment,unifiedVertices,mappedIndexedHeadBinding} from './head-assembly.js?v=P17.1';
+import {headRest,posedIndexedAttachment,unifiedVertices,mappedIndexedHeadBinding} from './head-assembly.js?v=P60.0';
 import {skinOwn} from './own-rig.js?v=P6.1';
 export function indexedCompatibility(mesh,top){
  if(!mesh||mesh.artistIndexIssue||mesh.positions.length!==37105*3||mesh.faceOffsets.length!==37001||mesh.faceIndices.length!==top.quads.length||
@@ -99,8 +99,8 @@ export function indexedArtistAssemblyNOM(own,s,state,top,pack,settings,layer,phy
  if(components&&(physique||!own.artistMix))throw Error('Choose the artist contributions or PHYSIQUE, not both.');
  const prior=s.fitOffsets,placement={...settings,custom:true,indexed:true,expression:layer?1:settings.expression},matrix=alignmentMatrix(own.alignment).invert();
  const currentBody=skinOwn(own.rest,own.binding,s),binding=mappedIndexedHeadBinding(own),head=posedIndexedAttachment(pack,s,placement,own,binding);
- const base=transformVertices(unifiedVertices(own.rest,head.neutral),matrix),posed=transformVertices(unifiedVertices(currentBody,head.posedNeutral),matrix),final=transformVertices(unifiedVertices(currentBody,head.posedExpression),matrix);
- let original=base,layers=layer?[{name:'BODY POSE',from:base,to:posed},{name:'EXPRESSION',from:posed,to:final}]:[];
+ const base=transformVertices(unifiedVertices(own.rest,head.neutral),matrix),posed=transformVertices(unifiedVertices(currentBody,head.posedNeutral),matrix),photo=transformVertices(unifiedVertices(currentBody,head.posedPhoto),matrix),final=transformVertices(unifiedVertices(currentBody,head.posedExpression),matrix);
+ let original=base,layers=layer?[{name:'BODY POSE',from:base,to:posed},{name:'EXPRESSION',from:posed,to:photo},...(settings.face?.some(Boolean)?[{name:'FACE DETAIL',from:photo,to:final}]:[])]:[];
  if(components){
   // Keep the exact committed source-space palette endpoints. HEAD FIT is
   // the additional neutral head replacement atop the selected mixed sculpt;
@@ -116,7 +116,8 @@ export function indexedArtistAssemblyNOM(own,s,state,top,pack,settings,layer,phy
  }
  if(physique)try{
   configureFit(s,null);const zero=s.evaluate(new Float32Array(state.identity.length),new Float32Array(state.expression.length),new Float32Array(state.rotations.length),new Float32Array(3)).slice();
-  original=transformVertices(zero,matrix);layers.unshift({name:'PHYSIQUE',from:original,to:base});
+  original=transformVertices(zero,matrix);layers.unshift({name:'PHYSIQUE',from:original,to:settings.splitFit?own.mesh.positions:base});
  }finally{configureFit(s,prior);s.evaluate(state.identity,state.expression,state.rotations,state.translation)}
+ if(layer&&settings.splitFit&&!components){if(!physique)original=own.mesh.positions;layers.splice(physique?1:0,0,{name:'HEAD FIT',from:own.mesh.positions,to:base})}
  return ownNOM({...own.mesh,name:'PoseLab indexed artist + fitted head',positions:original},final,{sculptLayers:layers});
 }

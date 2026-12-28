@@ -41,3 +41,48 @@ assert.deepEqual(unifiedVertices(original,originalHeadVertices(original)),origin
 const three=ownNOM({...canonicalMesh(top),positions:original},final,{sculptLayers:[{name:'PHYSIQUE',from:original,to:base},{name:'BODY POSE',from:base,to:pose},{name:'EXPRESSION',from:pose,to:final}]});
 if(process.env.POSEL_ASSEMBLY_FIXTURE){const f=process.env.POSEL_ASSEMBLY_FIXTURE+'.three';fs.writeFileSync(f,three);for(const [n,a] of [['base',original],['shape',base],['pose',pose],['expression',final]])fs.writeFileSync(f+'.'+n,Buffer.from(a.buffer))}
 console.log('Unified canonical GNM three independent native layers, directly verified original head map.');
+
+// P59: verified attached face detail uses the existing 43 Body expression
+// modes, projected exactly by canonical correspondence and faded at the seam.
+import {attachedFaceZones,attachedFaceDelta} from '../Studio/attached-face.js';
+import {expressionPresets} from '../Studio/expression-presets.js';
+import {zonePoint,zoneValue,applyZone} from '../Studio/face-zones.js';
+import {seamFade} from '../Studio/head-transfer.js';
+import {validateHeadSettings} from '../Studio/head-assembly.js';
+const zones=attachedFaceZones(s,pack),presets=expressionPresets(zones,s.numExpression);
+assert.equal(zones.length,11);assert(presets.length>=20);
+for(const p of presets)attachedFaceDelta(s,p.values);
+const brow=zones.find(z=>z.key==='right-brow'),face=applyZone(brow,new Float32Array(43),.65),rawDetail=attachedFaceDelta(s,face);
+assert(Math.abs(zoneValue(brow,face)-.65)<.001);
+assert(rawDetail.some(v=>Math.abs(v)>.001));assert(headSeam.every(i=>[0,1,2].every(k=>rawDetail[i*3+k]===0)));
+s.evaluate(state.identity,new Float32Array(43),new Float32Array(state.rotations.length),new Float32Array(3));const zeroBind=s.vBind.slice();
+s.evaluate(state.identity,face,new Float32Array(state.rotations.length),new Float32Array(3));const expressionBind=s.vBind.slice();
+let mappedError=0;for(let i=0;i<headMap.length;i++)for(let k=0;k<3;k++){const j=headMap[i]*3+k;mappedError=Math.max(mappedError,Math.abs(rawDetail[i*3+k]-(expressionBind[j]-zeroBind[j])*seamFade[i]/255))}
+assert(mappedError<1e-6);
+s.evaluate(state.identity,state.expression,state.rotations,state.translation);
+const detailSettings=validateHeadSettings({...settings,face:Array.from(face),splitFit:true}),detailed=posedAttachment(pack,s,detailSettings,binding),bodyUnchanged=s.vOut.slice();
+assert.deepEqual(detailed.posedPhoto,current.posedExpression);
+assert.deepEqual(detailed.posedNeutral,current.posedNeutral);assert(seamError(detailed.posedExpression,bodyUnchanged)<2e-7);
+assert(detailed.posedExpression.some((v,i)=>Math.abs(v-detailed.posedPhoto[i])>.001));
+const noPhoto=posedAttachment(pack,s,{...detailSettings,expression:0},binding);
+assert.deepEqual(noPhoto.posedPhoto,noPhoto.posedNeutral);
+let additiveError=0;for(let i=0;i<detailed.posedExpression.length;i++)additiveError=Math.max(additiveError,Math.abs((detailed.posedExpression[i]-detailed.posedPhoto[i])-(noPhoto.posedExpression[i]-noPhoto.posedPhoto[i])));
+assert(additiveError<1e-6);
+assert.throws(()=>validateHeadSettings({...settings,face:[0]}));
+assert.throws(()=>validateHeadSettings({...settings,face:new Array(43).fill(3.01)}));
+assert.throws(()=>validateHeadSettings({...settings,custom:true,splitFit:true}));
+assert.deepEqual(validateHeadSettings(JSON.parse(JSON.stringify(detailSettings))),detailSettings);
+const fullDetail=unifiedVertices(fullPosed,detailed.posedExpression);
+const five=ownNOM({...canonicalMesh(top),positions:original},fullDetail,{sculptLayers:[{name:'PHYSIQUE',from:original,to:fullNeutral},{name:'HEAD FIT',from:fullNeutral,to:base},{name:'BODY POSE',from:base,to:pose},{name:'EXPRESSION',from:pose,to:final},{name:'FACE DETAIL',from:final,to:fullDetail}]});
+const fview=new DataView(five.buffer),fj=Number(fview.getBigUint64(24,true)),fl=Number(fview.getBigUint64(32,true)),fb=Number(fview.getBigUint64(40,true)),fm=JSON.parse(new TextDecoder().decode(five.subarray(fj,fj+fl))).meshes[0];
+assert.deepEqual(fm.layers.map(l=>l.name),['PHYSIQUE','HEAD FIT','BODY POSE','EXPRESSION','FACE DETAIL']);
+const fends=[original,fullNeutral,base,pose,final,fullDetail];let fiveError=0;
+for(let i=0;i<fullDetail.length;i++){let x=fview.getFloat32(fb+fm.vertices.offset+i*4,true);assert.equal(x,fullDetail[i]);for(let j=4;j>=0;j--){const v=fview.getFloat32(fb+fm.layers[j].offsets.offset+i*4,true);assert.equal(v,Math.fround(fends[j+1][i]-fends[j][i]));x-=v;fiveError=Math.max(fiveError,Math.abs(x-fends[j][i]))}}
+assert(fiveError<2e-7);
+console.log('P59 genuine attached face detail:',zones.length,'zones',presets.length,'presets; exact mapped GNM delta error',mappedError,'photo/detail additive error',additiveError,'five native endpoints error',fiveError);
+if(process.env.POSEL_ATTACHED_FACE_FIXTURE){
+ const previewState=newState(s);applyPreset(s,previewState.rotations,'wave');s.evaluate(previewState.identity,previewState.expression,previewState.rotations,previewState.translation);
+ const ph=posedAttachment(pack,s,defaultHeadSettings()),v=ph.posedExpression,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<v.length;i++){const k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}
+ fs.writeFileSync(process.env.POSEL_ATTACHED_FACE_FIXTURE,JSON.stringify({center:lo.map((x,i)=>(x+hi[i])/2),size:lo.map((x,i)=>hi[i]-x),anchors:Object.fromEntries(zones.map(z=>[z.key,zonePoint(z,v)]))}));
+}

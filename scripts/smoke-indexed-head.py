@@ -10,7 +10,7 @@ def native(raw):
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':1194,'height':834},has_touch=True,is_mobile=True,device_scale_factor=1,accept_downloads=True);errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
- page.goto('http://127.0.0.1:8765/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
+ page.goto(os.environ.get('POSEL_TEST_URL','http://127.0.0.1:8765')+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
  page.locator('[data-tab=own]').click();page.locator('#ownIndexedExample').click();page.wait_for_selector('#ownIndexedTools',state='visible',timeout=60000)
  page.locator('#ownIndexedFit').click();page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Indexed skeleton fitted')",timeout=60000)
  page.locator('#ownIndexedBind').click();page.wait_for_selector('#ownBound',state='visible',timeout=60000)
@@ -44,6 +44,20 @@ with sync_playwright() as p:
  page.locator('#projectFile').set_input_files({'name':'artist-head.poselab','mimeType':'application/octet-stream','buffer':json.dumps(saved,separators=(',',':')).encode()})
  page.get_by_label('Head scale').wait_for(timeout=60000);assert page.get_by_label('Head scale').input_value()=='1.08';assert assembly()==raw
  page.locator('[data-tab=pose]').click();page.get_by_role('button',name='Stride',exact=True).click();assert assembly()!=raw
+ # P59 keeps the indexed mesh as the direct facial editing surface and
+ # offers independent HEAD FIT / FACE DETAIL below the original UV topology.
+ go_tab(page,'attach');page.get_by_label('Separate HEAD FIT layer').check()
+ go_tab(page,'detail');page.get_by_role('button',name='Face drag · OFF').click()
+ page.locator('.face-zone-panel details summary').click();page.get_by_label('Right brow · lift',exact=True).fill('55')
+ refined=json.loads(save_text(page));assert any(refined['placement']['face']) and refined['placement']['splitFit']
+ modified=assembly();m1,b1=native(modified);assert [l['name'] for l in m1['layers']]==['PHYSIQUE','HEAD FIT','BODY POSE','EXPRESSION','FACE DETAIL']
+ assert (m1['count_vertex'],m1['count_face'],m1['count_uv'])==(37105,37000,38655)
+ for field in ['faces','faces_uv','uvs']:
+  q=m1[field];r=m0[field];assert modified[b1+q['offset']:b1+q['offset']+q['length']]==raw0[ba0+r['offset']:ba0+r['offset']+r['length']]
+ go_tab(page,'attach');page.get_by_role('button',name='Remove attached head').click()
+ page.locator('#projectFile').set_input_files({'name':'artist-face-detail.poselab','mimeType':'application/octet-stream','buffer':json.dumps(refined).encode()})
+ page.get_by_label('Head scale').wait_for(timeout=60000);assert assembly()==modified
+ print('P59 indexed artist attached face controls, layer names, source topology and exact reopen PASS')
  assert not errors,errors
  print('Indexed artist + Head Studio browser PASS: full shared topology, independent native layers, exact detach, save/open and new pose.')
  b.close()

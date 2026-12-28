@@ -38,7 +38,7 @@ export function triangulateViews(views,height){
  return {points,aspect:1,scale:1,core:core.filter(i=>points[i].confidence>=.65).length};
 }
 const clone=(s,source)=>{let state=newState(s);for(const k of Object.keys(state))state[k].set(source[k]);return state};
-export function fitRenderedPose(s,source,views,target){
+export function proposeRenderedPose(s,source,views,target){
  const height=bounds(target).size[1];if(height<1e-6)throw Error('No usable character height.');
  const data=triangulateViews(views,height);
  if(data.core<10||![11,12,23,24].every(i=>data.points[i].confidence>=.65))throw Error('Not enough matching body joints in multiple views. No change made.');
@@ -62,13 +62,17 @@ export function fitRenderedPose(s,source,views,target){
    const q=score(bvh,d);if(q.mean<quality.mean){quality=q;delta=d}
   }
   delta.toArray(candidate.translation);evalState(candidate);
-  // A detection is merely a proposal. Reject high-confidence false positives
-  // if the sampled real surface does not actually agree with the fitted guide.
-  if(quality.coverage<.60||quality.coverage<initial.coverage-.03||quality.mean>initial.mean*.90||initial.mean-quality.mean<height*.003)throw Error('Estimated pose did not improve the guide fit enough. Existing fit kept.');
   return {state:candidate,initial,quality,core:data.core,skipped:result.skipped,changed:result.changed};
  }finally{evalState(source)}
 }
 
+export function fitRenderedPose(s,source,views,target){
+ const result=proposeRenderedPose(s,source,views,target),{initial,quality}=result,height=bounds(target).size[1];
+ // A detection is merely a proposal. Reject high-confidence false positives
+ // if the sampled real surface does not actually agree with the fitted guide.
+ if(quality.coverage<.60||quality.coverage<initial.coverage-.03||quality.mean>initial.mean*.90||initial.mean-quality.mean<height*.003)throw Error('Estimated pose did not improve the guide fit enough. Existing fit kept.');
+ return result;
+}
 
 // Render only the imported source, at known orthographic cameras. Reuse the
 // live WebGL context, a fixed 512px target and one CPU canvas; no second

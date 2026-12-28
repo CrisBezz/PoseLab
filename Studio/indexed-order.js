@@ -2,7 +2,7 @@
 // be PROVED from the unchanged UV atlas and oriented mesh connectivity.
 // Geometry is never used for nearest-neighbour guesses and never modified.
 import {validateOwnMesh} from './own-mesh.js?v=P33.0';
-import {indexedCompatibility} from './indexed-artist.js?v=P36.0';
+import {indexedCompatibility} from './indexed-artist.js?v=P60.0';
 const V=37105,F=37000,TOL=2e-6;
 export function indexedOrderCandidate(mesh,top){return !!mesh&&mesh.positions.length===V*3&&mesh.faceOffsets.length===F+1&&mesh.faceIndices.length===top.quads.length&&mesh.faceOffsets.every((x,i)=>x===i*4)&&mesh.completeUV&&!mesh.partialUV&&mesh.uvIndices.length===top.uvFaces.length&&mesh.uvs.length===top.uvs.length}
 function exactUvColors(source,target,native=false){

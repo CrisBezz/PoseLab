@@ -2,11 +2,13 @@
 // drive the actual GNM deformation rig, not a second pose solver.
 import {headMap,seamFade,headSeam,HEAD_V,transferHeadMesh} from './head-transfer.js?v=P13.1';
 import {skinOwn,OWN_K} from './own-rig.js?v=P6.1';
+import {validateFaceDetail,attachedFaceDelta} from './attached-face.js?v=P60.0';
 const headMask=new Uint8Array(37105);for(const i of headMap)headMask[i]=1;
 export const defaultHeadSettings=()=>({scale:1,offset:[0,0,0],expression:1,custom:false});
 export function validateHeadSettings(s){
  if(!s||typeof s.custom!=='boolean'||s.indexed!==undefined&&typeof s.indexed!=='boolean'||s.indexed&&!s.custom||!Number.isFinite(s.scale)||s.scale<.5||s.scale>1.8||!Array.isArray(s.offset)||s.offset.length!==3||s.offset.some(x=>!Number.isFinite(x)||Math.abs(x)>.18)||!Number.isFinite(s.expression)||s.expression<0||s.expression>1)throw Error('Invalid head placement settings.');
- return {scale:s.scale,offset:[...s.offset],expression:s.expression,custom:s.custom,...(s.indexed?{indexed:true}:{})};
+ const face=validateFaceDetail(s.face);if(s.splitFit!==undefined&&typeof s.splitFit!=='boolean'||s.splitFit&&s.custom&&!s.indexed)throw Error('Invalid separate HEAD FIT settings.');
+ return {scale:s.scale,offset:[...s.offset],expression:s.expression,custom:s.custom,...(s.indexed?{indexed:true}:{}),...(face?{face}:{}),...(s.splitFit?{splitFit:true}:{})};
 }
 export function splitCanonical(top){
  const faces=[],uvIndices=[],used=new Uint8Array(37105),usedUV=new Uint8Array(top.uvs.length/2);let removed=0;
@@ -38,17 +40,18 @@ export function headRest(pack,s,settings,bindOverride=null){
  for(let i=0;i<HEAD_V;i++)if(base[i*3+1]>.19){const k=headMap[i]*3;for(let j=0;j<3;j++){a[j]+=base[i*3+j];b[j]+=bind[k+j]}count++}
  for(let j=0;j<3;j++){a[j]/=count;b[j]/=count}
  let dot=0,norm=0;for(let i=0;i<HEAD_V;i++)if(base[i*3+1]>.19){const k=headMap[i]*3;for(let j=0;j<3;j++){const d=base[i*3+j]-a[j];dot+=d*(bind[k+j]-b[j]);norm+=d*d}}
- const scale=Math.max(.5,Math.min(1.8,dot/norm))*settings.scale,neutral=new Float32Array(base.length),expressed=new Float32Array(base.length);
+ const scale=Math.max(.5,Math.min(1.8,dot/norm))*settings.scale,neutral=new Float32Array(base.length),photoExpressed=new Float32Array(base.length);
  for(let i=0;i<HEAD_V;i++){const fade=settings.custom&&!settings.indexed?1:seamFade[i]/255,k=headMap[i]*3;
   for(let j=0;j<3;j++){const p=i*3+j,fit=b[j]+settings.offset[j]+scale*(pack.neutral[p]-a[j]);
    neutral[p]=fade===0?bind[k+j]:bind[k+j]+fade*(fit-bind[k+j]);
-   expressed[p]=neutral[p]+fade*scale*(pack.matched[p]-pack.neutral[p])*settings.expression;
+   photoExpressed[p]=neutral[p]+fade*scale*(pack.matched[p]-pack.neutral[p])*settings.expression;
   }
  }
- return {neutral,expressed,scale};
+ const detail=attachedFaceDelta(s,settings.face,scale),expressed=detail?Float32Array.from(photoExpressed,(v,i)=>v+detail[i]):photoExpressed;
+ return {neutral,photoExpressed,expressed,scale};
 }
 export function posedAttachment(pack,s,settings,binding=mappedBinding(s)){
- const rest=headRest(pack,s,settings);return {...rest,posedNeutral:skinOwn(rest.neutral,binding,s),posedExpression:skinOwn(rest.expressed,binding,s),mesh:transferHeadMesh(pack)};
+ const rest=headRest(pack,s,settings),posedExpression=skinOwn(rest.expressed,binding,s),posedPhoto=rest.photoExpressed===rest.expressed?posedExpression:skinOwn(rest.photoExpressed,binding,s);return {...rest,posedNeutral:skinOwn(rest.neutral,binding,s),posedPhoto,posedExpression,mesh:transferHeadMesh(pack)};
 }
 export function seamError(head,body){let e=0;for(const i of headSeam)for(let k=0;k<3;k++)e=Math.max(e,Math.abs(head[i*3+k]-body[headMap[i]*3+k]));return e}
 
@@ -74,7 +77,7 @@ export function mappedIndexedHeadBinding(own){
 }
 export function posedIndexedAttachment(pack,s,settings,own,binding=mappedIndexedHeadBinding(own)){
  const rest=headRest(pack,s,{...settings,custom:true,indexed:true},own.rest);
- return {...rest,posedNeutral:skinOwn(rest.neutral,binding,s),posedExpression:skinOwn(rest.expressed,binding,s)};
+ const posedExpression=skinOwn(rest.expressed,binding,s),posedPhoto=rest.photoExpressed===rest.expressed?posedExpression:skinOwn(rest.photoExpressed,binding,s);return {...rest,posedNeutral:skinOwn(rest.neutral,binding,s),posedPhoto,posedExpression};
 }
 export function replaceIndexedHead(body,head){
  if(body.length!==37105*3||head.length!==HEAD_V*3)throw Error('Invalid indexed head/body geometry.');

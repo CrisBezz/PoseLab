@@ -1,9 +1,9 @@
 // Calibrated fit in the convex range of two or three authored GNM sculpts.
 // Existing one-slider exhaustive search is retained; two sliders use a
 // bounded coarse-to-fine simplex search and conservative full pixel refinement.
-import {mixArtistPositions} from './artist-morph.js?v=P27.0';
-import {features,ROWS,yawSilhouette,bodyHeight} from './physique-fit.js?v=P18.0';
-import {buildComparison,fullSilhouetteIoU} from './physique-compare.js?v=P26.0';
+import {mixArtistPositions} from './artist-morph.js?v=P60.0';
+import {features,ROWS,yawSilhouette,bodyHeight} from './physique-fit.js?v=P60.0';
+import {buildComparison,fullSilhouetteIoU} from './physique-compare.js?v=P60.0';
 const rms=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0)/a.length);
 export function fitArtistMorph({base,target:sculpt,third=null,triangles,initialStrength,initialThirdStrength=0},reference,extraAngles=[],frames=[],progress=()=>{},masks=[],refineCamera=false){
  const n=2+extraAngles.length;if(!Array.isArray(reference)||reference.length!==n*ROWS.length*3+1||reference.some(x=>!Number.isFinite(x))||n<2||n>4||!extraAngles.every(x=>Number.isFinite(x)&&x>=-180&&x<=180)||!Number.isFinite(initialStrength)||initialStrength<0||initialStrength>1)throw Error('Invalid calibrated artist references.');

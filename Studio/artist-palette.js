@@ -4,8 +4,8 @@
 import {serializeOwnProject,deserializeOwnProject} from './own-project.js?v=P36.0';
 import {ownNOM} from './own-export.js?v=P33.0';
 import {parseOwnNOM} from './own-mesh.js?v=P33.0';
-import {indexedCompatibility} from './indexed-artist.js?v=P36.0';
-import {artistTarget} from './artist-morph.js?v=P27.0';
+import {indexedCompatibility} from './indexed-artist.js?v=P60.0';
+import {artistTarget} from './artist-morph.js?v=P60.0';
 const LIMIT=24*1024*1024;
 function enc(bytes){const a=new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength),parts=[];for(let i=0;i<a.length;i+=16384)parts.push(String.fromCharCode(...a.subarray(i,i+16384)));return btoa(parts.join(''))}
 function dec(s){if(typeof s!=='string'||s.length>8*1024*1024||s.length%4)throw Error('Invalid palette endpoint data.');let raw;try{raw=atob(s)}catch{throw Error('Invalid palette endpoint encoding.')}const out=new Uint8Array(raw.length);for(let i=0;i<out.length;i++)out[i]=raw.charCodeAt(i);return out}

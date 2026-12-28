@@ -1,4 +1,4 @@
-import {readMultiresFile,prepareMultires,multiresNOM} from './multires.js?v=P52.0';
+import {readMultiresFile,prepareMultires,multiresNOM} from './multires.js?v=P60.0';
 let prepared=null;
 self.onmessage=async({data:d})=>{try{
  if(d.action==='open'){

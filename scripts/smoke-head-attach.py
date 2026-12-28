@@ -14,7 +14,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':1194,'height':834},has_touch=True,is_mobile=True,device_scale_factor=1,accept_downloads=True)
  page.on('dialog',lambda d:d.accept());errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto('http://127.0.0.1:8765/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
+ page.goto(os.environ.get('POSEL_TEST_URL','http://127.0.0.1:8765')+'/Studio/');page.wait_for_selector('body[data-ready=true]',timeout=90000)
  def click(id):page.locator('#'+id).click()
  def attach():
   go_tab(page,'attach')
@@ -74,6 +74,18 @@ with sync_playwright() as p:
  page.get_by_role('button',name='Remove attached head').click();page.locator('#projectFile').set_input_files({'name':'custom-assembly.poselab','mimeType':'application/octet-stream','buffer':saved})
  page.get_by_label('Head scale').wait_for(timeout=30000)
  assert nom()==custom
+ # P59 supports facial detail on the verified separate head of a
+ # headless custom body, but never claims an original shared-head fit layer.
+ assert page.get_by_label('Separate HEAD FIT layer').count()==0
+ go_tab(page,'detail');page.get_by_role('button',name='Happy',exact=True).click()
+ refined=json.loads(save_text(page));assert any(refined['placement']['face']) and refined['placement']['custom']
+ refined_bytes=nom();rp,rf=native(refined_bytes)
+ assert [l['name'] for l in rp['meshes'][1]['layers']]==['BODY POSE','EXPRESSION','FACE DETAIL']
+ assert rf(rp['meshes'][0],'vertices')==f1(p1['meshes'][0],'vertices')
+ go_tab(page,'attach');page.get_by_role('button',name='Remove attached head').click()
+ page.locator('#projectFile').set_input_files({'name':'custom-face-detail.poselab','mimeType':'application/octet-stream','buffer':json.dumps(refined).encode()})
+ page.get_by_label('Head scale').wait_for(timeout=30000);assert nom()==refined_bytes
+ print('P59 custom headless body unchanged; independent separate FACE DETAIL and exact reopen PASS')
  assert not errors,errors
  print('P13 actual browser: canonical separate body/head seam + custom headless MakeHuman, intact independent topology/layers and exact project restore.')
  b.close()

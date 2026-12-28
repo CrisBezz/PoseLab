@@ -1,6 +1,7 @@
 // Controlled single-figure silhouette segmentation against uniform background.
 // No ML guessing or uploads; expose mask for inspection.
-import {ROWS} from './physique-fit.js?v=P18.0';
+import {alignmentForMask} from './physique-alignment.js?v=P60.0';
+import {ROWS} from './physique-fit.js?v=P60.0';
 export function extractMask(rgba,w,h,threshold=38,mode='auto'){
  try{return extractOriginal(rgba,w,h,threshold,mode)}catch(e){
   // Only recover an unrecognised, low-contrast silhouette in Auto. Never
@@ -175,12 +176,12 @@ export function validateEditedMask(mask,w,h,alpha=false){
  if(count<.015*w*h)throw Error('Paint the complete character before applying.');
  return maskBounds(mask.slice(),w,h,alpha,'manual');
 }
-export function maskFeatures(m,flip=false){
- const center=(m.x0+m.x1+1)/2,out=[];
- for(const t of ROWS){const y=Math.max(m.y0,Math.min(m.y1,Math.floor(m.y1+1-t*m.height)));let lo=m.w,hi=-1,area=0;
+export function maskFeatures(m,flip=false,guides=null){
+ const {center,height,soleY}=alignmentForMask(m,guides),out=[];
+ for(const t of ROWS){const y=Math.max(m.y0,Math.min(m.y1,Math.floor(soleY-t*height)));let lo=m.w,hi=-1,area=0;
   for(let x=m.x0;x<=m.x1;x++)if(m.mask[y*m.w+x]){lo=Math.min(lo,x);hi=Math.max(hi,x);area++}
   if(!area){out.push(0,0,0);continue}
-  const a=(lo-center)/m.height,b=(hi+1-center)/m.height;out.push(flip?-b:a,flip?-a:b,area/m.height*.65);
+  const a=(lo-center)/height,b=(hi+1-center)/height;out.push(flip?-b:a,flip?-a:b,area/height*.65);
  }
  return out;
 }

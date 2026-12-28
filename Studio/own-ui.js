@@ -1,8 +1,8 @@
-import {inspectMultiresFile} from './multires.js?v=P52.0';
+import {inspectMultiresFile} from './multires.js?v=P60.0';
 export function createOwnUI(api){
  const section=document.createElement('section');section.className='own-controls';
  section.innerHTML=`<h3>Your character</h3>
- <p>Import a static humanoid mesh in an upright A or T pose. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
+ <p>Import a static humanoid mesh; an upright A or T pose is easiest, but posed humanoids can also be fitted. Align the actual GNM guide, then transfer its skin weights onto your original topology.</p>
  <div class="preset"><button id="ownImport" class="accent">Import mesh</button><button id="ownExample">Try sample</button></div>
  <details id="ownMultiPanel"><summary>High-resolution GNM sculpt · Levels 1–3</summary>
  <h3>1 · Send to Nomad</h3>
@@ -29,6 +29,8 @@ export function createOwnUI(api){
   <div class="preset"><button id="ownA">A Pose guide</button><button id="ownT">T Pose guide</button></div>
   <button class="wide accent" id="ownAutoPose">Auto fit posed mesh · Beta</button>
   <p>For a posed humanoid, match the source orientation first. The app checks five 3D views locally and suggests a body rig only when alignment improves. Inspect the joints before binding.</p>
+  <button class="wide" id="ownAutoProportions">Auto fit pose + limb lengths · Beta</button>
+  <p>Optional for stylised or asymmetric limbs: compare independently observed left/right arm and leg lengths across five views, then refine the rest rig only if the actual mesh fits better than pose-only. No extra skin binding or mesh edits. Dense sources above 150,000 vertices / 300,000 triangles use ordinary pose fit or manual nodes.</p>
   <button class="wide" id="ownWrists">Estimate wrist targets</button>
   <p>Shape and IK can get you close. Then use explicit node fitting for unusual proportions.</p>
   <button class="wide accent" id="ownFitNodes" aria-pressed="false">Edit fitting nodes</button>
@@ -78,7 +80,7 @@ export function createOwnUI(api){
  function refresh(){
   const own=api.get(),busy=api.busy(),has=!!own,bound=!!own?.binding,pending=own?.pending;
   $('ownBody').hidden=!has;$('ownSetup').hidden=!has||bound;$('ownBound').hidden=!bound||!!own?.multires;$('ownMultiBound').hidden=!own?.multires;$('ownMultiCounts').textContent=own?.multires?'Level '+own.multires.level+' · '+own.multires.vertices.toLocaleString()+' vertices · '+own.multires.faces.toLocaleString()+' quads · '+own.multires.layers.length+' sculpt layers · verified by '+(own.multires.provenance||'index correspondence'):'';for(const id of ['ownMultiSource','ownMultiRef','ownMultiExport','ownMultiRestore'])$(id).disabled=busy;$('ownMultiBase').disabled=busy||!api.canArtistBase();$('ownMultiBaseHint').textContent=api.canArtistBase()?'Exports current GNM physique in its neutral pose, with original UVs and a hidden recovery tag.':'Return to the standard GNM character to export a new recoverable base.';$('ownMultiRefClear').hidden=!multiRef;$('ownMultiRefClear').disabled=busy;$('ownMultiOpen').disabled=busy||sourceChecking||refChecking||!multiSource||!sourceInfo||!!multiRef&&!refInfo;$('ownCancelWork').hidden=!busy||!!api.artistBlendSession();$('ownAccept').hidden=!pending;
-  for(const id of ['ownPaletteOpen','ownImport','ownExample','ownIndexedExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownAutoPose','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownPaintWeights','ownWeightOp','ownWeightMirror','ownWeightRadius','ownWeightStrength','ownFitNodes','ownFitMirror','ownFitWholeHand','ownFitJoint','ownFitReset','ownFitResetAll','ownIndexedFit','ownIndexedBind','ownRestoreOrder','ownArtistBlend'])$(id).disabled=busy;
+  for(const id of ['ownPaletteOpen','ownImport','ownExample','ownIndexedExample','ownGuide','ownUp','ownYaw','ownScale','ownX','ownY','ownZ','ownAuto','ownA','ownT','ownWrists','ownAutoPose','ownAutoProportions','ownSmooth','ownBind','ownAccept','ownReturn','ownUnbind','ownRestoreBind','ownWeights','ownBone','ownPaintWeights','ownWeightOp','ownWeightMirror','ownWeightRadius','ownWeightStrength','ownFitNodes','ownFitMirror','ownFitWholeHand','ownFitJoint','ownFitReset','ownFitResetAll','ownIndexedFit','ownIndexedBind','ownRestoreOrder','ownArtistBlend'])$(id).disabled=busy;
   if(!has){displayed=null;return}
   const m=own.mesh;const exact=api.indexedCompatible();$('ownIndexedTools').hidden=bound||!exact;const blend=api.artistBlendSession();$('ownArtistBlendControls').hidden=!blend;$('ownArtistBlend').hidden=!!blend;if(blend){$('ownArtistStrength').value=String(Math.round(blend.strength*100));$('ownArtistStrengthOut').textContent=Math.round(blend.strength*100)+'%';$('ownArtistEndpoint').textContent='0% = '+blend.label+'; 100% = imported sculpt.';for(const id of ['ownArtistStrength','ownArtistTarget','ownArtistNeutral','ownArtistPhotoFit','ownArtistApply','ownArtistThird','ownArtistThirdSample','ownArtistThirdStrength','ownArtistThirdRemove','ownPaletteSave','ownArtistLayers','ownArtistRoundtrip'])$(id).disabled=!!blend.loading;$('ownArtistCancel').disabled=false;$('ownArtistThirdControls').hidden=!blend.third;
  $('ownArtistThirdStrength').value=String(Math.round(blend.thirdStrength*100));$('ownArtistThirdOut').textContent=Math.round(blend.thirdStrength*100)+'%';
@@ -115,7 +117,7 @@ export function createOwnUI(api){
  $('ownExample').onclick=api.example;$('ownIndexedExample').onclick=api.indexedExample;$('ownGuide').onchange=()=>api.guide($('ownGuide').checked);
  for(const id of ['ownUp','ownYaw','ownScale'])$(id).oninput=()=>api.align(readSettings());
  $('ownAuto').onclick=()=>api.align({up:$('ownUp').value,yaw:+$('ownYaw').value,relativeScale:1,offset:[0,0,0]});
- $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;$('ownAutoPose').onclick=api.autoPose;$('ownFitNodes').onclick=api.enterFit;$('ownFitMirror').onchange=api.toggleFitMirror;$('ownFitWholeHand').onchange=api.toggleFitHand;$('ownFitJoint').onchange=()=>api.select(+$('ownFitJoint').value);$('ownFitReset').onclick=()=>api.resetFit(false);$('ownFitResetAll').onclick=()=>api.resetFit(true);
+ $('ownA').onclick=()=>api.pose('apose');$('ownT').onclick=()=>api.pose('tpose');$('ownWrists').onclick=api.wrists;$('ownAutoPose').onclick=api.autoPose;$('ownAutoProportions').onclick=api.autoProportions;$('ownFitNodes').onclick=api.enterFit;$('ownFitMirror').onchange=api.toggleFitMirror;$('ownFitWholeHand').onchange=api.toggleFitHand;$('ownFitJoint').onchange=()=>api.select(+$('ownFitJoint').value);$('ownFitReset').onclick=()=>api.resetFit(false);$('ownFitResetAll').onclick=()=>api.resetFit(true);
  $('ownArtistBlend').onclick=api.beginArtistBlend;$('ownArtistStrength').oninput=()=>{$('ownArtistStrengthOut').textContent=$('ownArtistStrength').value+'%';api.artistStrength(+$('ownArtistStrength').value/100)};$('ownArtistTarget').onclick=()=>$('ownArtistTargetFile').click();$('ownArtistTargetFile').onchange=async e=>{const input=e.currentTarget,file=input.files?.[0];try{if(file)await api.artistTarget(file)}finally{input.value=''}};$('ownArtistNeutral').onclick=api.artistNeutral;$('ownArtistPhotoFit').onclick=api.artistPhotoFit;
  $('ownArtistThird').onclick=()=>$('ownArtistThirdFile').click();
  $('ownArtistThirdFile').onchange=async e=>{const input=e.currentTarget,file=input.files?.[0];try{if(file)await api.artistThird(file)}finally{input.value=''}};

@@ -2,7 +2,7 @@
 // The same GNM rig drives a recovered 37k-vertex preview and the full source.
 import {decodeLZ4Block,validateOwnMesh} from './own-mesh.js?v=P33.0';
 import {ARTIST_INDEX_TAG,artistIndexOffsets,decodeArtistIndexOffsets} from './artist-index-tag.js';
-import {proveIndexedUVOrder} from './indexed-order.js?v=P52.0';
+import {proveIndexedUVOrder} from './indexed-order.js?v=P60.0';
 import {canonicalMesh} from './posed-glb.js?v=P10.2';
 import {OWN_K,skinOwn} from './own-rig.js?v=P6.1';
 import {ownNOM} from './own-export.js?v=P42.0';
