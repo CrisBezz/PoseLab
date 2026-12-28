@@ -2,6 +2,7 @@
 // The same GNM rig drives a recovered 37k-vertex preview and the full source.
 import {decodeLZ4Block,validateOwnMesh} from './own-mesh.js?v=P33.0';
 import {ARTIST_INDEX_TAG,artistIndexOffsets,decodeArtistIndexOffsets} from './artist-index-tag.js';
+import {proveIndexedUVOrder} from './indexed-order.js?v=P52.0';
 import {canonicalMesh} from './posed-glb.js?v=P10.2';
 import {OWN_K,skinOwn} from './own-rig.js?v=P6.1';
 import {ownNOM} from './own-export.js?v=P42.0';
@@ -18,11 +19,38 @@ function header(bytes,size){
  if(![jo,jl,bo,bl].every(Number.isSafeInteger)||jo<72||jl<0||jl>2*1024*1024||bo<jo+jl||bl<0||bo+bl>size)fail('Invalid native blocks.');
  return {jo,jl,bo,bl};
 }
-function* parseMultires(meta,bl,name){
+function nativeMultiresInfo(meta){
  const s=meta.meshes?.[0],node=meta.scene?.[0],level=s?.multires_level;
- if(meta.meshes?.length!==1||meta.scene?.length!==1||node?.mesh!==0||node.visible===false||node.children?.length||node.repeats?.length||!eq(node.matrix||[],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]))fail('Use one upright, untransformed GNM sculpt.');
+ if(!s||!node||meta.meshes?.length!==1||meta.scene?.length!==1||node?.mesh!==0||node.visible===false||node.children?.length||node.repeats?.length||!eq(node.matrix||[],[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]))fail('Use one upright, untransformed GNM sculpt.');
  if(s.mesh_type==='multiresolution'&&level===4)fail('Level 4 has 9,473,515 vertices. It is not enabled yet: full-resolution file and worker memory need separate validation. Use Level 3 for now.');
+ if(s.mesh_type!=='multiresolution'){
+  const known=COUNTS.indexOf(s.count_vertex);
+  if(known===0&&s.count_face===FACES[0])fail('This is the original Level 0 artist base. In Nomad subdivide with Multiresolution, sculpt, then save a native NOM with the complete stack.');
+  if(known>0&&s.count_face===FACES[known])fail('This is a single-level dense Level '+known+' mesh, not a Multiresolution stack. In Nomad return to the original saved Multiresolution project (or recover its ordered subdivision levels), set old BODY POSE to 0%, and save the full hierarchy.');
+ }
  if(s.mesh_type!=='multiresolution'||![1,2,3].includes(level)||s.multires_levels?.length!==level+1)fail('Choose a Level 1, 2 or 3 Nomad Multiresolution file saved at its highest level. Keep the complete subdivision hierarchy.');
+ const levels=s.multires_levels;
+ for(let k=0;k<=level;k++){
+  const l=levels[k],src=k===level?s:l,n=COUNTS[k],f=FACES[k];
+  if(src.count_vertex!==n||src.count_face!==f||l.count_vertex!==n||l.count_face!==f||l.method!=='catmull'||l.linear||l.sharp_group||l.sticky_border||!l.ordered)fail('Expected ordered, smooth Catmull-Clark GNM hierarchy. Do not remesh, reverse arbitrarily, or use sharp/linear subdivision.');
+ }
+ const layers=s.layers||[],tags=layers.filter(x=>x.name===ARTIST_INDEX_TAG&&x.offsets);
+ if(tags.length>1||tags.some(x=>x.factor!==0))fail('Keep the INDEX layer untouched and at zero.');
+ if(layers.length>12)fail('Too many sculpt layers for the bounded multires workflow.');
+ if(layers.some(x=>x.offsets&&/^(BODY POSE|POSE)$/i.test(x.name)&&x.visible!==false&&x.visible_offset!==false&&(x.factor??1)*(x.factor_offset??1)!==0))fail('Set the old BODY POSE layer to 0% in Nomad before importing.');
+ const sculptLayers=layers.filter(x=>x.offsets&&x.name!==ARTIST_INDEX_TAG&&!/^(BODY POSE|POSE)$/i.test(x.name)).length;
+ if(sculptLayers>8)fail('Up to eight sculpt geometry layers are supported in this milestone.');
+ return {level,vertices:COUNTS[level],faces:FACES[level],tag:tags.length===1,sculptLayers};
+}
+// Metadata-only preflight: read at most the native header and bounded JSON.
+// This is not identity proof; worker still verifies every topology and tag.
+export async function inspectMultiresFile(file){
+ const read=async(a,b)=>new Uint8Array(await file.slice(a,b).arrayBuffer());
+ const {jo,jl}=header(await read(0,72),file.size);
+ return nativeMultiresInfo(JSON.parse(decoder.decode(await read(jo,jo+jl))));
+}
+function* parseMultires(meta,bl,name){
+ const {level}=nativeMultiresInfo(meta),s=meta.meshes[0];
  const specs={f32vec3:[Float32Array,3],f32vec2:[Float32Array,2],i32vec4:[Int32Array,4],u16:[Uint16Array,1]};
  let decodedBytes=0;
  function* field(e,type,max,expect){
@@ -34,7 +62,6 @@ function* parseMultires(meta,bl,name){
  const levels=[];
  for(let k=0;k<=level;k++){
   const l=s.multires_levels[k],src=k===level?s:l,n=COUNTS[k],f=FACES[k];
-  if(src.count_vertex!==n||src.count_face!==f||l.count_vertex!==n||l.count_face!==f||l.method!=='catmull'||l.linear||l.sharp_group||l.sticky_border||!l.ordered)fail('Expected ordered, smooth Catmull-Clark GNM hierarchy. Do not remesh, reverse arbitrarily, or use sharp/linear subdivision.');
   const faces=(yield* field(src.faces||l.faces,'i32vec4',f,f));if(faces.some(i=>i<0||i>=n))fail('Only original quad subdivision is supported.');
   const uv=(yield* field(src.uvs||l.uvs,'f32vec2',level===3?3000000:1500000)),fu=(yield* field(src.faces_uv||l.faces_uv,'i32vec4',f,f));
   if(!finite(uv)||fu.some(i=>i<0||i>=uv.length/2))fail('A complete indexed UV hierarchy is required.');
@@ -166,15 +193,29 @@ function weightsLevel(S,joints,weights){const outJ=new Uint8Array(S.H*OWN_K),out
  for(let i=0;i<S.H;i++){m.fill(0);for(let at=S.ptr[i];at<S.ptr[i+1];at++){const k=S.col[at]*OWN_K,w=S.weight[at];for(let p=0;p<OWN_K;p++)m[joints[k+p]]+=weights[k+p]*w}let sum=0,count=0;for(let j=0;j<88;j++)if(m[j]>1e-10){if(count===OWN_K)fail('Unsupported skin influence count.');outJ[i*OWN_K+count]=j;outW[i*OWN_K+count++]=m[j];sum+=m[j]}if(!(sum>.98&&sum<1.02))fail('Invalid interpolated skin weights.');for(let k=0;k<count;k++)outW[i*OWN_K+k]/=sum}return {joints:outJ,weights:outW}
 }
 export function prepareMultires(data,top,skinJ,skinW,reference=null,progress=()=>{}){
+ let coarseProof=null;
+ if(!data.tag&&!reference){
+  progress('INDEX absent · proving original coarse UV atlas and every oriented quad…');
+  const b=data.levels[0];
+  try{
+   coarseProof=proveIndexedUVOrder({positions:new Float32Array(b.n*3),faceOffsets:Uint32Array.from({length:b.f+1},(_,i)=>i*4),faceIndices:b.faces,uvIndices:b.fu,uvs:b.uv.map((x,i)=>i%2?1-x:x),completeUV:true,partialUV:false},top,{progress});
+  }catch(e){fail('No INDEX tag, and original UV/topology proof failed: '+e.message+' Choose the matching tagged Level 1 reference. Your sculpt has not been changed.');}
+ }
  const stencils=[];for(let i=0;i<data.level;i++){progress('Verifying subdivision level '+(i+1)+'…');stencils.push(subdivisionStencil(data.levels[i],data.levels[i+1]))}
- let map,tagBase;
- if(data.tag&&(!reference||data.level<3)){progress('Recovering the hidden GNM index signature…');const p=provenTag(data,stencils,top);map=p.map;tagBase=p.base}
+ let map,tagBase,provenance;
+ if(coarseProof){
+  map=coarseProof.map;checkBase(map,data.levels[0].faces,top);
+  const original=artistIndexOffsets();tagBase=new Float32Array(map.length*3);
+  for(let i=0;i<map.length;i++)tagBase.set(original.subarray(map[i]*3,map[i]*3+3),i*3);
+  provenance='original UV / oriented topology';
+ }
+ else if(data.tag&&(!reference||data.level<3)){progress('Recovering the hidden GNM index signature…');const p=provenTag(data,stencils,top);map=p.map;tagBase=p.base;provenance='INDEX tag'}
  else{
   if(!reference||reference.level!==1||!reference.tag)fail('This sculpt has no INDEX tag. Choose its matching tagged Level 1 source.');
   const refs=[subdivisionStencil(reference.levels[0],reference.levels[1])],p=provenTag(reference,refs,top),highMap=mapReference(reference.levels[1],data.levels[1]),baseMap=highMap.subarray(0,COUNTS[0]);if(baseMap.some(x=>x>=COUNTS[0]))fail("Reference coarse vertex identities differ.");
   // Verify both lower and upper stencil correspondence, independent of face order.
   for(let i=0;i<stencils[0].H;i++){const s=stencils[0],r=refs[0],h=highMap[i],lookup=new Map();for(let k=r.ptr[h];k<r.ptr[h+1];k++)lookup.set(r.col[k],r.weight[k]);for(let k=s.ptr[i];k<s.ptr[i+1];k++){const n=baseMap[s.col[k]];if(Math.abs((lookup.get(n)??-1)-s.weight[k])>1e-9)fail('Reference subdivision weights differ.');lookup.delete(n)}if(lookup.size)fail('Reference subdivision ancestry differs.')}
-  map=Uint32Array.from(baseMap,i=>p.map[i]);checkBase(map,data.levels[0].faces,top);tagBase=new Float32Array(map.length*3);for(let i=0;i<map.length;i++)tagBase.set(p.base.subarray(baseMap[i]*3,baseMap[i]*3+3),i*3);
+  provenance='matching tagged Level 1';map=Uint32Array.from(baseMap,i=>p.map[i]);checkBase(map,data.levels[0].faces,top);tagBase=new Float32Array(map.length*3);for(let i=0;i<map.length;i++)tagBase.set(p.base.subarray(baseMap[i]*3,baseMap[i]*3+3),i*3);
  }
  progress('Recovering the low-resolution sculpt guide…');let coarse=data.high.positions;for(let i=stencils.length-1;i>=0;i--) {progress('Recovering coarse sculpt from level '+(i+1)+'…');coarse=reverseSubdivision(stencils[i],coarse);}
  const positions=new Float32Array(map.length*3);for(let i=0;i<map.length;i++)positions.set(coarse.subarray(i*3,i*3+3),map[i]*3);
@@ -183,7 +224,7 @@ export function prepareMultires(data,top,skinJ,skinW,reference=null,progress=()=
  let joints=new Uint8Array(map.length*OWN_K),weights=new Float32Array(map.length*OWN_K);for(let i=0;i<map.length;i++)for(let k=0;k<5;k++){joints[i*OWN_K+k]=skinJ[map[i]*5+k];weights[i*OWN_K+k]=skinW[map[i]*5+k]}
  for(const S of stencils){({joints,weights}=weightsLevel(S,joints,weights));tagBase=subdivide(S,tagBase)}
  if(data.tag){let error=0;for(let i=0;i<tagBase.length;i++)error=Math.max(error,Math.abs(tagBase[i]-data.tag[i]));if(error>3e-9)fail('Subdivided INDEX data differs from the verified signature.');}
- return {preview,high:data.high,layers:data.layers,tag:Float32Array.from(tagBase),joints,weights,level:data.level};
+ return {preview,high:data.high,layers:data.layers,tag:Float32Array.from(tagBase),joints,weights,level:data.level,provenance};
 }
 export function multiresNOM(p,bind,current,poseLayer=true){
  const v=skinOwn(p.high.positions,{joints:p.joints,weights:p.weights,...bind},current);

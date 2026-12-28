@@ -37,7 +37,7 @@ export function yawSilhouette(v,tri,degrees){
 }
 export function features(v,tri,angles=[]){return [...silhouette(v,tri,0),...silhouette(v,tri,2),...angles.flatMap(a=>yawSilhouette(v,tri,a)),bodyHeight(v)*.7]}
 const rms=(a,b)=>Math.sqrt(a.reduce((z,x,i)=>z+(x-b[i])**2,0)/a.length);
-function linearSolve(A,b){const n=b.length;for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;if(Math.abs(A[p][k])<1e-14)return null;[A[k],A[p]]=[A[p],A[k]];[b[k],b[p]]=[b[p],b[k]];let z=A[k][k];for(let j=k;j<n;j++)A[k][j]/=z;b[k]/=z;for(let i=0;i<n;i++)if(i!==k){let f=A[i][k];if(!f)continue;for(let j=k;j<n;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k]}}return b}
+export function linearSolve(A,b){const n=b.length;for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;if(Math.abs(A[p][k])<1e-14)return null;[A[k],A[p]]=[A[p],A[k]];[b[k],b[p]]=[b[p],b[k]];let z=A[k][k];for(let j=k;j<n;j++)A[k][j]/=z;b[k]/=z;for(let i=0;i<n;i++)if(i!==k){let f=A[i][k];if(!f)continue;for(let j=k;j<n;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k]}}return b}
 // Calibrate a standing reference's symmetric arm/leg stance as nuisance
 // parameters. These rotations are only used in the reference fit; the user's
 // actual character pose is never replaced by the inferred stance.

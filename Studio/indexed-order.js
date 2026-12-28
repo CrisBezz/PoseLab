@@ -77,11 +77,10 @@ export function restoreTaggedIndexedOrder(mesh,top,{progress=()=>{}}={}){
  if(!indexedCompatibility(restored,top))throw Error('Tagged mesh failed strict original GNM compatibility. No repair applied.');
  return {mesh:restored,report:{verticesMoved,facesMoved,uvsMoved:0,uvsRestored:true,refinements:0,uvMode:'index-tag'}};
 }
-export function restoreIndexedOrder(mesh,top,{progress=()=>{}}={}){
- if(mesh?.artistIndexIssue)throw Error(mesh.artistIndexIssue+' No repair applied.');
- if(mesh?.artistIndexTag)return restoreTaggedIndexedOrder(mesh,top,{progress});
+// Shared proof: all 37,105 identities, 37,000 oriented faces and UV
+// corner bijection. No geometry is read; usable on the coarse hierarchy.
+export function proveIndexedUVOrder(mesh,top,{progress=()=>{}}={}){
  if(!indexedOrderCandidate(mesh,top))throw Error('Exact GNM counts, all quads and the original full UV atlas are required. No repair applied.');
- if(indexedCompatibility(mesh,top))return {mesh,report:{verticesMoved:0,facesMoved:0,uvsMoved:0,refinements:0}};
  progress('Checking original UV atlas…');
  const uc=uvColors(mesh.uvs,top.uvs),faces=[top.quads,mesh.faceIndices],corners=[top.uvFaces,mesh.uvIndices],uv=[uc.canonical,uc.actual],inc=faces.map(incidence);
  let state=classify(null,null,(w,v)=>inc[w][v].map(k=>uv[w][corners[w][k]]).sort((a,b)=>a-b).join(',')),refinements=0;
@@ -101,14 +100,14 @@ export function restoreIndexedOrder(mesh,top,{progress=()=>{}}={}){
  }
  const colorToCanonical=new Int32Array(V);for(let i=0;i<V;i++)colorToCanonical[state.a[i]]=i;
  const map=Int32Array.from(state.b,c=>colorToCanonical[c]);let verticesMoved=0,facesMoved=0,uvsMoved=0;
- const positions=new Float32Array(mesh.positions.length);for(let i=0;i<V;i++){if(map[i]!==i)verticesMoved++;positions.set(mesh.positions.subarray(i*3,i*3+3),map[i]*3)}
+ for(let i=0;i<V;i++)if(map[i]!==i)verticesMoved++;
  progress('Verifying every oriented polygon and UV corner…');
  const faceMap=new Map();for(let k=0;k<top.quads.length;k+=4){const key=faceKey(...top.quads.subarray(k,k+4));if(faceMap.has(key))throw Error('Ambiguous canonical polygons.');faceMap.set(key,k/4)}
  const usedFaces=new Uint8Array(F),uvMap=new Int32Array(mesh.uvs.length/2).fill(-1),uvInverse=new Int32Array(mesh.uvs.length/2).fill(-1),groups=new Uint16Array(F),uvs=new Float32Array(mesh.uvs.length);
  for(let f=0;f<F;f++){
   const k=f*4,ids=Array.from(mesh.faceIndices.subarray(k,k+4),v=>map[v]),destination=faceMap.get(faceKey(...ids));
   if(destination===undefined||usedFaces[destination])throw Error('Polygon order / winding cannot be mapped exactly. No repair applied.');
-  usedFaces[destination]=1;groups[destination]=mesh.faceGroups[f];const d=destination*4,rot=ids.indexOf(top.quads[d]);if(f!==destination||rot)facesMoved++;
+  usedFaces[destination]=1;groups[destination]=mesh.faceGroups?.[f]||0;const d=destination*4,rot=ids.indexOf(top.quads[d]);if(f!==destination||rot)facesMoved++;
   for(let j=0;j<4;j++){
    const p=(rot+j)%4;if(ids[p]!==top.quads[d+j])throw Error('Polygon winding differs. No repair applied.');
    const a=mesh.uvIndices[k+p],b=top.uvFaces[d+j];
@@ -118,7 +117,17 @@ export function restoreIndexedOrder(mesh,top,{progress=()=>{}}={}){
  }
  if(usedFaces.some(x=>!x)||uvMap.some(x=>x<0)||uvInverse.some(x=>x<0))throw Error('Incomplete polygon or UV mapping. No repair applied.');
  for(let i=0;i<uvMap.length;i++){if(uvMap[i]!==i)uvsMoved++;uvs.set(mesh.uvs.subarray(i*2,i*2+2),uvMap[i]*2)}
+ return {map,uvs,groups,report:{verticesMoved,facesMoved,uvsMoved,refinements,uvMode:uc.mode}};
+}
+export function restoreIndexedOrder(mesh,top,{progress=()=>{}}={}){
+ if(mesh?.artistIndexIssue)throw Error(mesh.artistIndexIssue+' No repair applied.');
+ if(mesh?.artistIndexTag)return restoreTaggedIndexedOrder(mesh,top,{progress});
+ if(!indexedOrderCandidate(mesh,top))throw Error('Exact GNM counts, all quads and the original full UV atlas are required. No repair applied.');
+ if(indexedCompatibility(mesh,top))return {mesh,report:{verticesMoved:0,facesMoved:0,uvsMoved:0,refinements:0}};
+ const {map,uvs,groups,report}=proveIndexedUVOrder(mesh,top,{progress});
+ const positions=new Float32Array(mesh.positions.length);
+ for(let i=0;i<V;i++)positions.set(mesh.positions.subarray(i*3,i*3+3),map[i]*3);
  const restored=validateOwnMesh({...mesh,positions,uvs,faceIndices:Uint32Array.from(top.quads),uvIndices:Int32Array.from(top.uvFaces),faceOffsets:Uint32Array.from({length:F+1},(_,i)=>i*4),faceGroups:groups,warnings:[...mesh.warnings,'Original GNM array order restored by exact UV and oriented topology correspondence. Source coordinates retained.']});
  if(!indexedCompatibility(restored,top))throw Error('Restored geometry failed strict indexed gate. No repair applied.');
- return {mesh:restored,report:{verticesMoved,facesMoved,uvsMoved,refinements,uvMode:uc.mode}};
+ return {mesh:restored,report};
 }

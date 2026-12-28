@@ -24,7 +24,7 @@ with sync_playwright() as p:
  # Character is a freely accessible source chooser, not a reset.
  stage('character');assert 'GNM Body v4' in page.locator('#workflowCharacterName').inner_text();assert 'Level 0' in page.locator('#workflowCharacterInfo').inner_text()
  assert page.locator('#chooseGNM').is_visible() and page.locator('#ownImport').is_visible()
- page.locator('#ownMultiPanel summary').tap();assert page.locator('#ownMultiSource').is_visible() and 'Levels 1–3' in page.locator('#ownMultiPanel summary').inner_text()
+ page.locator('#ownMultiPanel > summary').tap();assert page.locator('#ownMultiSource').is_visible() and 'Levels 1–3' in page.locator('#ownMultiPanel > summary').inner_text()
  assert not page.locator('#ownSetup').is_visible();page.screenshot(path='/tmp/p43-workflow-character.png')
  click('chooseGNM');assert page.locator('body').get_attribute('data-workflow-stage')=='shape'
  assert page.locator('[data-physique=neutral]').is_visible() and not page.get_by_label('Waist width',exact=True).is_visible()
@@ -57,7 +57,7 @@ with sync_playwright() as p:
  # Optional test of actual verified dense source and the same high-resolution export owner.
  source=os.environ.get('POSEL_MULTI_L3')
  if source:
-  stage('character');page.locator('#ownMultiPanel summary').click() if not page.locator('#ownMultiPanel').evaluate('e=>e.open') else None
+  stage('character');page.locator('#ownMultiPanel > summary').click() if not page.locator('#ownMultiPanel').evaluate('e=>e.open') else None
   page.locator('#ownMultiFile').set_input_files(source);click('ownMultiOpen')
   page.wait_for_function("document.querySelector('#ownStatus').textContent.includes('Verified Level 3')",timeout=360000)
   assert 'Level 3' in page.locator('#workflowCharacterInfo').inner_text() and '2,368,763' in page.locator('#workflowCharacterInfo').inner_text()

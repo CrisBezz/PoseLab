@@ -2,15 +2,18 @@
 // POSEL_MULTI_MAX_LEVEL=3 POSEL_MULTI_FIXTURE=/tmp/multi node scripts/test-multires.mjs
 import fs from 'node:fs';import assert from 'node:assert/strict';import {gunzipSync} from 'node:zlib';
 import {decode,extendModel} from '../Studio/model.js';
-import {readMultiresFile,prepareMultires,multiresNOM,COUNTS,FACES} from '../Studio/multires.js';
+import {readMultiresFile,inspectMultiresFile,prepareMultires,multiresNOM,COUNTS,FACES} from '../Studio/multires.js';
 import {newState,applyPreset} from '../Studio/pose.js';import {bindTransforms} from '../Studio/own-rig.js';
 globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
 const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,'')),e=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))),s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,e)),state=newState(s),d=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/topology.json.gz'))),top={quads:decode(d.quads,Uint16Array),uvs:decode(d.uvs,Float32Array),uvFaces:decode(d.uvFaces,Uint32Array)};
 s.evaluate(state.identity,state.expression,state.rotations,state.translation);const bind=bindTransforms(s);
 const path=process.env.POSEL_MULTI_L3||'/tmp/multi3.nom',blob=await fs.openAsBlob(path),file=new File([blob],'Level 3.nom'),start=performance.now();
 const data=await readMultiresFile(file),n=COUNTS[3];assert.equal(data.level,3);assert.equal(data.high.positions.length/3,n);
+const expectedTag=data.tag;
+const useUntagged=process.env.POSEL_MULTI_NO_TAG==='1';
+if(useUntagged){assert(expectedTag);data.tag=null;}
 const p=prepareMultires(data,top,s.sparseJ,s.sparseW,null,msg=>console.log(Math.round((performance.now()-start)/1000)+'s',msg));
-assert.equal(p.high.positions.length/3,n);
+assert.equal(p.high.positions.length/3,n);if(useUntagged){assert.equal(p.provenance,'original UV / oriented topology');let tagError=0;for(let i=0;i<p.tag.length;i++)tagError=Math.max(tagError,Math.abs(p.tag[i]-expectedTag[i]));assert(tagError<3e-9);console.log('Level 3 regenerated INDEX matches tagged source within verified signature tolerance')}
 applyPreset(s,state.rotations,'wave');s.evaluate(state.identity,state.expression,state.rotations,state.translation);
 const bytes=multiresNOM(p,bind,s),dv=new DataView(bytes.buffer),[jo,jl,bo]=[24,32,40].map(o=>Number(dv.getBigUint64(o,true))),m=JSON.parse(new TextDecoder().decode(bytes.subarray(jo,jo+jl))).meshes[0],field=(e,T)=>new T(bytes.buffer,bo+e.offset,e.length/T.BYTES_PER_ELEMENT);
 assert.equal(m.count_vertex,n);assert.equal(m.count_face,FACES[3]);assert.deepEqual(field(m.faces,Int32Array),data.high.faceIndices);assert.deepEqual(field(m.uvs,Float32Array),data.high.nativeUV);assert.deepEqual(field(m.layers[0].offsets,Float32Array),data.layers[0].offsets);

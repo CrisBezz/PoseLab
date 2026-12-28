@@ -26,6 +26,7 @@ jobs:
           python-version: '3.12'
       - run: POSEL_MULTI_FAST=1 POSEL_MULTI_MAX_LEVEL=3 POSEL_MULTI_FIXTURE=/tmp/multi node --max-old-space-size=4096 scripts/test-multires.mjs
       - run: node --max-old-space-size=4096 scripts/test-dense-multires.mjs
+      - run: POSEL_MULTI_NO_TAG=1 node --max-old-space-size=4096 scripts/test-dense-multires.mjs
       - run: pip install numpy playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
-      - run: POSEL_MULTI_MEMORY_GUARD=1 POSEL_MULTI_ONLY_L3=1 POSEL_MULTI_L3=/tmp/multi3.nom POSEL_MULTI_OFFLINE=1 python scripts/smoke-multires.py
+      - run: POSEL_MULTI_MEMORY_GUARD=1 POSEL_MULTI_ONLY_L3=1 POSEL_MULTI_NO_TAG=1 POSEL_MULTI_L3=/tmp/multi-untagged3.nom POSEL_MULTI_OFFLINE=1 python scripts/smoke-multires.py
