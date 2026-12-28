@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/test-hair-strands.mjs
       - run: node scripts/test-hair-bake.mjs
       - run: node scripts/test-hair-fibre.mjs
+      - run: node scripts/test-hair-starters.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
       - run: node scripts/test-head-crop.mjs
       - run: POSEL_FACE_FIXTURE=/tmp/face-fixture.json node scripts/test-face-zones.mjs
@@ -52,6 +53,7 @@ jobs:
           python scripts/smoke-hair-appearance.py
           python scripts/smoke-hair-groom.py
           python scripts/smoke-hair-fibre.py
+          python scripts/smoke-hair-starters.py
           python scripts/check-hair-locks.py /tmp/nom_file.py /tmp/hair-groom-smoke/sculpt-locks.nom
           POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HAIR_BAKED_FIXTURE=/tmp/hair-groom-smoke/baked.posehair python scripts/smoke-hair-attachment.py
           python scripts/smoke-hair-offline.py

@@ -1,3 +1,8 @@
+# HairLab H9.0 iPad acceptance
+- [ ] Hairstyle → Starter gallery: six real rendered thumbnails. Try Side-part sweep, Centre-part lob, Long layered waves, Slicked-back taper, Tousled curly crop and Gathered ponytail. These are new editable guide sets with tailored strand presets; original Short crop/Bob/Side sweep remain. Loading indicator, Undo/Redo between presets. Note cut silhouettes and natural hairline/parting; no collision guarantee.
+- [ ] Select long layered waves and ponytail; Frame fits entire style, Front/Side/Back/3/4 preserve whole-style framing. Tap Render for dense fibre preview; orbit, then Draw/Edit/Comb and save/reopen. Show/hide groups and choose another palette.
+- [ ] Export textured NOM; send compatible editable style to Body Studio and rotate head. H8 render controls remain view-only. H9 device acceptance pending.
+
 # HairLab H8.0 iPad test
 H7.0 passed 21:37 AEST.
 - [ ] Select Bob or Side sweep; tap Render in top viewport controls. Studio opens fibre settings; compare Render OFF to ON. Orbit with finger; tap Render again or a grooming tool to return to normal editing. No card changes in Render; UI hides editing overlays.

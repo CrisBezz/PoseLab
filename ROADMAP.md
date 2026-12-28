@@ -7,7 +7,8 @@
 - H6 in H7.0: true deterministic 3D strands with density/clumping/length/curl/flyaways/spread, tangent-lit line preview / hybrid, max4096.
 - H7.0: actual representative envelope card bake (existing atlas), closed quad sculpt lock preview + geometry NOM/OBJ/GLB. Cris passed H7.0 at 21:37 AEST.
 - H8.0: dense view-only GPU tapered strand ribbons, up to 16k, actual shadow depth pass, root coverage and studio render controls. Device acceptance pending.
-- H9: more realistic original starter hairstyles, natural partings, layers and distinct silhouettes. Future actual groom-specific atlas bake and further optical quality after iPad feedback. P60 body benchmark plan remains separate.
+- H9.0: six original starter gallery styles with actual viewport thumbnails, scalp-rooted guides, narrow partings, layered lengths, tapered/swept/coiled and gathered-tail geometry; device acceptance pending.
+- H10–H14 proposed after [actual Sisir artist workflow audit](docs/hairlab-sisir-audit.md): scalp density/length masks and precise grooming; card shaping/collision/UV; actual groom-specific colour+opacity baking; render refinement; ties/braids/facial hair/PLY and pre-baked interchange. P60 body benchmark plan remains separate.
 
 # PoseLab roadmap — wide packages
 - P54–P60.0 artist workflow bundle: per-view calibration, selected local refinement, guarded 3D fit preview, posed-reference/manual anatomical evidence and reference-only pose estimate, separate attached face detail and editable layers, conservative adaptive Own limb lengths. Tests; actual device acceptance pending. Next prioritize device defects and measured performance profiling (actual iPad benchmark before optimising; no blind rewrite, no Level 4 without measured memory).
