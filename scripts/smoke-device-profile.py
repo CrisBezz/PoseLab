@@ -29,11 +29,12 @@ with sync_playwright() as p:
  assert dl('save')==posed
  # Real worker-backed sample fit, not an injected timer.
  page.locator('[data-stage=shape]').tap();page.get_by_role('button',name='Match physique from photos · beta').tap()
- page.get_by_role('button',name='Try sample turnaround').tap();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
+ page.get_by_role('button',name='Try four-view sample').tap();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Sample:')",timeout=30000)
  page.get_by_role('button',name='Fit physique',exact=True).tap();page.wait_for_function("document.querySelector('.fit-status').textContent.startsWith('Silhouette error')",timeout=120000)
  page.get_by_role('button',name='Close',exact=True).tap();assert dl('save')==posed
  tap('workspace');report=json.loads(dl('profileSave'));names=[x['label'] for x in report['operations']]
  for label in ['Body evaluate','Surface normals','Pose / shape update','Project save preparation','Project open','NOM preparation','Match Physique']:assert any(s.startswith(label+' ·') for s in names),(label,names)
+ assert any('Calibrated 4 views' in n for n in names),names
  assert 'private-name' not in json.dumps(report) and 'identity' not in json.dumps(report)
  print('Actual browser viewport',report['view'],'operations',names)
  tap('profileClear');assert page.locator('#profileSave').is_disabled()
@@ -46,5 +47,5 @@ with sync_playwright() as p:
  tap('export');page.wait_for_function("!document.querySelector('#nom').disabled");assert dl('nom')==native;tap('closeExport')
  page.set_viewport_size({'width':834,'height':1194});tap('workspace');assert page.locator('#profileViewport').is_visible()
  assert not errors,errors
- print('PASS P61 live viewport, real pose/save/open/fit/native timings, private report, exact project/export, cold sealed offline and portrait')
+ print('PASS current release live viewport, real pose/save/open/fit/native timings, private report, exact project/export, cold sealed offline and portrait')
  b.close()

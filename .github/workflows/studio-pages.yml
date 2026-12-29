@@ -54,6 +54,7 @@ jobs:
       - run: node scripts/test-posed-physique.mjs
       - run: node scripts/test-local-refinement-regions.mjs
       - run: node scripts/test-physique-preview.mjs
+      - run: node scripts/test-shared-silhouette.mjs
       - run: node scripts/test-physique-fit.mjs
       - run: POSEL_LOCAL_FIT_FIXTURE=/tmp/p52-fit-fixture node scripts/test-local-physique-fit.mjs
       - run: node scripts/test-textured-mask.mjs

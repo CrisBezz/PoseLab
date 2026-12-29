@@ -1,3 +1,9 @@
+# PoseLab P62.0 · final performance and artist acceptance (iPad / Nomad)
+- [ ] Repeat the same four-view reference fit as P61 (10.017s from the supplied report) with the same pose, focus and camera settings. Workspace → Device performance collection, Save performance report. Compare the fit preview and coverage. Fit output must remain unchanged at identical starting parameters; timing varies with cache and device state.
+- [ ] Choose a real turnaround or artist sculpt, calibrate and fit. Check 3D preview strength, apply, pose, expressive head attachment and HairLab hairstyle transfer. Save and reopen the complete character. Cancel/Undo/Redo must restore the prior state.
+- [ ] Export editable NOM. In Nomad check topology/UVs, PHYSIQUE and BODY POSE, HEAD FIT/EXPRESSION and HAIR POSE for compatible separate objects when requested. Test original-to-posed endpoints, texture maps and current open/share handoff.
+- [ ] Prepare offline P62.0; open and fit from the sealed copy in airplane mode. Optional existing Level 3 sculpt round trip, not Level 4. Report only genuine defects. Physical acceptance pending; then freeze and return to BoxLab.
+
 # PoseLab P61.0 · final artist workflow and device performance
 - [ ] On iPad Body Studio → Workspace → Device performance → Measure viewport with normal GNM. Wait a few seconds, reopen Workspace. Confirm real FPS/95th percentile and startup; Cancel should leave character unchanged. Keep collection switched on.
 - [ ] Shape/pose a character, Match Physique using two real reference views or sample (include confidence bands/pose reference if needed), apply/Undo/Redo, save and open, prepare and export NOM. In Workspace inspect timings and Save performance report; share the JSON with Boxie. No source photos, model or name in report.

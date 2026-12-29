@@ -1,9 +1,9 @@
 import {deviceProfile} from './device-profile.js?v=P61.0';
 // P57/P58 experimental guided workflow. It deliberately opens separately
 // from the accepted standing photo fit, which is still the default.
-import {JOINT_GUIDES,JOINT_LABELS,GUIDE_LINKS,markerConstraints} from './posed-physique-fit.js?v=P60.0';
-import {extractMask} from './physique-mask.js?v=P60.0';
-import {openMaskEditor} from './physique-mask-editor.js?v=P60.0';
+import {JOINT_GUIDES,JOINT_LABELS,GUIDE_LINKS,markerConstraints} from './posed-physique-fit.js?v=P62.0';
+import {extractMask} from './physique-mask.js?v=P62.0';
+import {openMaskEditor} from './physique-mask-editor.js?v=P62.0';
 import {openComparison} from './physique-compare-ui.js?v=P60.0';
 import {setLocalShape} from './local-shape.js?v=P51.0';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
@@ -84,7 +84,7 @@ export function openPosedPhysiqueFit(api){
  function run(mode){
   if(busy||closed)return;if(mode==='fit'&&!ready())return;
   result=null;busy=true;const token=++generation,timing=mode==='fit'?deviceProfile.begin('Match posed physique',estimate.checked?'Estimate reference pose':'Current pose'):null;controlsState();progress.removeAttribute('value');setStatus(mode!=='fit'?'Creating actual GNM sample…':'Starting locally verified fit…');
-  try{worker=new Worker(new URL('./posed-physique-worker.js?v=P60.0',import.meta.url),{type:'module'});worker.onmessage=e=>{
+  try{worker=new Worker(new URL('./posed-physique-worker.js?v=P62.0',import.meta.url),{type:'module'});worker.onmessage=e=>{
    if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
    resetWorker();deviceProfile.end(timing,!!d.result&&!d.error);if(d.error){setStatus(d.error+' Nothing changed.');return}
    if(d.sample){for(const [i,x] of d.sample.samples.entries()){const v=views[i],{frame,mask}=x,p=new ImageData(frame.w,frame.h);for(let j=0;j<mask.length;j++)p.data.set(mask[j]?[87,156,169,255]:[31,40,52,255],j*4);

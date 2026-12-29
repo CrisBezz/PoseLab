@@ -1,10 +1,10 @@
 import {deviceProfile} from './device-profile.js?v=P61.0';
 import {setLocalShape} from './local-shape.js?v=P51.0';
-import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P60.0';
-import {ROWS} from './physique-fit.js?v=P60.0';
+import {extractMask,maskFeatures,detectSideDirection} from './physique-mask.js?v=P62.0';
+import {ROWS} from './physique-fit.js?v=P62.0';
 import {frontRegionConstraints} from './physique-regions.js?v=P60.0';
-import {openMaskEditor} from './physique-mask-editor.js?v=P60.0';
-import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P60.0';
+import {openMaskEditor} from './physique-mask-editor.js?v=P62.0';
+import {encodeReferenceSet,readReferenceSet} from './reference-set.js?v=P62.0';
 import {openComparison} from './physique-compare-ui.js?v=P60.0';
 import {openTurnaroundSheet} from './turnaround-sheet-ui.js?v=P44.0';
 import {validateFitFocus,validateFitFocuses,rowConfidence} from './physique-focus.js?v=P60.0';
@@ -182,7 +182,7 @@ export function openPhysiqueFit(api){
  async function loadArtistSample(offset=false){
   if(!artist||busy||closed||pendingLoads)return;
   invalidate();setBusy(true);setStatus('Rendering controlled artist sample locally…');const token=++generation;
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P60.0',import.meta.url),{type:'module'});worker.onmessage=e=>{if(closed||token!==generation)return;worker?.terminate();worker=null;setBusy(false);
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P62.0',import.meta.url),{type:'module'});worker.onmessage=e=>{if(closed||token!==generation)return;worker?.terminate();worker=null;setBusy(false);
    const d=e.data;if(d.error){setStatus(d.error);return}if(!d.samples||d.samples.length!==2){setStatus('No sample returned.');return}
    for(const v of views.slice(2))clearExtra(v);
    for(let i=0;i<2;i++){const v=views[i],p=d.samples[i];v.enabled=true;v.card.hidden=false;v.pixels=new ImageData(p.data,p.width,p.height);v.serial++;remask(v)}
@@ -203,7 +203,7 @@ export function openPhysiqueFit(api){
   const anatomical=!artist&&regionRefine.checked&&constraints().length>=12?constraints():[],extra=activeViews().slice(2),extraAngles=extra.map(v=>+v.yaw.value),requestedFocus=fitFocus(),registered=activeViews().some(v=>viewGuides(v)),target=[...maskFeatures(views[0].mask,false,viewGuides(views[0])),...maskFeatures(views[1].mask,direction==='left',viewGuides(views[1])),...extra.flatMap(v=>maskFeatures(v.mask,false,viewGuides(v))),cm/100*.7];
   invalidate();setBusy(true);setStatus(artist?'Preparing local artist blend fit…':'Preparing local GNM fit…');progress.removeAttribute('value');let token=++generation;const timing=deviceProfile.begin('Match Physique',artist?'Artist palette':requestedFocus?'Body priority':allowLocal&&localRefine.checked?'Local refinement':'Calibrated '+activeViews().length+' views');
   function done(){worker?.terminate();worker=null;setBusy(false)}
-  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P60.0',import.meta.url),{type:'module'});
+  try{worker=new Worker(new URL('./physique-fit-worker.js?v=P62.0',import.meta.url),{type:'module'});
   worker.onmessage=e=>{if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
    done();deviceProfile.end(timing,!!d.result&&!d.error);if(d.error){setStatus(d.error);return}if(!d.result){setStatus('No fit result returned.');return}
    result=d.result;review.disabled=!result.comparison;for(const v of views)setPreview(v,'mask');const before=result.shapeRMSBefore,after=result.shapeRMSAfter,valid=Number.isFinite(after)&&after<.025&&(!result.viewRMSAfter||result.viewRMSAfter.every(x=>x<.035))&&(result.regionRMS===null||result.regionRMS===undefined||result.regionRMS<.027)&&result.heightError<.075&&(after<before*.95||before<.008)&&(!artist||result.fullOverlapAfter?.every(x=>x>=.70))&&(!(result.focus||result.registered)||((result.fullShapeRMSAfter??after)<.06&&result.focusOverlapAfter?.every((v,i)=>v>=.70&&v>=result.focusOverlapBefore[i]-.01)&&result.focusOverlapAfter.reduce((a,b)=>a+b,0)>=result.focusOverlapBefore.reduce((a,b)=>a+b,0)-.001));

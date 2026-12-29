@@ -1,7 +1,7 @@
 // Controlled single-figure silhouette segmentation against uniform background.
 // No ML guessing or uploads; expose mask for inspection.
 import {alignmentForMask} from './physique-alignment.js?v=P60.0';
-import {ROWS} from './physique-fit.js?v=P60.0';
+import {ROWS} from './physique-fit.js?v=P62.0';
 export function extractMask(rgba,w,h,threshold=38,mode='auto'){
  try{return extractOriginal(rgba,w,h,threshold,mode)}catch(e){
   // Only recover an unrecognised, low-contrast silhouette in Auto. Never

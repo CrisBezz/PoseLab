@@ -6,37 +6,42 @@ import {validateFitFocuses,featureConfidence,weightedRMS} from './physique-focus
 export const ROWS=Array.from({length:40},(_,i)=>.055+i*.02);
 const width=ROWS.length;
 export const bodyHeight=v=>{let lo=Infinity,hi=-Infinity;for(let i=1;i<v.length;i+=3){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}return hi-lo};
-export function silhouette(v,triangles,ax){
- let low=Infinity,high=-Infinity,min=Infinity,max=-Infinity;
- for(let k=0;k<v.length;k+=3){low=Math.min(low,v[k+1]);high=Math.max(high,v[k+1]);min=Math.min(min,v[k+ax]);max=Math.max(max,v[k+ax])}
- const h=high-low,center=(min+max)/2,segments=Array.from({length:width},()=>[]);
- for(let j=0;j<triangles.length;j+=3){
-  const a=triangles[j]*3,b=triangles[j+1]*3,c=triangles[j+2]*3,ya=(v[a+1]-low)/h,yb=(v[b+1]-low)/h,yc=(v[c+1]-low)/h;
+// All views share the exact same Y range and scanline intersections. Normalize
+// each vertex once per view and visit each triangle/row only once, without
+// reducing the mesh, sampling fewer rows or changing the fitting objective.
+function scanSilhouettes(v,triangles,angles,axis=null){
+ const count=v.length/3,n=angles.length,y=new Float64Array(count),x=angles.map(()=>new Float64Array(count)),mins=angles.map(()=>Infinity),maxs=angles.map(()=>-Infinity);
+ const axes=angles.map(a=>axis??(a===0?0:a===90?2:-1)),cos=angles.map(a=>Math.cos(a*Math.PI/180)),sin=angles.map(a=>Math.sin(a*Math.PI/180));
+ let low=Infinity,high=-Infinity;
+ for(let i=0,k=0;i<count;i++,k+=3){
+  const yy=v[k+1];low=Math.min(low,yy);high=Math.max(high,yy);
+  for(let j=0;j<n;j++){const a=axes[j],xx=a<0?cos[j]*v[k]+sin[j]*v[k+2]:v[k+a];x[j][i]=xx;mins[j]=Math.min(mins[j],xx);maxs[j]=Math.max(maxs[j],xx)}
+ }
+ const h=high-low,centers=mins.map((m,j)=>(m+maxs[j])/2);
+ for(let i=0,k=0;i<count;i++,k+=3){y[i]=(v[k+1]-low)/h;for(let j=0;j<n;j++)x[j][i]=(x[j][i]-centers[j])/h}
+ const segments=angles.map(()=>Array.from({length:width},()=>[]));
+ for(let k=0;k<triangles.length;k+=3){
+  const a=triangles[k],b=triangles[k+1],c=triangles[k+2],ya=y[a],yb=y[b],yc=y[c];
   const first=Math.max(0,Math.ceil((Math.min(ya,yb,yc)-ROWS[0])/.02)),last=Math.min(width-1,Math.floor((Math.max(ya,yb,yc)-ROWS[0])/.02));
-  if(first>last)continue;
-  const xa=(v[a+ax]-center)/h,xb=(v[b+ax]-center)/h,xc=(v[c+ax]-center)/h;
   for(let i=first;i<=last;i++){
-   const y=ROWS[i];let lo=Infinity,hi=-Infinity;
-   if((ya<=y&&yb>y)||(yb<=y&&ya>y)){const x=xa+(xb-xa)*(y-ya)/(yb-ya);lo=Math.min(lo,x);hi=Math.max(hi,x)}
-   if((yb<=y&&yc>y)||(yc<=y&&yb>y)){const x=xb+(xc-xb)*(y-yb)/(yc-yb);lo=Math.min(lo,x);hi=Math.max(hi,x)}
-   if((yc<=y&&ya>y)||(ya<=y&&yc>y)){const x=xc+(xa-xc)*(y-yc)/(ya-yc);lo=Math.min(lo,x);hi=Math.max(hi,x)}
-   if(lo<=hi)segments[i].push([lo,hi]);
+   const yy=ROWS[i],ab=(ya<=yy&&yb>yy)||(yb<=yy&&ya>yy),bc=(yb<=yy&&yc>yy)||(yc<=yy&&yb>yy),ca=(yc<=yy&&ya>yy)||(ya<=yy&&yc>yy);
+   for(let j=0;j<n;j++){
+    const xa=x[j][a],xb=x[j][b],xc=x[j][c];let lo=Infinity,hi=-Infinity;
+    // Keep the original multiply-then-divide arithmetic and interval order.
+    if(ab){const q=xa+(xb-xa)*(yy-ya)/(yb-ya);lo=Math.min(lo,q);hi=Math.max(hi,q)}
+    if(bc){const q=xb+(xc-xb)*(yy-yb)/(yc-yb);lo=Math.min(lo,q);hi=Math.max(hi,q)}
+    if(ca){const q=xc+(xa-xc)*(yy-yc)/(ya-yc);lo=Math.min(lo,q);hi=Math.max(hi,q)}
+    if(lo<=hi)segments[j][i].push([lo,hi]);
+   }
   }
  }
  const out=[];
- for(let i=0;i<width;i++){const s=segments[i].sort((a,b)=>a[0]-b[0]);if(!s.length){out.push(0,0,0);continue}let lo=s[0][0],hi=s[0][1],sum=0;for(let j=1;j<s.length;j++){if(s[j][0]>hi){sum+=hi-lo;lo=s[j][0];hi=s[j][1]}else hi=Math.max(hi,s[j][1])}sum+=hi-lo;out.push(s[0][0],hi,sum*.65)}
+ for(const view of segments)for(const row of view){const s=row.sort((a,b)=>a[0]-b[0]);if(!s.length){out.push(0,0,0);continue}let lo=s[0][0],hi=s[0][1],sum=0;for(let j=1;j<s.length;j++){if(s[j][0]>hi){sum+=hi-lo;lo=s[j][0];hi=s[j][1]}else hi=Math.max(hi,s[j][1])}sum+=hi-lo;out.push(s[0][0],hi,sum*.65)}
  return out;
 }
-// Orthographic image horizontal direction rotated around world Y.
-// Preserve exact front/side scanline arithmetic for the accepted two-view path.
-export function yawSilhouette(v,tri,degrees){
- if(degrees===0)return silhouette(v,tri,0);
- if(degrees===90)return silhouette(v,tri,2);
- const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a),projected=Float64Array.from(v);
- for(let i=0;i<v.length;i+=3)projected[i]=c*v[i]+s*v[i+2];
- return silhouette(projected,tri,0);
-}
-export function features(v,tri,angles=[]){return [...silhouette(v,tri,0),...silhouette(v,tri,2),...angles.flatMap(a=>yawSilhouette(v,tri,a)),bodyHeight(v)*.7]}
+export function silhouette(v,triangles,ax){return scanSilhouettes(v,triangles,[0],ax)}
+export function yawSilhouette(v,tri,degrees){return scanSilhouettes(v,tri,[degrees])}
+export function features(v,tri,angles=[]){return [...scanSilhouettes(v,tri,[0,90,...angles]),bodyHeight(v)*.7]}
 const rms=(a,b)=>Math.sqrt(a.reduce((z,x,i)=>z+(x-b[i])**2,0)/a.length);
 export function linearSolve(A,b){const n=b.length;for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;if(Math.abs(A[p][k])<1e-14)return null;[A[k],A[p]]=[A[p],A[k]];[b[k],b[p]]=[b[p],b[k]];let z=A[k][k];for(let j=k;j<n;j++)A[k][j]/=z;b[k]/=z;for(let i=0;i<n;i++)if(i!==k){let f=A[i][k];if(!f)continue;for(let j=k;j<n;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k]}}return b}
 // Calibrate a standing reference's symmetric arm/leg stance as nuisance
@@ -69,7 +74,7 @@ export function fit(s,target,pose='tpose',initial=null,passes=6,onProgress=()=>{
  const slots=indices.map(k=>({arr:st.identity,k,lo:-3,hi:3,prior:st.identity[k],lambda:.0012}));
  if(auto)for(let k=0;k<params.length;k++)slots.push({arr:params,k,lo:STANCE_LIMITS[k][0],hi:STANCE_LIMITS[k][1],prior:paramsPrior[k],lambda:.0008});
  if(camera)for(let k=0;k<camera.length;k++)slots.push({arr:camera,k,lo:-1,hi:1,prior:0,lambda:.0008});
- const ev=()=>{if(auto)standingReferencePose(s,st.rotations,params);const v=s.evaluate(st.identity,st.expression,st.rotations,st.translation),f=camera?[...nominal.flatMap((angle,i)=>yawSilhouette(v,s.visibleTriangles,angle+camera[i]*15)),bodyHeight(v)*.7]:features(v,s.visibleTriangles,extraAngles);for(let i=0;i<f.length-1;i++)f[i]*=shapeScale*(weights?Math.sqrt(weights[i]):1);if(auto)f[f.length-1]=bodyHeight(s.vBind)*.7*heightWeight;f.push(...projectedRegionFeatures(s,v,regions,camera?camera[0]*15:0,yawSilhouette).map(x=>x*regionWeight));return f};
+ const ev=()=>{if(auto)standingReferencePose(s,st.rotations,params);const v=s.evaluate(st.identity,st.expression,st.rotations,st.translation),f=camera?[...scanSilhouettes(v,s.visibleTriangles,nominal.map((angle,i)=>angle+camera[i]*15)),bodyHeight(v)*.7]:features(v,s.visibleTriangles,extraAngles);for(let i=0;i<f.length-1;i++)f[i]*=shapeScale*(weights?Math.sqrt(weights[i]):1);if(auto)f[f.length-1]=bodyHeight(s.vBind)*.7*heightWeight;f.push(...projectedRegionFeatures(s,v,regions,camera?camera[0]*15:0,yawSilhouette).map(x=>x*regionWeight));return f};
  let f=ev(),initialFeatures=f.slice(),start=rms(f,goal),cur=start;const log=[cur];
  for(let pass=0;pass<passes;pass++){
   onProgress(pass,passes,cur);

@@ -1,10 +1,10 @@
 import {verifiedModel,verifiedPhysique,extendModel} from './model.js';
-import {fitCalibrated,standingReferencePose,STANCE_INITIAL} from './physique-fit.js?v=P60.0';
+import {fitCalibrated,standingReferencePose,STANCE_INITIAL} from './physique-fit.js?v=P62.0';
 import {newState,applyPreset} from './pose.js';
-import {refineLocalPhysique} from './local-physique-fit.js?v=P60.0';
+import {refineLocalPhysique} from './local-physique-fit.js?v=P62.0';
 import {setLocalShape} from './local-shape.js?v=P51.0';
 import {buildComparison} from './physique-compare.js?v=P60.0';
-import {fitArtistMorph,artistMorphSample} from './artist-fit.js?v=P60.0';
+import {fitArtistMorph,artistMorphSample} from './artist-fit.js?v=P62.0';
 import {validateFitFocuses,focusForView,focusOverlap} from './physique-focus.js?v=P60.0';
 import {validateAlignmentGuides} from './physique-alignment.js?v=P60.0';
 import './vendor/gnm-body.js';

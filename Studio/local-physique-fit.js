@@ -2,7 +2,7 @@
 // fitted identity, standing pose and camera calibration; search only the
 // eleven guarded P51 body fields (not facial identity or expression).
 import {newState,applyPreset} from './pose.js';
-import {standingReferencePose,yawSilhouette,bodyHeight,linearSolve,ROWS} from './physique-fit.js?v=P60.0';
+import {standingReferencePose,yawSilhouette,bodyHeight,linearSolve,ROWS} from './physique-fit.js?v=P62.0';
 import {projectedRegionFeatures} from './physique-regions.js?v=P60.0';
 import {setStylised} from './shape-mode.js?v=P51.0';
 import {installLocalShape,setLocalShape,LOCAL_COUNT,LOCAL_MIN,LOCAL_MAX} from './local-shape.js?v=P51.0';

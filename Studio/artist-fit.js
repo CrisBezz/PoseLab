@@ -2,7 +2,7 @@
 // Existing one-slider exhaustive search is retained; two sliders use a
 // bounded coarse-to-fine simplex search and conservative full pixel refinement.
 import {mixArtistPositions} from './artist-morph.js?v=P60.0';
-import {features,ROWS,yawSilhouette,bodyHeight} from './physique-fit.js?v=P60.0';
+import {features,ROWS,yawSilhouette,bodyHeight} from './physique-fit.js?v=P62.0';
 import {buildComparison,fullSilhouetteIoU} from './physique-compare.js?v=P60.0';
 const rms=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0)/a.length);
 export function fitArtistMorph({base,target:sculpt,third=null,triangles,initialStrength,initialThirdStrength=0},reference,extraAngles=[],frames=[],progress=()=>{},masks=[],refineCamera=false){

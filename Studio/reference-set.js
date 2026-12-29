@@ -1,6 +1,6 @@
 // Explicit portable reference set. No automatic cloud/local storage, no
 // pose/identity parameters. Keep the exact decoded pixels and painted masks.
-import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P60.0';
+import {validateEditedMask,hasExteriorAlpha} from './physique-mask.js?v=P62.0';
 import {validateFitFocus} from './physique-focus.js?v=P60.0';
 import {validateAlignmentGuides} from './physique-alignment.js?v=P60.0';
 import {validateLocalRegions} from './local-refinement-regions.js?v=P60.0';
