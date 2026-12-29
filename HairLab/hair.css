@@ -156,3 +156,13 @@ body[data-workspace=hair][data-workflow-page=coverage] #regionSection .hair-work
 #personalLibraryName,#personalLibrarySelect{min-width:0;width:66%;height:39px;border-radius:8px;border:1px solid var(--line);background:#2b333e;color:inherit;padding:6px 8px;font:13px system-ui}
 #personalLibraryThumb{display:block;max-width:100%;object-fit:contain;margin:4px auto;border-radius:6px;border:1px solid var(--line)}
 #personalLibraryDetail{overflow-wrap:anywhere}
+
+/* Compact finish page, using the same existing save/transfer/export owners. */
+#finishSection h3{font-size:12px;color:#e7c897;margin:10px 0 5px}
+#finishCounts{color:#b5e3d9}
+#finishCompatibility{color:#e6c98f}
+.finish-link{display:block;min-height:36px;padding:9px 7px;border:1px solid var(--line);border-radius:7px;text-decoration:none;font-size:12px;text-align:center;color:#d4eaf1;margin:8px 0 2px}
+
+body:not([data-workflow-page=finish]) #finishOpenBody{display:none}
+/* H47 temporary guide-selection dock, persistent while grooming. */
+#lockDock{display:flex;pointer-events:auto;align-items:center;gap:4px;background:#15191fe8;border:1px solid #54616c;border-radius:9px;padding:4px 6px;color:#b4efc2;font-size:12px;font-weight:600;white-space:nowrap}#lockDock button{min-height:32px;padding:4px 7px;font-size:11px}#lockCount{padding:0 4px}#lockControls{margin-bottom:4px}#lockBegin{margin-top:3px}#lockControls .row button{padding-inline:3px;font-size:11px}

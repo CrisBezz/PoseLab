@@ -2,6 +2,7 @@
 // Authoritative rigid guide transport; no index, skin or inferred anatomical
 // correspondence. A result always contains every supplied guide, or throws.
 import {MAX_GUIDES,validateGuide,reRoot} from './cards.js?v=H19.0';
+import {fitHeadLandmarks} from './head-landmarks.js?v=H48.0';
 import {createHairSurface} from './card-shape.js?v=H19.0';
 const add=(a,b)=>a.map((x,k)=>x+b[k]),sub=(a,b)=>a.map((x,k)=>x-b[k]),mul=(a,s)=>a.map(x=>x*s),
  dot=(a,b)=>a.reduce((s,x,k)=>s+x*b[k],0),norm=a=>Math.hypot(...a),distance=(a,b)=>norm(sub(a,b)),
@@ -46,21 +47,22 @@ export function assessTransferContacts(before,after,source,target){
  }
  return {maxExtraPenetration,contactGuides};
 }
-export function transplantGuides(guides,source,target,{offset=[0,0,0]}={}){
+export function transplantGuides(guides,source,target,{offset=[0,0,0],landmarks=null}={}){
  if(!Array.isArray(guides)||!guides.length||guides.length>MAX_GUIDES||!finite(offset)||offset.some(v=>Math.abs(v)>.035))throw Error('Invalid scalp transfer settings.');
  const input=guides.map(validateGuide);
  if(new Set(input.map(g=>g.id)).size!==input.length)throw Error('Duplicate guide identity.');
  if(!source?.surface?.closest||!target?.surface?.closest)throw Error('Missing aligned transfer references.');
  const ratios=target.size.map((x,k)=>x/source.size[k]);
  if(ratios.some(x=>!Number.isFinite(x)||x<.55||x>1.8))throw Error('Head proportions differ too far for this guarded transfer. Check upright orientation and height.');
+ const anatomical=landmarks?fitHeadLandmarks(source,target,landmarks.source,landmarks.target):null;
  let maxProjection=0,maxRootOffset=0;
  const output=[],maxSnap=Math.min(.035,target.size[1]*.095);
  for(const g of input){
   const a=source.surface.closest(g.points[0]);
   if(a.distance>.012||a.signedDistance<-.005||!upperScalp(a.point,source)||dot(unit(g.normal),a.normal)<.15)
    throw Error('Guide '+g.id+' is not a reliable scalp root. Remove facial/loose guides before transferring.');
-  const mapped=add(add(target.center,sub(a.point,source.center).map((x,k)=>x*ratios[k])),offset);
-  const b=target.surface.closest(mapped),expected=unit(a.normal.map((x,k)=>x/ratios[k]));
+  const mapped=add(anatomical?anatomical.map(a.point):add(target.center,sub(a.point,source.center).map((x,k)=>x*ratios[k])),offset);
+  const b=target.surface.closest(mapped),expected=anatomical?anatomical.mapNormal(a.normal):unit(a.normal.map((x,k)=>x/ratios[k]));
   if(b.distance>maxSnap||dot(expected,b.normal)<.43||!upperScalp(b.point,target))
    throw Error('Guide '+g.id+' has no reliable matching scalp surface. Check head orientation or reduce alignment offset.');
   const wanted=unit(sub(mapped,target.scalp)),actual=unit(sub(b.point,target.scalp));
@@ -78,5 +80,5 @@ export function transplantGuides(guides,source,target,{offset=[0,0,0]}={}){
   maxRootOffset=Math.max(maxRootOffset,check.distance);maxProjection=Math.max(maxProjection,b.distance);
   output.push(moved);
  }
- return {guides:output,report:{count:output.length,maxProjection,maxRootOffset,...assessTransferContacts(input,output,source,target),ratios}};
+ return {guides:output,report:{count:output.length,maxProjection,maxRootOffset,...assessTransferContacts(input,output,source,target),ratios,...(anatomical?anatomical.report:{})}};
 }

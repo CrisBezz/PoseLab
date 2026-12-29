@@ -36,7 +36,8 @@ export function createWorkflow({onChange=()=>{}}={}){
  render:{label:'04 · Render and finish',pages:[
  ['look','Lighting',['studioSection'],'Show the whole style with studio lighting and HDR environments.'],
  ['fibre','Fibres',['fibreSection'],'Set the actual fibre quality, diameter and shading.'],
- ['colour','Colour',['fibreMaterialSection','appearanceSection','transferSection'],'Style each fibre layer or change the shared card atlas.']]}
+ ['colour','Colour',['fibreMaterialSection','appearanceSection','transferSection'],'Style each fibre layer or change the shared card atlas.'],
+ ['finish','Finish',['finishSection','transferSection'],'Review your visible hairstyle, save a reusable copy and export or pose it.']]}
  };
  new ResizeObserver(()=>panel.style.setProperty('--inspector-height',header.offsetHeight+5+'px')).observe(header);
  const firstPages=Object.fromEntries(Object.entries(stages).map(([k,v])=>[k,v.pages[0][0]]));

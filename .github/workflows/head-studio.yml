@@ -52,6 +52,10 @@ jobs:
       - run: node scripts/test-hair-body-cards.mjs
       - run: node scripts/test-hair-personal-library.mjs
       - run: node scripts/test-hair-custom-atlas.mjs
+      - run: node scripts/test-hair-precision-drape.mjs
+      - run: node scripts/test-hair-lock-selection.mjs
+      - run: node scripts/test-hair-landmarks.mjs
+      - run: node scripts/test-hair-fibre-artist.mjs
       - run: node scripts/test-hair-viewport-profile.mjs
       - run: node scripts/test-hair-settle.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
@@ -105,6 +109,12 @@ jobs:
           python scripts/check-hair-body-cards.py /tmp/nom_file.py /tmp/h43-body-smoke
           POSEL_HAIR_LIBRARY_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-personal-library.py
           POSEL_HAIR_CUSTOM_ATLAS_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-custom-atlas.py
+          POSEL_HAIR_PRECISION_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-precision-drape.py
+          POSEL_HAIR_LOCK_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-lock-selection.py
+          POSEL_HAIR_LANDMARK_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-landmarks.py
+          POSEL_HAIR_ARTIST_FINISH_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-fibre-artist.py
+          POSEL_H50_BASE=http://127.0.0.1:8765/ POSEL_H50_DIR=/tmp/h50-artist-finish python scripts/smoke-hair-artist-finish.py
+          python scripts/check-hair-artist-finish.py /tmp/nom_file.py /tmp/h50-artist-finish
           POSEL_HAIR_ARTIST_BUNDLE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-artist-bundle.py
           POSEL_HAIR_LAYERS_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-layers.py
           POSEL_HAIR_MAPS_URL="http://127.0.0.1:8765/HairLab/?tools=all" python scripts/smoke-hair-detail-maps.py

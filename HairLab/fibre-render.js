@@ -8,13 +8,13 @@ import {GROUPS} from './cards.js?v=H19.0';
 import {validateFibreMaterials,fibreMaterialFor} from './fibre-materials.js?v=H31.0';
 import {fibreLODOrder} from './fibre-lod.js?v=H40.0';
 import {generateRenderStrands,MAX_RENDER_STRANDS} from './strands.js?v=H29.0';
-export const DEFAULT_RENDER_SETTINGS=Object.freeze({quality:'studio',diameter:.42,shadow:true,gloss:.65,ambient:.55,coverage:.7,cardCore:true,rootBlend:.72,scatter:.55,contact:.72,adaptive:true});
+export const DEFAULT_RENDER_SETTINGS=Object.freeze({quality:'studio',diameter:.42,shadow:true,gloss:.65,ambient:.55,coverage:.7,cardCore:true,rootBlend:.72,scatter:.55,contact:.72,adaptive:true,finish:0});
 export function validateRenderSettings(input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid render settings.');
  const v={...DEFAULT_RENDER_SETTINGS,...input};
  if(!['draft','studio','fine'].includes(v.quality)||typeof v.shadow!=='boolean'||typeof v.cardCore!=='boolean'||typeof v.adaptive!=='boolean')throw Error('Invalid render quality/shadows.');
- for(const [k,min,max] of [['diameter',.06,.8],['gloss',0,1],['ambient',.1,1],['coverage',0,1],['rootBlend',0,1],['scatter',0,1],['contact',0,1]])if(typeof v[k]!=='number'||!Number.isFinite(v[k])||v[k]<min||v[k]>max)throw Error('Invalid render '+k+'.');
- return {quality:v.quality,diameter:v.diameter,shadow:v.shadow,gloss:v.gloss,ambient:v.ambient,coverage:v.coverage,cardCore:v.cardCore,rootBlend:v.rootBlend,scatter:v.scatter,contact:v.contact,adaptive:v.adaptive}
+ for(const [k,min,max] of [['diameter',.06,.8],['gloss',0,1],['ambient',.1,1],['coverage',0,1],['rootBlend',0,1],['scatter',0,1],['contact',0,1],['finish',0,1]])if(typeof v[k]!=='number'||!Number.isFinite(v[k])||v[k]<min||v[k]>max)throw Error('Invalid render '+k+'.');
+ return {quality:v.quality,diameter:v.diameter,shadow:v.shadow,gloss:v.gloss,ambient:v.ambient,coverage:v.coverage,cardCore:v.cardCore,rootBlend:v.rootBlend,scatter:v.scatter,contact:v.contact,adaptive:v.adaptive,finish:v.finish}
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function buildFibreGeometry(strands){
@@ -74,12 +74,16 @@ const vertex=`
  ${ribbonCommon}
  attribute vec2 strandRoot;attribute float fibreLayer;
  varying float vLayer;
- uniform float screenHeight;uniform vec3 keyDir;uniform bool adaptive;
+ uniform float screenHeight;uniform vec3 keyDir;uniform bool adaptive;uniform float artistFinish;
  varying vec3 vT;varying vec3 vP;varying vec4 vFiber;
  varying float vCoverage;varying vec2 vRoot;
  void main(){
   vec3 side=ribbonSide();
   float physical=radiusOfFiber();
+  // Opt-in optical root body: only actual anchored root samples, fading over
+  // the first 6mm. This is a visible ribbon footprint, not extra strands or
+  // a physical diameter change. Shadow and export stay on radiusOfFiber().
+  if(artistFinish>0.)physical*=1.+artistFinish*.45*strandRoot.x;
   // Approximate subpixel coverage with an expanded anti-aliased strip;
   // only the visible pass uses screen-size filtering. Shadows use metres.
   float minimum=(adaptive?1.45:1.2)/(max(1.,screenHeight)*projectionMatrix[1][1]);
@@ -107,7 +111,7 @@ const fragment=`
  uniform vec3 keyDir;
  uniform float keyPower;uniform float fillPower;uniform float rimPower;
  uniform float gloss;uniform float softLight;uniform float highlightStrength;
- uniform float rootBlend;uniform float scatter;uniform float contact;uniform bool adaptive;uniform vec3 scalpColor;
+ uniform float rootBlend;uniform float scatter;uniform float contact;uniform bool adaptive;uniform float artistFinish;uniform vec3 scalpColor;
  uniform float environmentPower;
  uniform vec3 environmentSky;uniform vec3 environmentFloor;
  uniform vec3 environmentDirs[3];uniform vec3 environmentEnergy[3];
@@ -151,6 +155,28 @@ const fragment=`
   float specPower=mix(7.,mix(14.,60.,materialGloss),resolutionMix);
   float s=lobe(t,keyDir,v,.075,specPower);
   float broad=lobe(t,keyDir,v,-.22,mix(4.,15.,materialGloss)*mix(.6,1.,resolutionMix));
+  // Reconstruct the lit half of an approximate cylindrical cross-section
+  // instead of painting a longitudinal lobe uniformly over a flat strip.
+  // Suppress azimuthal variation when the fibre is end-on or subpixel.
+  float finishDiffuse=1.;
+  if(artistFinish>0.){
+   vec3 viewCross=v-t*dot(t,v);
+   float viewLen2=dot(viewCross,viewCross);
+   vec3 radialView=viewCross*inversesqrt(max(viewLen2,1e-7));
+   vec3 across=cross(t,radialView);
+   float lateral=clamp(vFiber.x*2.-1.,-1.,1.);
+   vec3 radialNormal=radialView*sqrt(max(0.,1.-lateral*lateral))+across*lateral;
+   float micro=artistFinish*smoothstep(.16,.75,vCoverage)*smoothstep(.015,.16,viewLen2);
+   vec3 h=keyDir+v;h-=t*dot(t,h);
+   float hlen2=dot(h,h);
+   float azimuth=clamp(dot(radialNormal,h*inversesqrt(max(hlen2,1e-7))),0.,1.);
+   float fidelity=mix(.42,1.48,pow(azimuth,mix(2.,7.,materialGloss)));
+   s*=mix(1.,fidelity,micro*smoothstep(.015,.12,hlen2));
+   // Broader colored sheen still surrounds the narrow cuticle highlight.
+   broad*=mix(1.,mix(.72,1.15,azimuth),micro);
+   float radialLight=clamp(dot(radialNormal,keyDir),0.,1.);
+   finishDiffuse=mix(1.,.83+.30*radialLight,micro);
+  }
   float rim=lobe(t,rimDir,v,-.12,10.);
   float fillLobe=lobe(t,fillDir,v,.07,9.);
   float transKey=pow(clamp(-dot(v,keyDir),0.,1.),2.)*keyD;
@@ -159,7 +185,7 @@ const fragment=`
   // fibre colours, neutral highlights from surface reflection. Not ray tracing.
   vec3 transmission=sqrt(max(tint,vec3(0.)));
   vec3 ambientLight=mix(vec3(.95,.87,.76),vec3(.70,.82,1.),.5+.5*t.y);
-  vec3 lit=tint*(.14+.52*softLight*ambientLight+.50*keyPower*keyD*atten+.18*fillPower*fillD)*localContact;
+  vec3 lit=tint*(.14+.52*softLight*ambientLight+.50*keyPower*keyD*atten*finishDiffuse+.18*fillPower*fillD)*localContact;
   lit+=vec3(1.,.90,.78)*s*keyPower*atten*(.06+.29*materialGloss)*(.25+.75*sqrt(max(.001,dot(tint,vec3(.2126,.7152,.0722)))))*localContact;
   lit+=mix(tint,materialHighlight,.40)*broad*keyPower*atten*(.10+.22*scatter)*localContact;
   lit+=vec3(.50,.68,1.)*fillLobe*fillPower*.07*materialGloss*localContact;
@@ -208,7 +234,7 @@ export function makeFibreRender(guides,strandSettings,appearance,lights,renderSe
  const r=validateRenderSettings(renderSettings),strands=generateRenderStrands(guides,strandSettings,r.quality,r.coverage);
  const anchored=anchorRenderRoots(strands,guides,headGeometry),lod=adaptiveLOD?fibreLODOrder(strands):null,data=buildFibreGeometry(lod?.ordered??strands);
  const uniform=T.UniformsUtils.merge([T.UniformsLib.lights,{
-  layeredMaterials:{value:false},layerBases:{value:GROUPS.map(()=>new T.Color())},layerHighlights:{value:GROUPS.map(()=>new T.Color())},layerFinish:{value:GROUPS.map(()=>new T.Vector2())},fiberDiameter:{value:r.diameter/1000},screenHeight:{value:screenHeight},baseColor:{value:new T.Color(appearance.base)},highColor:{value:new T.Color(appearance.highlight)},keyDir:{value:new T.Vector3()},keyPower:{value:1},fillPower:{value:.7},rimPower:{value:.4},gloss:{value:r.gloss},softLight:{value:r.ambient},highlightStrength:{value:appearance.highlightStrength},rootBlend:{value:r.rootBlend},scatter:{value:r.scatter},contact:{value:r.contact},adaptive:{value:r.adaptive},scalpColor:{value:new T.Color(0xaeb8c0)},environmentPower:{value:0},environmentSky:{value:new T.Vector3()},environmentFloor:{value:new T.Vector3()},environmentDirs:{value:Array.from({length:3},()=>new T.Vector3(1,0,0))},environmentEnergy:{value:Array.from({length:3},()=>new T.Vector3())}
+  layeredMaterials:{value:false},layerBases:{value:GROUPS.map(()=>new T.Color())},layerHighlights:{value:GROUPS.map(()=>new T.Color())},layerFinish:{value:GROUPS.map(()=>new T.Vector2())},fiberDiameter:{value:r.diameter/1000},screenHeight:{value:screenHeight},baseColor:{value:new T.Color(appearance.base)},highColor:{value:new T.Color(appearance.highlight)},keyDir:{value:new T.Vector3()},keyPower:{value:1},fillPower:{value:.7},rimPower:{value:.4},gloss:{value:r.gloss},softLight:{value:r.ambient},highlightStrength:{value:appearance.highlightStrength},rootBlend:{value:r.rootBlend},artistFinish:{value:r.finish},scatter:{value:r.scatter},contact:{value:r.contact},adaptive:{value:r.adaptive},scalpColor:{value:new T.Color(0xaeb8c0)},environmentPower:{value:0},environmentSky:{value:new T.Vector3()},environmentFloor:{value:new T.Vector3()},environmentDirs:{value:Array.from({length:3},()=>new T.Vector3(1,0,0))},environmentEnergy:{value:Array.from({length:3},()=>new T.Vector3())}
  }]);
  const mat=new T.ShaderMaterial({uniforms:uniform,vertexShader:vertex,fragmentShader:fragment,lights:true,side:T.DoubleSide,alphaToCoverage:true,depthWrite:true,transparent:false,toneMapped:true});
  mat.shadowSide=T.DoubleSide;
@@ -239,7 +265,7 @@ export function updateFibreRender(mesh,appearance,s,r,screenHeight,studioEnabled
  u.baseColor.value.set(appearance.base);u.highColor.value.set(appearance.highlight);u.highlightStrength.value=appearance.highlightStrength;
  const overrides=validateFibreMaterials(layerMaterials);u.layeredMaterials.value=Object.keys(overrides).length>0;
  GROUPS.forEach((name,i)=>{const m=fibreMaterialFor(appearance,r,overrides,name);u.layerBases.value[i].set(m.base);u.layerHighlights.value[i].set(m.highlight);u.layerFinish.value[i].set(m.highlightStrength,m.gloss)});
- u.fiberDiameter.value=r.diameter/1000;u.screenHeight.value=screenHeight;u.gloss.value=r.gloss;u.softLight.value=r.ambient;const polish=validateRenderSettings(r);u.rootBlend.value=polish.rootBlend;u.scatter.value=polish.scatter;u.contact.value=polish.contact;u.adaptive.value=polish.adaptive;
+ u.fiberDiameter.value=r.diameter/1000;u.screenHeight.value=screenHeight;u.gloss.value=r.gloss;u.softLight.value=r.ambient;const polish=validateRenderSettings(r);u.rootBlend.value=polish.rootBlend;u.artistFinish.value=polish.finish;u.scatter.value=polish.scatter;u.contact.value=polish.contact;u.adaptive.value=polish.adaptive;
  const env=environmentProfile(s.environment??'off');
  u.environmentPower.value=studioEnabled&&env?clamp(s.environmentStrength??70,0,100)/100:0;
  if(env){

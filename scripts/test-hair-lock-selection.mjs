@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {createGuideLockSelection,selectStrokeSamples,scopedPairs} from '../HairLab/guide-lock-selection.js';
+import {makeGuide,collectCards} from '../Studio/hair-cards.js';
+import {multiGuideWeights,moveWeightedGuide} from '../HairLab/guide-multi-selection.js';
+const guide=(id,x,group)=>makeGuide(id,group,[[x,0,0],[x,.03,0],[x,.06,0]],[0,0,1]);
+const all=[guide(1,.02,'Crown'),guide(2,-.02,'Crown'),guide(3,.025,'Crown'),guide(4,.025,'Sides'),guide(5,.025,'Back')],hidden=['Back'];
+const pairs=new Map([[1,2],[2,1]]),selection=createGuideLockSelection();
+const before=JSON.stringify(all),native=collectCards(all,hidden);
+selection.begin(all,hidden,1);
+assert.deepEqual(selection.list(),[1]);assert.equal(scopedPairs(pairs,selection).size,0);
+assert.equal(selection.paint([1,5,99,4],all,hidden,pairs),true);
+assert.deepEqual(selection.list(),[1,2,4]);assert.deepEqual(scopedPairs(pairs,selection),pairs);
+const influence=multiGuideWeights(all.filter(g=>selection.has(g.id)),all[0],2,1,.1,{scope:'all',hidden});
+assert.deepEqual([...influence.keys()],[1,2,4]);
+for(const g of all){if(!influence.has(g.id))continue;assert.deepEqual(moveWeightedGuide(g.points,[.1,0,0],influence.get(g.id))[0],g.points[0])}
+selection.setIsolated(true);assert.equal(selection.shown(3),false);assert.equal(selection.shown(4),true);
+const saved=selection.snapshot();selection.setSubtract(true);selection.paint([1],all,hidden,pairs);
+assert.deepEqual(selection.list(),[4]);selection.restore(saved);assert.deepEqual(selection.list(),[1,2,4]);
+selection.prune(all,['Sides','Back']);assert.deepEqual(selection.list(),[1,2]);
+selection.addLayer(all,hidden,'Crown');assert.deepEqual(selection.list(),[1,2,3]);selection.addLayer(all,hidden,'Back');assert.deepEqual(selection.list(),[1,2,3]);
+selection.clear();assert.equal(selection.isolated,false);assert.equal(selection.allows(1),false);selection.end();assert.equal(selection.allows(3),true);assert.equal(selection.shown(3),true);
+assert.equal(JSON.stringify(all),before);assert.deepEqual(collectCards(all,hidden),native);
+assert.deepEqual(selectStrokeSamples(0,0,25,0).at(-1),[25,0]);assert.equal(selectStrokeSamples(0,0,10000,0).length,12);
+const dense=Array.from({length:720},(_,i)=>guide(i+1,.02+(i%40)*.0001,'Crown'));
+selection.begin(dense,[],null);selection.addLayer(dense,[],'Crown');assert.equal(selection.size,720);selection.prune(dense.slice(0,500),[]);assert.equal(selection.size,500);
+console.log('PASS H47 temporary set, explicit hidden/symmetry/soft scope, isolated view independent of original export, cancel and bounded 720 guides.');

@@ -452,3 +452,12 @@
 - H43 shared H37 local card styles/rectangles in GNM Body attachment, actual grouped viewport materials, per-layer textured NOM with independent HAIR POSE, posed hair-only GLB. Native independent proof four 1920-quad-total editable hair layers exact texture/UV and layer endpoint; sealed P60.4 and cold offline native match.
 - H44 local named personal style library (24 entries/48MiB), optional actual thumbnails, complete portable v2/v3, backup/import validation before transaction without overwrite, quota rollback and existing Files reopen parity. Actual mobile and numeric checks. Physical acceptance pending.
 - H45 actual custom UV rectangular projection for groom atlas and six matching maps; identical assignments share layout, conflicting occupied regions refuse, exact original four-band bytes unchanged. 228 GNM guide proof and actual device-size UI, stale ZIP guarded, native/GLB actual UV and texture unchanged except explicit bake.
+
+
+## 2026-12-29 — HairLab H46–H50.0 · Artist Finish
+- H45 user iPad PASS at 20:32 AEST, both hosted suites passed. Approved H46–H50 final bundle before returning to PoseLab.
+- H46 opt-in sampled finite-width actual ribbon drape in static Gravity, authentic clear centreline with 17.98mm card deficit →4.30mm; side 16.49→1.46mm, retained 55.2mm descent, bounded pins/arc/query scope.
+- H47 session-only Pencil guide-set Add/Remove, temporary isolation, scope actual existing direct/soft/Comb/Smooth/Trim and length. Authored visibility/exports unchanged and original symmetry behavior retained.
+- H48 manually paired five anatomical landmarks, guarded preview similarity and actual scalp-root transfer. Controlled actual 224-root held-out RMS 14.47→0.066mm, mobile 32 roots and marker 14.2→0.1mm, exact cancel/history/native reopen.
+- H49 render-only cylindrical strand lighting and optical anchored roots, 4,800 actual viewport pixels changed and restored exactly at Off; card/fibre export bytes and project authored fields unchanged.
+- H50 compact Finish page uses authoritative existing local library, file export and Body handoff, persistent transfer result. Actual from-scratch 32-guide native hairstyle crosses saved library and Body head pose; independent Nomad Link verifies 768 quads / 1,248 vertices, exact UV/colour/cutout and HAIR POSE endpoint ≤7.46e−9m, byte-identical reopened native. No Body/Head/Swift changes; physical H50 acceptance pending.
