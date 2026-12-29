@@ -6,7 +6,7 @@ import {makeGuide,defaultStyle,ribbon,collectCards,validateProject} from '../Hai
 import {DEFAULT_CARD_SHAPE,validateCardShape,createHairSurface,measureGuideCollision,shapeGuide,shapeGuides,surfaceCombGuide,constrainCardEdit} from '../HairLab/card-shape.js';
 import {ownNOM} from '../Studio/own-export.js';
 import {buildStarterStyle} from '../HairLab/starter-styles.js';
-import {settleGuides,measureSettleCollision,validateSettleOptions,DEFAULT_SETTLE} from '../HairLab/guide-settle.js';
+import {settleGuides,measureSettleCollision,validateSettleOptions,DEFAULT_SETTLE,spreadGuideContacts} from '../HairLab/guide-settle.js';
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const signed=(p,n,q)=>p.reduce((s,v,i)=>s+(v-q[i])*n[i],0);
 assert.deepEqual(validateCardShape(),DEFAULT_CARD_SHAPE);
@@ -95,3 +95,28 @@ for(let i=0;i<sample.length;i++)if(sample[i].group==='Crown')sameRootLength(samp
 assert(settled.report.changed>targets.length*.6);
 assert(collectCards(merged,[],{atlas:true}).positions.every(Number.isFinite));
 console.log('PASS H21 authentic GNM guide settle: down',((avgY(g)-avgY(down.out))*1000).toFixed(2),'mm; anti-gravity',((avgY(up.out)-avgY(g))*1000).toFixed(2),'mm rise; stiffness 100% drop',((avgY(g)-avgY(stiff.out))*1000).toFixed(2),'mm; actual buried centreline deficit', (before.maxPenetration*1000).toFixed(2),'→',(fixed.report.maxPenetration*1000).toFixed(2),'mm; exact roots, free chain segment lengths, pinned tip, sparse guides, native quads and UVs; '+settled.report.changed+'/'+targets.length+' crown guides changed in '+ms+'ms cloud Node. Discrete centreline contact only, not hair/card collision.');
+
+// Two genuine, separately rooted crown guides deliberately converging in free
+// space above the head. Bundle contact is independent of the old gravity path.
+const rootA=scalpRay(.21,1.3),rootB=scalpRay(.24,1.3);
+const axis=rootA.n.clone().add(rootB.n).normalize(),mid=rootA.p.clone().add(rootB.p).multiplyScalar(.5);
+const ga=makeGuide(101,'Crown',Array.from({length:7},(_,i)=>i?mid.clone().addScaledVector(axis,.02*i).toArray():rootA.p.toArray()),rootA.n.toArray());
+const gb=makeGuide(102,'Crown',Array.from({length:7},(_,i)=>i?mid.clone().addScaledVector(axis,.02*i).add(new T.Vector3(.0005,0,0)).toArray():rootB.p.toArray()),rootB.n.toArray());
+const contact=spreadGuideContacts([ga,gb],{guideGap:.006},surface);
+console.log('Bundle contact',contact.report);
+assert(contact.report.changed===2);
+assert(contact.report.after.sum<contact.report.before.sum*.5);
+assert(contact.report.after.pairs<contact.report.before.pairs);
+sameRootLength(ga,contact.guides[0]);sameRootLength(gb,contact.guides[1]);
+assert.equal(measureSettleCollision(contact.guides[0],surface).maxPenetration,0);
+assert.equal(measureSettleCollision(contact.guides[1],surface).maxPenetration,0);
+const pinned=spreadGuideContacts([ga,gb],{guideGap:.006,tipLock:true},surface);
+assert.deepEqual(pinned.guides[0].points.at(-1),ga.points.at(-1));
+assert.deepEqual(pinned.guides[1].points.at(-1),gb.points.at(-1));
+assert(pinned.report.after.sum<pinned.report.before.sum);
+sameRootLength(ga,pinned.guides[0]);sameRootLength(gb,pinned.guides[1]);
+assert.deepEqual(contact,spreadGuideContacts([ga,gb],{guideGap:.006},surface));
+assert.deepEqual(spreadGuideContacts([ga],{guideGap:.006},surface).guides,[ga]);
+const contactT=performance.now(),multi=spreadGuideContacts(settled.guides,{guideGap:.006},surface);
+for(let i=0;i<multi.guides.length;i++)sameRootLength(settled.guides[i],multi.guides[i]);
+console.log('PASS sampled bundle spacing: real GNM roots, exact free lengths, pinned tips, deterministic; crown group',Math.round(performance.now()-contactT),'ms',multi.report);

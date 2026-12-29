@@ -29,6 +29,16 @@ with sync_playwright() as p:
   wh=page.locator('#panel').evaluate('(e)=>[e.scrollHeight,e.clientHeight]')
   assert wh[0]-wh[1]<=6,wh
  assert page.locator('body').get_attribute('data-workspace')=='guides'
+ # Browser long-press/drag guard, without suppressing native editable controls.
+ guard=page.evaluate('''() => {
+  const canvas=document.querySelector('#canvas canvas'),label=document.querySelector('#workflowTitle');
+  const trigger=(el,type)=>!el.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}));
+  const input=document.createElement('input');input.type='text';document.body.append(input);
+  const out={canvasSelect:getComputedStyle(canvas).userSelect,labelSelect:getComputedStyle(label).userSelect,
+    context:trigger(canvas,'contextmenu'),select:trigger(label,'selectstart'),drag:trigger(canvas,'dragstart'),
+    inputSelect:getComputedStyle(input).userSelect,inputBlocked:trigger(input,'selectstart')};input.remove();return out;
+ }''')
+ assert guard=={'canvasSelect':'none','labelSelect':'none','context':True,'select':True,'drag':True,'inputSelect':'text','inputBlocked':False},guard
  assert page.locator('#layerRail').is_visible()
  assert save()['guides']==[];no_scroll()
  # Crown highlighting, root planting, free drawing, selected guide and real length.
@@ -49,6 +59,23 @@ with sync_playwright() as p:
  page.locator('#regionSource').select_option('selected');range_('regionCount',30);range_('regionSpacing',8)
  tap('regionFill');filled=save();assert len(filled['guides'])>=20, page.locator('#regionStatus').inner_text()
  assert filled['guides'][:2]==d['guides'];assert len(set(g['id'] for g in filled['guides']))==len(filled['guides'])
+ # Collective contact is optional and applies across the entire selected layer,
+ # not just the individual batches of eight. Preserve actual roots and Undo.
+ stage('guides');sub('settle')
+ assert not page.locator('#settleGuideContact').is_checked()
+ page.locator('#settleScope').select_option('all')
+ range_('settleGravity',0)
+ page.locator('#settleGuideContact').check();range_('settleGap',14)
+ tap('settleApply');page.wait_for_selector('#loading',state='hidden',timeout=60000)
+ assert 'bundle contact pairs' in page.locator('#settleStatus').inner_text()
+ spread=save();assert len(spread['guides'])==len(filled['guides'])
+ for original,new in zip(filled['guides'],spread['guides']):
+  assert original['points'][0]==new['points'][0]
+  assert abs(length(original)-length(new))<1e-6
+ if spread['guides']!=filled['guides']:
+  tap('undo');assert save()['guides']==filled['guides']
+ page.locator('#settleGuideContact').uncheck();range_('settleGravity',1)
+ stage('hair');sub('fill')
  # Paint a custom surface region and fill only it, from explicit source.
  tap('regionPaint');assert page.locator('#scalpSection').is_visible()
  range_('maskRadius',80);range_('maskStrength',1);page.locator('#maskHideHair').check()
@@ -64,6 +91,9 @@ with sync_playwright() as p:
  stage('render');sub('fibre');page.locator('#fibreQuality').select_option('draft')
  page.wait_for_function("document.querySelector('#fibreStatus').textContent.includes('fibres ·')",timeout=60000)
  assert page.locator('#renderToggle').get_attribute('aria-pressed')=='true'
+ tap('profileViewport')
+ page.wait_for_function("document.querySelector('#profileResult').textContent.includes('fps')",timeout=60000)
+ assert 'rendered triangles' in page.locator('#profileResult').inner_text()
  assert save()['guides']==more['guides']
  tap('export')
  with page.expect_download() as download:tap('nomTextured')

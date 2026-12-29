@@ -29,7 +29,7 @@ export function createWorkflow({onChange=()=>{}}={}){
  ['shape','Cards',['cardControlSection'],'Select a guide to edit its ribbon width, twist and segments.'],
  ['detail','Shape',['cardShapeSection'],'Shape the ribbon locally or bridge nearby guides.'],
  ['bake','Bake',['bakeSection','transferSection'],'Bake your groom into editable cards or solid locks for Nomad.'],
- ['atlas','Texture',['appearanceSection'],'Preview or create the texture atlas and its material.']]},
+ ['atlas','Texture',['appearanceSection','detailMapSection'],'Preview or create the texture atlas and its material.']]},
  render:{label:'04 · Render and finish',pages:[
  ['look','Lighting',['studioSection'],'Show the whole style with studio lighting and HDR environments.'],
  ['fibre','Fibres',['fibreSection'],'Set the actual fibre quality, diameter and shading.'],

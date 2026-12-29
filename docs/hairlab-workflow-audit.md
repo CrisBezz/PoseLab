@@ -14,7 +14,7 @@ The underlying functions were present but their layout was organized by developm
 - Guide settling uses fixed-step position constraints, exact root and free-chain segment lengths, iterative sampled GNM head centreline collision, signed gravity and stiffness and optional tip lock. Finite conservative fallback retains constrained guides that do not improve safely. The user explicitly applies the result and can Undo. Not continuous collision, hair-hair or ribbon-width collision, or a real-time physics timer.
 - Limits remain 720 editable guides and 16,384 render-only fibres, with explicit count/free slots and bounded processing. No automatic arbitrary mesh scalp segmentation: anatomical regions are defined on the GNM indexed head.
 
-## Remaining Sisir gaps worth addressing later
+## Remaining Sisir gaps identified at H22
 1. Per-hair-set procedural modifier/material stacks and per-layer controls; existing strand settings are shared.
 2. Continuous dynamic grabs/settling, guide-guide/card-width collisions and full friction/damping controls. H21 does a bounded static result from actual time-stepped constraints, not an interactive continuous sim.
 3. Fine hair-card layout editor with per-card texture bands and custom normal/depth/AO maps.
@@ -23,3 +23,12 @@ The underlying functions were present but their layout was organized by developm
 6. Production interchange extensions (pre-baked compatible .sirbake, not direct .sir); existing published MIT plugins do not include the proprietary Sisir generator.
 
 Prioritize Cris's test of an original from-scratch groom over adding more sliders.
+
+
+## H29 follow-up: what is now implemented
+1. Per-layer inheritable strand controls (density, clump, length, curl, flyaways, spread, seed) with actual generated geometry, portable sparse overrides and Undo. Full material/modifier stack still open.
+2. Multi-guide soft edit with world-space neighbour falloff; optional discrete bundle-control spacing in settling. Continuous friction and full strand/ribbon collisions still open.
+3. True tapered closed fibre-tube geometry NOM/GLB alongside cards/locks, and auxiliary actual groom depth/relief normals/overlap AO PNGs. No embedded auxiliary maps yet, shared atlas remains.
+4. Arbitrary-head marker transplant remains open until target head support and correspondence are proven.
+5. Opt-in actual viewport frame profiling on device; automatic GPU LOD and larger capacity remain gated on measurements.
+6. Experimental strictly checked v1 .sirbake GUIDE-only import with published Sisir MIT format; actual proprietary bake output not yet independently available. No full native scene/material loading or .sir generation.

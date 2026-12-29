@@ -9,6 +9,8 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const n=Math.hypot(...a);return n>1e-12?a.map(x=>x/n):[0,0,1]};
 const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
 const BUDGET=4096;
@@ -42,7 +44,8 @@ function pointUV(rows,p,long){
  const u=clamp(long),x=u*(rows.length-1),j=Math.min(rows.length-2,Math.floor(x)),t=x-j;
  const a=rows[j],b=rows[j+1],center=mix(a.center,b.center,t),across=mix(a.across,b.across,t),dd=dot(across,across);
  const q=sub(p,center),sideU=dd>1e-14?.5+dot(q,across)/dd:.5;
- return [sideU,long];
+ const normal=unit(cross(across,sub(b.center,a.center)));
+ return [sideU,long,dot(q,normal),Math.sqrt(dd)];
 }
 function prepare(guides,strands,seed){
  if(!Array.isArray(guides)||guides.length>MAX_GUIDES||!Array.isArray(strands)||strands.length>BUDGET)throw Error('Invalid groom atlas source or strand budget.');
@@ -70,7 +73,7 @@ function clipLine(a,b,xlo,xhi,ylo,yhi){
  *  Does not mutate geometry, strand paths, options or existing appearance.
  *  Width is a texel radius at roots; individual strand tips taper naturally.
  */
-export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerTile=128}={}){
+export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerTile=128,detailMaps=false}={}){
  if(typeof width!=='number'||!Number.isFinite(width)||width<.5||width>4||!Number.isInteger(maxPathsPerTile)||maxPathsPerTile<1||maxPathsPerTile>256)throw Error('Invalid groom bake settings.');
  const a=validateAppearance(appearance),base=rgb(a.base),highlight=rgb(a.highlight),tiles=prepare(guides,strands,a.seed);
  const pixels=new Uint8ClampedArray(ATLAS_WIDTH*ATLAS_HEIGHT*4),results=[];
@@ -79,6 +82,11 @@ export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerT
  for(let i=0;i<pixels.length;i+=4)pixels.set(base,i);
  const scratch=new Float32Array(TILE_WIDTH*ATLAS_HEIGHT),touched=[];
  let totalPaths=0,totalOutside=0;
+ // Optional detail maps share the exact same deterministic paths / alpha coverage.
+ const heights=detailMaps?new Float32Array(ATLAS_WIDTH*ATLAS_HEIGHT).fill(-Infinity):null,
+       overlap=detailMaps?new Float32Array(ATLAS_WIDTH*ATLAS_HEIGHT):null,
+       fibreHeight=detailMaps?new Float32Array(TILE_WIDTH*ATLAS_HEIGHT).fill(-Infinity):null;
+
  for(let tile=0;tile<TILE_COUNT;tile++){
   const entries=tiles[tile],chosen=entries.slice(0,maxPathsPerTile),tileOffset=tile*TILE_WIDTH;
   // Use the authoritative atlas mapper, not an independently guessed UV inset.
@@ -91,7 +99,7 @@ export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerT
    const projected=s.points.map((p,i)=>{
     const uv=pointUV(row,p,known?i/count*s.lengthFactor:nearestU(row,p));
     if(uv[0]<0||uv[0]>1||uv[1]<0||uv[1]>1)outside++;
-    return [lerp(left,right,uv[0]),lerp(top,bottom,uv[1])];
+    return [lerp(left,right,uv[0]),lerp(top,bottom,uv[1]),uv[2],uv[3]];
    });
    let coverage=false;
    for(let j=0;j<count;j++){
@@ -111,6 +119,13 @@ export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerT
      if(alpha<=0)continue;
      const ix=y*TILE_WIDTH+x;if(!scratch[ix])touched.push(ix);
      scratch[ix]=Math.max(scratch[ix],alpha);coverage=true;
+     if(detailMaps){
+      // Signed height measured from ribbon centre, with the cylindrical upper
+      // envelope of the same rasterized fibre radius in world metres.
+      const radiusMetres=r*lerp(p[3],q[3],local)/(right-left),
+            crown=Math.sqrt(Math.max(0,1-(d/Math.max(r,.01))**2))*radiusMetres;
+      fibreHeight[ix]=Math.max(fibreHeight[ix],lerp(p[2],q[2],local)+crown);
+     }
     }
    }
    if(coverage)paths++;
@@ -123,6 +138,8 @@ export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerT
       t=clamp((y+.5-top)/(bottom-top)),light=lerp(.68,1,clamp(t*4))*(1+.12*t)*shade;
     for(let c=0;c<3;c++)pixels[dest+c]=lerp(pixels[dest+c],clamp(lerp(base[c],highlight[c],tint)*light,0,255),ratio);
     pixels[dest+3]=Math.round(combined*255);scratch[i]=0;
+    if(detailMaps){heights[dest/4]=Math.max(heights[dest/4],fibreHeight[i]);overlap[dest/4]+=alpha;fibreHeight[i]=-Infinity;}
+
    }
    touched.length=0;
   }
@@ -133,6 +150,38 @@ export function bakeGroomAtlas(guides,strands,appearance,{width=1.6,maxPathsPerT
  }
  try{validateImportedPixels(pixels)}catch{throw Error('Groom texture is too sparse or opaque. Increase strand density / bake width, or use a more varied groom.')}
  const imported=encodeAtlas(pixels),bakedAppearance=validateAppearance({...a,preview:true,imported});
- return {pixels,appearance:bakedAppearance,stats:{tiles:results,sourcePaths:strands.length,projectedPaths:totalPaths,clippedPoints:totalOutside,
+ const maps=detailMaps?deriveDetailMaps(pixels,heights,overlap):undefined;
+ return {pixels,appearance:bakedAppearance,...(maps?{maps}:{}),stats:{tiles:results,sourcePaths:strands.length,projectedPaths:totalPaths,clippedPoints:totalOutside,
   opaquePixels:results.reduce((s,r)=>s+r.opaquePixels,0),cutoutPixels:results.reduce((s,r)=>s+r.cutoutPixels,0),width,maxPathsPerTile}};
+}
+
+// Shared atlas tangent-space relief: depth is signed metres from ribbon centre
+// (midgrey = zero, white = +20mm, black = -20mm). Normal is a relative
+// height-field derivative in +U/+V with a fixed 0.2mm nominal texel. This
+// estimates surface shading, not a unique highpoly-to-lowpoly normal transfer.
+// Occlusion is a local projected fibre-overlap estimate, not ray-traced AO.
+function deriveDetailMaps(rgba,heights,overlap){
+ const depth=new Uint8ClampedArray(rgba.length),normal=new Uint8ClampedArray(rgba.length),occlusion=new Uint8ClampedArray(rgba.length);
+ const sample=(x,y)=>{const i=y*ATLAS_WIDTH+x;return Number.isFinite(heights[i])&&rgba[i*4+3]?heights[i]:0};
+ for(let y=0;y<ATLAS_HEIGHT;y++)for(let x=0;x<ATLAS_WIDTH;x++){
+  const i=y*ATLAS_WIDTH+x,j=i*4,alpha=rgba[j+3],h=sample(x,y),left=Math.floor(x/TILE_WIDTH)*TILE_WIDTH,right=left+TILE_WIDTH-1;
+  const xl=Math.max(left,x-1),xr=Math.min(right,x+1),yt=Math.max(0,y-1),yb=Math.min(ATLAS_HEIGHT-1,y+1);
+  // Limit relief slope to avoid singular grazing normals at cutout boundaries.
+  const du=clamp((sample(xr,y)-sample(xl,y))/.0004,-8,8),
+        dv=clamp((sample(x,yt)-sample(x,yb))/.0004,-8,8),
+        n=alpha?unit([-du,-dv,1]):[0,0,1];
+  const v=Math.round(clamp(.5+h/.04)*255);
+  let around=0;
+  for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++)if(xx||yy){
+   const qx=Math.min(right,Math.max(left,x+xx)),qy=Math.min(ATLAS_HEIGHT-1,Math.max(0,y+yy));
+   const k=qy*ATLAS_WIDTH+qx;
+   // More distinct near-overlapping fibre coverage means less open sky.
+   around+=Math.min(3,Math.max(0,overlap[k]-.5*overlap[i]))/24;
+  }
+  const ao=alpha?Math.round(255*Math.exp(-.24*Math.max(0,overlap[i]-alpha/255)-.18*around)):255;
+  depth.set([v,v,v,alpha],j);
+  normal.set([...n.map(a=>Math.round((a*.5+.5)*255)),alpha],j);
+  occlusion.set([ao,ao,ao,alpha],j);
+ }
+ return {depth,normal,occlusion};
 }

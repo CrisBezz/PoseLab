@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {multiGuideWeights,moveWeightedGuide} from '../HairLab/guide-multi-selection.js';
+const guide=(id,x,z,group='Crown')=>({id,group,points:[[x,0,z],[x,.05,z],[x,.1,z]]});
+const primary=guide(1,0,0),near=guide(2,.025,0),far=guide(3,.5,0),back=guide(4,0,.5),other=guide(5,.01,0,'Sides'),hidden=guide(6,0,0,'Back');
+const all=[primary,near,far,back,other,hidden],m=multiGuideWeights(all,primary,2,1,.1,{scope:'layer',hidden:['Back']});
+assert.deepEqual([...m.keys()],[1,2]);
+assert.equal(m.get(1)[2],1);assert(m.get(2)[2]>m.get(2)[1]);assert.equal(m.get(2)[0],0);
+const shifted=moveWeightedGuide(near.points,[.04,0,0],m.get(2));
+assert.deepEqual(shifted[0],near.points[0]);assert(Math.abs(shifted[2][0]-near.points[2][0]-.04*m.get(2)[2])<1e-12);
+assert.deepEqual([...multiGuideWeights(all,primary,2,1,.1,{scope:'all',hidden:['Back']}).keys()],[1,2,5]);
+assert.equal(multiGuideWeights(all,primary,0,1,.1).size,0);
+assert.equal(multiGuideWeights(all,primary,2,0,.1).size,0);
+console.log('PASS multi-guide 3D radius, scope, hidden layers, fixed roots, depth exclusion, frozen deltas');
+const dense=Array.from({length:720},(_,i)=>guide(i+1,.08*Math.sin(i*.31),.08*Math.cos(i*.31)));
+const denseMap=multiGuideWeights(dense,dense[0],2,1,.4,{scope:'all'});
+assert.equal(denseMap.size,720);
+assert([...denseMap.values()].every(w=>w[0]===0));
+console.log('PASS 720-guide bounded falloff');

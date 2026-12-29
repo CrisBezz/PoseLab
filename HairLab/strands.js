@@ -1,6 +1,6 @@
 // HairLab H6: actual individual 3D centerlines generated from the authoritative
 // H1 card/ribbon spline. Not a texture simulation, physical simulation or Sisir code.
-import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H19.0';
+import {GROUPS,MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H19.0';
 
 export const MAX_STRANDS=4096;
 export const DEFAULT_STRAND_OPTIONS=Object.freeze({
@@ -30,6 +30,35 @@ export function validateStrandOptions(options={}){
   result[key]=o[key]
  }
  return result;
+}
+
+// Sparse overrides: unspecified controls retain the current global value.
+export function validateLayerStrandOverrides(input={}){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid layer strand settings.');
+ const result={};
+ for(const [group,overrides] of Object.entries(input)){
+  if(!GROUPS.includes(group)||!overrides||typeof overrides!=='object'||Array.isArray(overrides))throw Error('Invalid strand layer.');
+  const valid=validateStrandOptions(overrides),keys=Object.keys(overrides);
+  if(keys.some(k=>!Object.hasOwn(valid,k)))throw Error('Invalid layer strand field.');
+  if(keys.length)result[group]=Object.fromEntries(keys.map(k=>[k,valid[k]]));
+ }
+ return result;
+}
+// Cap apportions request proportionally while guaranteeing a first strand
+// per visible guide. Equal density preserves the original exact allocation.
+function distributeCounts(wants,cap){
+ const requested=wants.reduce((a,b)=>a+b,0);
+ if(requested<=cap)return wants;
+ if(wants.every(w=>w===wants[0])){
+  const b=Math.floor(cap/wants.length),extra=cap-b*wants.length;
+  return wants.map((_,i)=>b+(i<extra?1:0));
+ }
+ const remainder=cap-wants.length,weight=requested-wants.length;
+ const shares=wants.map(w=>1+(w-1)*remainder/weight),counts=shares.map(Math.floor);
+ let left=cap-counts.reduce((a,b)=>a+b,0);
+ const order=shares.map((x,i)=>[i,x-counts[i]]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+ for(let k=0;k<left;k++)counts[order[k][0]]++;
+ return counts;
 }
 
 // Independent seeded sequence per guide and strand. Other guides' edits and
@@ -118,17 +147,21 @@ function oneStrand(g,path,o,index,rootSpread=0){
 }
 
 function generate(input,options,densityMultiplier,cap,rootSpread=0){
- const o=validateStrandOptions(options);
+ const baseOptions=validateStrandOptions(options),overrides=validateLayerStrandOverrides(options.layerOverrides??{});
  if(!Array.isArray(input)||input.length>MAX_GUIDES)throw Error('Invalid strand guide list.');
  if(!input.length)return [];
  const guides=input.map(validateGuide);
  if(new Set(guides.map(g=>g.id)).size!==guides.length)throw Error('Duplicate hair strand guide identity.');
- // Proportionate global cap: every guide gets an equal share within 1 strand.
- // Avoids starving later groups when the artist requests a dense full head.
- const total=Math.min(cap,guides.length*o.density*densityMultiplier),base=Math.floor(total/guides.length),extra=total-guides.length*base,out=[];
+ // Strand settings resolve per guide layer; unmodified layers use the global settings.
+ const opts=guides.map(g=>{
+  const o=validateStrandOptions({...baseOptions,...overrides[g.group]});
+  if(Number.isInteger(options.densityLimit)&&options.densityLimit>0)o.density=Math.min(o.density,options.densityLimit);
+  return o;
+ });
+ const counts=distributeCounts(opts.map(o=>o.density*densityMultiplier),cap),out=[];
  for(let j=0;j<guides.length;j++){
-  const g=guides[j],path=frames(g,Math.max(24,o.samples));
-  for(let i=0;i<base+(j<extra?1:0);i++)out.push(oneStrand(g,path,o,i,rootSpread));
+  const g=guides[j],o=opts[j],path=frames(g,Math.max(24,o.samples));
+  for(let i=0;i<counts[j];i++)out.push(oneStrand(g,path,o,i,rootSpread));
  }
  return out;
 }

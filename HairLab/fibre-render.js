@@ -4,7 +4,7 @@
 import * as T from '../Studio/vendor/three.module.js';
 import {environmentProfile} from './studio-environment.js?v=H18.0';
 import {TriangleNearest} from '../Studio/own-rig.js?v=P51.0';
-import {generateRenderStrands,MAX_RENDER_STRANDS} from './strands.js?v=H19.0';
+import {generateRenderStrands,MAX_RENDER_STRANDS} from './strands.js?v=H29.0';
 export const DEFAULT_RENDER_SETTINGS=Object.freeze({quality:'studio',diameter:.42,shadow:true,gloss:.65,ambient:.55,coverage:.7,cardCore:true,rootBlend:.72,scatter:.55,contact:.72,adaptive:true});
 export function validateRenderSettings(input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid render settings.');

@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import {performance} from 'node:perf_hooks';
 import * as T from '../Studio/vendor/three.module.js';
 import {makeGuide,defaultStyle,mirrorGuide} from '../HairLab/cards.js';
-import {DEFAULT_STRAND_OPTIONS,MAX_STRANDS,validateStrandOptions,generateStrands} from '../HairLab/strands.js';
+import {DEFAULT_STRAND_OPTIONS,MAX_STRANDS,validateStrandOptions,generateStrands,generateRenderStrands} from '../HairLab/strands.js';
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -76,3 +76,24 @@ for(const s of dense){
 const nPerGuide=new Map();for(const s of dense)nPerGuide.set(s.guideId,(nPerGuide.get(s.guideId)||0)+1);
 assert(Math.max(...nPerGuide.values())-Math.min(...nPerGuide.values())<=1);
 console.log('PASS H6 real strand paths; original guide endpoints, distinct deterministic rooted strands, clump RMS loose/tight mm',(spreadRMS(loose)*1000).toFixed(3),(spreadRMS(tight)*1000).toFixed(3),'curl/flyways/length independent, 240 authentic GNM-rooted guides, max',dense.length,'strands /',dense.length*33,'finite 3D vertices in',elapsed.toFixed(1),'ms (cloud, not iPad).');
+
+// Per-layer options preserve all other guides and share a single render budget.
+const layered=authentic.map((g,i)=>({...g,group:i%2?'Back':'Crown'}));
+const noOverrides=generateStrands(layered.slice(0,2),spread);
+const options={...spread,layerOverrides:{Crown:{density:4,curl:.9,clump:.8}}};
+const altered=generateStrands(layered.slice(0,2),options);
+assert.equal(altered.length,20);
+assert.deepEqual(altered.filter(s=>s.group==='Back'),noOverrides.filter(s=>s.group==='Back'));
+assert.notDeepEqual(altered.filter(s=>s.group==='Crown'),noOverrides.filter(s=>s.group==='Crown').slice(0,4));
+const capped=generateStrands(layered,{density:32,layerOverrides:{Crown:{density:4}}});
+assert.equal(capped.length,4096);assert.equal(new Set(capped.map(s=>s.guideId)).size,240);
+assert(capped.filter(s=>s.group==='Back').length>capped.filter(s=>s.group==='Crown').length*5);
+assert.throws(()=>generateStrands(layered,{layerOverrides:{NotALayer:{curl:1}}}));
+assert.throws(()=>generateStrands(layered,{layerOverrides:{Back:{curl:2}}}));
+assert.throws(()=>generateStrands(layered,{layerOverrides:{Back:{fake:2}}}));
+console.log('PASS sparse layer options, exact unrelated paths, mixed density cap, every guide represented and invalid settings refused.');
+
+const rendered=generateRenderStrands(layered.slice(0,2),options,'draft',0);
+assert.equal(rendered.length,60);
+for(const s of altered)assert.deepEqual(rendered.find(t=>t.guideId===s.guideId&&t.index===s.index),s);
+console.log('PASS same layered seeded field in draft dense fibre render and export.');

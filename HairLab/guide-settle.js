@@ -162,3 +162,79 @@ export function settleGuides(guides,options={},surface=null){
  });
  return {guides:result,report};
 }
+
+// Optional collective bundle contact, run once across the complete chosen scope
+// after individual gravity integration. Sampled control particles only: not
+// swept-segment, solid ribbon, hair/hair friction, or continuous simulation.
+export function spreadGuideContacts(guides,options={},surface=null){
+ const o=validateSettleOptions(options),gap=options.guideGap??.006;
+ if(!finiteRange(gap,.002,.014))throw Error('Choose a guide gap between 2 and 14 mm.');
+ if(!Array.isArray(guides)||guides.length>MAX_GUIDES||new Set(guides.map(g=>g?.id)).size!==guides.length)throw Error('Expected unique bounded HairLab guides.');
+ if(o.collision)requireSurface(surface);
+ const base=guides.map(validateGuide),p=base.map(g=>refine(g.points)),rest=p.map(lengths);
+ const count=p.reduce((n,q)=>n+q.length-1,0);
+ if(count>16000)throw Error('Bundle contact exceeds 16,000 guide controls. Settle a smaller visible layer.');
+ // Recreate this list each pass, since exact stretch projection may replace
+ // particle arrays. Sparse spatial hash bounds pair search to adjacent cells.
+ function contact(pass,apply){
+  const nodes=p.flatMap((q,g)=>q.slice(1).map((point,k)=>({g,i:k+1,point,delta:[0,0,0],hits:0})));
+  const grid=new Map(),cell=q=>q.map(v=>Math.floor(v/gap)),key=(x,y,z)=>x+','+y+','+z;
+  let pairs=0,sum=0,max=0,checks=0;
+  for(const a of nodes){
+   const [x,y,z]=cell(a.point);
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+    for(const b of grid.get(key(x+dx,y+dy,z+dz))??[]){
+     if(a.g===b.g)continue;
+     if(++checks>2000000)throw Error('Bundle contact is too dense. Settle a smaller layer or reduce spacing.');
+     let d=sub(a.point,b.point),l=length(d),deficit=gap-l;if(deficit<=0.00005)continue;
+     pairs++;sum+=deficit;max=Math.max(max,deficit);
+     if(!apply)continue;
+     const wa=free(a.i,p[a.g],o)?1:0,wb=free(b.i,p[b.g],o)?1:0;
+     if(!wa&&!wb)continue;
+     if(l<1e-10){
+      d=sub(p[a.g][0],p[b.g][0]);l=length(d);
+      if(l<1e-10){d=[1,0,0];l=1}
+     }
+     const k=.85*deficit/((wa+wb)*l);
+     if(wa){addScaled(a.delta,d,k);a.hits++}
+     if(wb){addScaled(b.delta,d,-k);b.hits++}
+    }
+   }
+   const id=key(x,y,z);if(!grid.has(id))grid.set(id,[]);grid.get(id).push(a);
+  }
+  if(apply)for(const n of nodes)if(n.hits)addScaled(n.point,n.delta,Math.min(1/n.hits,.004/Math.max(length(n.delta),1e-12)));
+  return {pairs,sum,maxPenetration:max};
+ }
+ const initial=contact(0,false);let best=null,bestMetric=initial;
+ if(base.length<2||!initial.pairs)return {guides:base,report:{before:initial,after:initial,changed:0}};
+ const caches=p.map(()=>new Map());
+ for(let iteration=0;iteration<14;iteration++){
+  contact(iteration,true);
+  for(let i=0;i<p.length;i++){
+   for(let j=0;j<(o.tipLock?16:4);j++)constrainLengths(p[i],rest[i],o,j%2===0);
+   projectContact(p[i],surface,o,true,0,caches[i]);
+   for(let j=0;j<(o.tipLock?16:4);j++)constrainLengths(p[i],rest[i],o,j%2===0);
+   if(!o.tipLock)for(let j=0;j<rest[i].length;j++){
+    const d=sub(p[i][j+1],p[i][j]),l=length(d);if(l>1e-12)p[i][j+1]=p[i][j].map((v,k)=>v+d[k]*rest[i][j]/l)
+   }
+  }
+  const m=contact(iteration,false);
+  if(m.sum<bestMetric.sum-1e-7&&p.every((q,i)=>bounded(q)&&error(q,rest[i])<=.008)){
+   best=p.map(q=>q.map(v=>v.slice()));bestMetric=m;
+  }
+ }
+ if(!best)return {guides:base,report:{before:initial,after:initial,changed:0}};
+ let changed=0,next;try{
+  next=base.map((g,i)=>{
+   const q=best[i],ref=refine(g.points);
+   if(!q.some((v,j)=>distance(v,ref[j])>1e-6))return g;
+   const n=validateGuide({...g,points:q});
+   if(o.collision){
+    const a=collisionSamples(g,surface,o),b=collisionSamples(n,surface,o);
+    if(b.maxPenetration>a.maxPenetration+.00055||b.sum/Math.max(1,b.samples)>a.sum/Math.max(1,a.samples)+.0002)throw Error('Unsafe head contact');
+   }
+   changed++;return n;
+  })
+ }catch{return {guides:base,report:{before:initial,after:initial,changed:0}}}
+ return {guides:next,report:{before:initial,after:bestMetric,changed}};
+}

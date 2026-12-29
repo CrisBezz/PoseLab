@@ -1,3 +1,12 @@
+# HairLab H29.0 · H24–H29 bundled acceptance
+- [ ] Export → Bake fibres: vary quality, diameter and path detail; note actual counts and budget. Import real tapered NOM in Nomad, GLB in another viewer. Separate closed tubes, no texture; original guide project unchanged. Existing textured cards and solid locks still export.
+- [ ] Guides → Edit nodes → Soft selection: Active layer or All visible, radius + falloff. Select a free node and drag the group. All roots stay anchored; finger orbit; one Undo/Redo. Selected guide/Off retain previous edit and merge behaviour. Pencil strokes and menu interaction should not select browser text or bring up viewport callouts; native pickers/inputs still work.
+- [ ] Hair → Strands → Active layer: vary Crown curl and Back density separately; global defaults inherit except explicit overrides; reset layer; save/reopen, Undo. Check render and fibre export.
+- [ ] Guides → Gravity: Bundle contact on, choose active layer / all visible and spacing, Settle. Compare control separation; roots remain attached. Off original settling. No continuous hair collision.
+- [ ] Cards → Texture: Bake colour + detail maps; inspect Depth, Normal and AO overlap PNG, export each. Colour/opacity remains embedded with textured NOM/GLB; detail maps are separate PNGs. Modify guides to invalidate stale maps.
+- [ ] Guides → Extras: pre-baked .sirbake GUID beta only, aligned same-head metres/Y-up, visible guides imported, other chunks reported skipped. No .sir import. Real Sisir file still needs device proof.
+- [ ] Render → Fibres: Measure viewport speed at Draft/Studio/Fine on iPad, orbit while measuring, report FPS and p95. This is actual device timing, not a guarantee of GPU headroom. No automatic quality setting change.
+
 # HairLab H23.0 · guide soft selection
 - [ ] Guides → Start → Edit nodes. Select or plant a guide with at least three nodes. Slide Soft selection from Off to 100%; hover Pencil or press a free node, see the coloured falloff, drag it. Nearby nodes follow progressively, root stays attached and other guides do not move.
 - [ ] Reduce falloff and repeat. Undo/Redo each complete drag; Off restores single-node edits and orange adjacent-node merge. Finger orbit and optional surface snap unchanged.

@@ -73,3 +73,19 @@ for(const [slot,expected] of [['color',png],['opacity',opacityPNG]]){const im=na
 assert.equal(native.j.meshes[0].count_vertex,mesh.positions.length/3);assert.equal(native.j.meshes[0].count_face,mesh.faceOffsets.length-1);
 if(process.env.H12_ATLAS_FIXTURE){fs.writeFileSync(process.env.H12_ATLAS_FIXTURE,png);fs.writeFileSync(process.env.H12_ATLAS_FIXTURE+'.nom',nativeBytes);fs.writeFileSync(process.env.H12_ATLAS_FIXTURE+'.opacity.png',opacityPNG)}
 console.log('PASS H12 actual GNM sidepart groom projected '+result.stats.projectedPaths+' / '+strands.length+' paths into 4 shared tile UVs; cutoff pixels',counts,'cloud bake',Math.round(ms)+'ms; exact RGBA project, NOM and GLB, genuine curl/clump/length, width and controlled geometric projection.');
+
+// Detail maps share exact H12 RGBA coverage. They reflect measured projection
+// height, preserve transparent gutters, and respond to different actual fibres.
+const detail=bakeGroomAtlas([g],simple,a,{detailMaps:true});
+const altered=bakeGroomAtlas([g],simple.map(s=>({...s,points:s.points.map(([x,y,z])=>[x,y+.004,z-.004])})),a,{detailMaps:true});
+assert.deepEqual(detail.pixels,first.pixels);
+const genuine=bakeGroomAtlas(guides,strands,a,{detailMaps:true});assert.deepEqual(genuine.pixels,rgba);
+for(const name of ['depth','normal','occlusion']){
+ const m=detail.maps[name];assert.equal(m.length,W*H*4);
+ for(let i=3;i<m.length;i+=4)assert.equal(m[i],detail.pixels[i]);
+ const vmap=genuine.maps[name],values=new Set();for(let i=0;i<vmap.length;i+=4)if(vmap[i+3]>127)values.add(vmap[i]);assert(values.size>2,name);
+ const png=await encodeHairPNG(m);assert(png.length>1000);
+}
+let delta=0;for(let i=0;i<detail.pixels.length;i+=4)if(detail.pixels[i+3]>200&&altered.pixels[i+3]>200)delta+=Math.abs(detail.maps.depth[i]-altered.maps.depth[i]);
+assert(delta>1000,'actual out-of-plane strand motion changes depth relief');
+console.log('PASS matching depth/normal/overlap maps · exact shared colour alpha and actual displaced fibre response',delta);
