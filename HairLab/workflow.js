@@ -22,6 +22,7 @@ export function createWorkflow({onChange=()=>{}}={}){
  ['extras','Extras',['guideExtrasSection','specialSection'],'Bridge nearby guides, create ties, braids or facial hair.']]},
  hair:{label:'02 · Populate and refine hair',pages:[
  ['fill','Fill',['regionSection'],'Select a scalp region or paint a custom mask, then fill from your authored guides.'],
+ ['coverage','Gaps',['regionSection','coverageSection'],'Inspect local root spacing and repair short-hair gaps without replacing existing guides.'],
  ['paint','Paint',['scalpSection'],'Paint density and length on the actual head.'],
  ['strand','Strands',['strandSection'],'Adjust hair generation and preview the result.'],
  ['style','Style',['localSection','brushSection'],'Style the active layer with clump, frizz, parting and brushes.'],
