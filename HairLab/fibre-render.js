@@ -6,6 +6,7 @@ import {environmentProfile} from './studio-environment.js?v=H18.0';
 import {TriangleNearest} from '../Studio/own-rig.js?v=P51.0';
 import {GROUPS} from './cards.js?v=H19.0';
 import {validateFibreMaterials,fibreMaterialFor} from './fibre-materials.js?v=H31.0';
+import {fibreLODOrder} from './fibre-lod.js?v=H40.0';
 import {generateRenderStrands,MAX_RENDER_STRANDS} from './strands.js?v=H29.0';
 export const DEFAULT_RENDER_SETTINGS=Object.freeze({quality:'studio',diameter:.42,shadow:true,gloss:.65,ambient:.55,coverage:.7,cardCore:true,rootBlend:.72,scatter:.55,contact:.72,adaptive:true});
 export function validateRenderSettings(input={}){
@@ -203,9 +204,9 @@ export function anchorRenderRoots(strands,guides,headGeometry){
  }
  return count;
 }
-export function makeFibreRender(guides,strandSettings,appearance,lights,renderSettings,screenHeight,headGeometry=null,layerMaterials={}){
+export function makeFibreRender(guides,strandSettings,appearance,lights,renderSettings,screenHeight,headGeometry=null,layerMaterials={},adaptiveLOD=false){
  const r=validateRenderSettings(renderSettings),strands=generateRenderStrands(guides,strandSettings,r.quality,r.coverage);
- const anchored=anchorRenderRoots(strands,guides,headGeometry),data=buildFibreGeometry(strands);
+ const anchored=anchorRenderRoots(strands,guides,headGeometry),lod=adaptiveLOD?fibreLODOrder(strands):null,data=buildFibreGeometry(lod?.ordered??strands);
  const uniform=T.UniformsUtils.merge([T.UniformsLib.lights,{
   layeredMaterials:{value:false},layerBases:{value:GROUPS.map(()=>new T.Color())},layerHighlights:{value:GROUPS.map(()=>new T.Color())},layerFinish:{value:GROUPS.map(()=>new T.Vector2())},fiberDiameter:{value:r.diameter/1000},screenHeight:{value:screenHeight},baseColor:{value:new T.Color(appearance.base)},highColor:{value:new T.Color(appearance.highlight)},keyDir:{value:new T.Vector3()},keyPower:{value:1},fillPower:{value:.7},rimPower:{value:.4},gloss:{value:r.gloss},softLight:{value:r.ambient},highlightStrength:{value:appearance.highlightStrength},rootBlend:{value:r.rootBlend},scatter:{value:r.scatter},contact:{value:r.contact},adaptive:{value:r.adaptive},scalpColor:{value:new T.Color(0xaeb8c0)},environmentPower:{value:0},environmentSky:{value:new T.Vector3()},environmentFloor:{value:new T.Vector3()},environmentDirs:{value:Array.from({length:3},()=>new T.Vector3(1,0,0))},environmentEnergy:{value:Array.from({length:3},()=>new T.Vector3())}
  }]);
@@ -226,6 +227,7 @@ export function makeFibreRender(guides,strandSettings,appearance,lights,renderSe
  const mesh=new T.Mesh(data.geo,mat);mesh.name='Dense studio fibre ribbons · H13';mesh.customDepthMaterial=depth;mesh.frustumCulled=false;
  mesh.userData.fibreStats={count:data.count,triangles:data.triangles,bytes:data.bytes,anchored};
  mesh.userData.fibreRender=true;
+ if(lod)mesh.userData.fibreLOD={levels:lod.levels,level:2};
  updateFibreRender(mesh,appearance,lights,r,screenHeight,true,layerMaterials);
  return mesh;
 }

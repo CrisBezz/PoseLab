@@ -3,6 +3,7 @@
 // constrained; this is not a strand/strand or swept-card collision solver.
 // The inactive guide set, material, UV, width, taper and root are untouched.
 import {MAX_GUIDES,validateGuide,ribbon} from './cards.js?v=H19.0';
+import {detailedScalpContacts,liveBundleContacts,sweptScalpContacts} from './live-guide-contact.js?v=H38.0';
 
 export const DEFAULT_SETTLE=Object.freeze({gravity:1,stiffness:.45,collision:true,clearance:.002,tipLock:false,steps:24});
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), sub=(a,b)=>a.map((x,i)=>x-b[i]), length=a=>Math.hypot(...a), distance=(a,b)=>length(sub(a,b)), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), blend=(a,b,t)=>a.map((x,i)=>x*(1-t)+b[i]*t);
@@ -246,6 +247,12 @@ export function spreadGuideContacts(guides,options={},surface=null){
 export const LIVE_SETTLE_LIMITS=Object.freeze({guides:24,controls:360,dt:1/45});
 export function createGuideSimulation(guides,options={},surface=null){
  const initial=validateSettleOptions(options),states=[];
+ const detailed=options.detailedContact??false,bundles=options.bundleContact??false,gap=options.guideGap??.006;
+ // Bound additional BVH queries per preview step independently of the
+ // existing frame-time guard. Reaching this limit holds the entire frame.
+ let detailedQueries=0;
+ const detailedSurface={closest(q){if(++detailedQueries>3000)throw Error('Detailed contact sample budget reached. Select fewer or shorter guides.');return surface.closest(q)}};
+ if(typeof detailed!=='boolean'||typeof bundles!=='boolean'||!finiteRange(gap,.002,.014))throw Error('Invalid live contact options.');
  if(!Array.isArray(guides)||!guides.length||guides.length>LIVE_SETTLE_LIMITS.guides||new Set(guides.map(g=>g?.id)).size!==guides.length)throw Error('Live gravity is limited to 24 guides. Choose a selected guide or smaller layer; static Settle supports larger groups.');
  if(initial.collision)requireSurface(surface);
  for(const raw of guides){
@@ -255,12 +262,14 @@ export function createGuideSimulation(guides,options={},surface=null){
    let n=[g.normal[0],0,g.normal[2]],l=length(n);if(l<.08){n=[0,0,-1];l=1}
    for(let i=1;i<p.length;i++)addScaled(p[i],n,.0002*i/(l*(p.length-1)));
   }
-  const baseline=collisionSamples(g,surface,initial);
-  states.push({g,rest,p,prev:rest.map(q=>q.slice()),ls,two:rest.slice(2).map((q,i)=>distance(q,rest[i])),total,baseline,current:g,safe:rest.map(q=>q.slice()),safeMetric:baseline,cache:new Map()});
+  const baseline=collisionSamples(g,surface,initial),detailBaseline=detailed&&initial.collision?detailedScalpContacts(rest,detailedSurface,initial):null;
+  states.push({g,rest,p,detailBaseline,detailSafe:detailBaseline,prev:rest.map(q=>q.slice()),ls,two:rest.slice(2).map((q,i)=>distance(q,rest[i])),total,baseline,current:g,safe:rest.map(q=>q.slice()),safeMetric:baseline,cache:new Map()});
  }
  const controls=states.reduce((n,s)=>n+s.p.length-1,0);
  if(controls>LIVE_SETTLE_LIMITS.controls)throw Error('Live gravity is limited to 360 moving controls. Choose a smaller layer.');
  let ticks=0,grab=null;
+ let bundleSafe=bundles?liveBundleContacts(states.map(s=>s.safe),{gap,tipLock:initial.tipLock}):null;
+ const bundleBaseline=bundleSafe;
  function output(){return states.map(s=>s.current)}
  function grabPoint(id,index,target){
   const s=states.find(s=>s.g.id===id);
@@ -270,10 +279,14 @@ export function createGuideSimulation(guides,options={},surface=null){
  }
  function moveGrab(target){if(grab&&Array.isArray(target)&&target.length===3&&target.every(x=>finiteRange(x,-10,10)))grab.target=target.slice()}
  function step(changes={}){
+  detailedQueries=0;
+  const checkpoint=detailed||bundles?states.map(s=>({current:s.current,safe:s.safe,safeMetric:s.safeMetric,detailSafe:s.detailSafe,p:s.p.map(q=>q.slice()),prev:s.prev.map(q=>q.slice())})):null,checkpointBundle=bundleSafe;
+  try{
   const o=validateSettleOptions({...initial,gravity:changes.gravity??initial.gravity,stiffness:changes.stiffness??initial.stiffness});
   const damping=changes.damping??.55,friction=changes.friction??.5;
   if(!finiteRange(damping,0,1)||!finiteRange(friction,0,1))throw Error('Invalid live damping or surface friction.');
   let changed=0,guarded=0,maxPenetration=0,maxRelativeLengthError=0,contacts=0;
+  const prior=bundles?states.map(s=>({current:s.current,safe:s.safe,safeMetric:s.safeMetric,detailSafe:s.detailSafe})):null;
   for(const s of states){
    const {g,p,prev,rest,ls,two,cache}=s,dt=LIVE_SETTLE_LIMITS.dt;
    for(let i=1;i<p.length;i++){
@@ -300,20 +313,24 @@ export function createGuideSimulation(guides,options={},surface=null){
     constrainLengths(p,ls,o,j%2===0);
     if(j%4===1)projectContact(p,surface,o,true,.001,cache);
    }
+   if(detailed&&o.collision){
+    for(let j=0;j<2;j++){detailedScalpContacts(p,detailedSurface,{...o,clearance:o.clearance+.0005,apply:true});for(let k=0;k<(o.tipLock?16:4);k++)constrainLengths(p,ls,o,k%2===0)}
+   }
    if(!o.tipLock)for(let i=0;i<ls.length;i++){
     const d=sub(p[i+1],p[i]),l=length(d);if(l>1e-12)p[i+1]=p[i].map((x,k)=>x+d[k]*ls[i]/l)
    }
    const e=error(p,ls);
-   let candidate=null,m=null;
+   let candidate=null,m=null,dm=null;
    if(bounded(p)&&e<=.008){
     try{
      candidate=validateGuide({...g,points:p});m=collisionSamples(candidate,surface,o);
      if(m.maxPenetration>s.baseline.maxPenetration+.00055||m.sum/Math.max(1,m.samples)>s.baseline.sum/Math.max(1,s.baseline.samples)+.0002)candidate=null;
+     if(candidate&&detailed&&o.collision){dm=detailedScalpContacts(p,detailedSurface,o);if(dm.maxPenetration>Math.min(s.detailBaseline.maxPenetration,s.detailSafe.maxPenetration)+.00055||dm.sum>Math.min(s.detailBaseline.sum,s.detailSafe.sum)+.00055||sweptScalpContacts(s.safe,p,detailedSurface,o).newlyPenetrating>.00055)candidate=null}
     }catch{candidate=null}
    }
    if(candidate){
     changed+=Number(candidate.points.some((q,i)=>!s.current.points[i]||distance(q,s.current.points[i])>1e-7));
-    s.current=candidate;s.safe=p.map(q=>q.slice());s.safeMetric=m;
+    s.current=candidate;s.safe=p.map(q=>q.slice());s.safeMetric=m;if(dm)s.detailSafe=dm;
     maxRelativeLengthError=Math.max(maxRelativeLengthError,e);
     // Coulomb-like tangential velocity attenuation at near-surface control
     // samples. No swept segment or strand-strand friction is claimed.
@@ -332,8 +349,63 @@ export function createGuideSimulation(guides,options={},surface=null){
    }
    contacts+=s.safeMetric.contacts;maxPenetration=Math.max(maxPenetration,s.safeMetric.maxPenetration);
   }
+  if(bundles){
+   const p=states.map(s=>s.safe.map(q=>q.slice())),opts={gap,tipLock:o.tipLock};
+   let current=liveBundleContacts(p,opts),best=null,bestMetric=null;
+   // A non-deepening inter-guide contact constraint over the entire changed
+   // scope, preserving exactly the currently pinned roots/tips and rest arcs.
+   for(let pass=0;pass<5;pass++){
+    if(pass){liveBundleContacts(p,{...opts,apply:true});
+     for(let i=0;i<states.length;i++){
+      const {ls}=states[i],q=p[i];
+      if(o.collision){if(detailed)detailedScalpContacts(q,detailedSurface,{...o,clearance:o.clearance+.0005,apply:true});else projectContact(q,surface,o,true,.001,new Map())}
+      for(let j=0;j<(o.tipLock?20:5);j++)constrainLengths(q,ls,o,j%2===0);
+      if(!o.tipLock)for(let j=0;j<ls.length;j++){const d=sub(q[j+1],q[j]),l=length(d);if(l>1e-12)q[j+1]=q[j].map((x,k)=>x+d[k]*ls[j]/l)}
+     }
+     current=liveBundleContacts(p,opts);
+    }
+    // Keep residual crowding honest and never introduce a materially deeper
+    // pair crossing than the previous accepted frame.
+    if(current.maxPenetration>Math.min(bundleBaseline.maxPenetration,bundleSafe.maxPenetration)+.00035||current.sum>Math.min(bundleBaseline.sum,bundleSafe.sum)+.00055||
+      bestMetric&&current.sum>=bestMetric.sum-1e-8)continue;
+    try{
+     const trial=states.map((s,i)=>{
+      const q=p[i],e=error(q,s.ls);if(!bounded(q)||e>.008)throw Error('Stretch guard');
+      const g=validateGuide({...s.g,points:q}),m=collisionSamples(g,surface,o);
+      if(m.maxPenetration>s.baseline.maxPenetration+.00055||m.sum/Math.max(1,m.samples)>s.baseline.sum/Math.max(1,s.baseline.samples)+.0002)throw Error('Head guard');
+      const dm=detailed&&o.collision?detailedScalpContacts(q,detailedSurface,o):null;
+      if(dm&&(dm.maxPenetration>Math.min(s.detailBaseline.maxPenetration,prior[i].detailSafe.maxPenetration)+.00055||dm.sum>Math.min(s.detailBaseline.sum,prior[i].detailSafe.sum)+.00055||sweptScalpContacts(prior[i].safe,q,detailedSurface,o).newlyPenetrating>.00055))throw Error('Detailed head guard');
+      return {g,m,dm,e,q:q.map(v=>v.slice())};
+     });
+     best=trial;bestMetric=current;
+    }catch{}
+    if(bestMetric&&!bestMetric.pairs)break;
+   }
+   changed=0;guarded=0;contacts=0;maxPenetration=0;maxRelativeLengthError=0;
+   if(best){
+    bundleSafe=bestMetric;
+    for(let i=0;i<states.length;i++){
+     const s=states[i],r=best[i];changed+=Number(r.g.points.some((q,k)=>!prior[i].current.points[k]||distance(q,prior[i].current.points[k])>1e-7));
+     // Discard injected velocity from contact correction, but retain actual
+     // pre-contact motion so gravity remains animated across safe frames.
+     for(let j=0;j<s.p.length;j++){const d=sub(r.q[j],s.p[j]);addScaled(s.prev[j],d,1);s.p[j]=r.q[j].slice()}
+     s.current=r.g;s.safe=r.q;s.safeMetric=r.m;if(r.dm)s.detailSafe=r.dm;
+     maxRelativeLengthError=Math.max(maxRelativeLengthError,r.e);
+    }
+   }else{
+    guarded=states.length;
+    for(let i=0;i<states.length;i++){const s=states[i],r=prior[i];Object.assign(s,r);for(let j=0;j<s.p.length;j++){s.p[j]=r.safe[j].slice();s.prev[j]=r.safe[j].slice()}s.cache.clear()}
+   }
+   for(const s of states){contacts+=s.safeMetric.contacts;maxPenetration=Math.max(maxPenetration,s.safeMetric.maxPenetration)}
+  }
+  if(detailedQueries>3000)throw Error('Detailed contact sample budget reached. Select fewer or shorter guides.');
   ticks++;
-  return {guides:output(),report:{ticks,changed,guarded,contacts,maxPenetration,maxRelativeLengthError,controls}};
+  const detailedReport=detailed&&o.collision?states.reduce((r,s)=>({contacts:r.contacts+s.detailSafe.contacts,maxPenetration:Math.max(r.maxPenetration,s.detailSafe.maxPenetration),limited:r.limited+s.detailSafe.limited}),{contacts:0,maxPenetration:0,limited:0}):null;
+  return {guides:output(),report:{ticks,changed,guarded,contacts,maxPenetration,maxRelativeLengthError,controls,detail:detailedReport,bundle:bundleSafe}};
+  }catch(e){
+   if(checkpoint)for(let i=0;i<states.length;i++){Object.assign(states[i],checkpoint[i]);states[i].cache.clear()}
+   bundleSafe=checkpointBundle;throw e;
+  }
  }
  return {guides:output,step,grab:grabPoint,drag:moveGrab,release(){grab=null},controls,count:states.length};
 }

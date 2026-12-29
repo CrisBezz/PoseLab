@@ -44,6 +44,9 @@ jobs:
       - run: node scripts/test-hair-guide-symmetry.mjs
       - run: node scripts/test-hair-scalp-coverage.mjs
       - run: node scripts/test-hair-card-materials.mjs
+      - run: node scripts/test-hair-live-contact.mjs
+      - run: node scripts/test-hair-own-head.mjs
+      - run: node scripts/test-hair-fibre-lod.mjs
       - run: node scripts/test-hair-viewport-profile.mjs
       - run: node scripts/test-hair-settle.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
@@ -87,6 +90,9 @@ jobs:
           POSEL_HAIR_COVERAGE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-coverage.py
           POSEL_HAIR_CARD_MATERIAL_URL=http://127.0.0.1:8765/HairLab/ POSEL_HAIR_CARD_MATERIAL_NOM=/tmp/h37-card-material.nom python scripts/smoke-hair-card-materials.py
           python scripts/check-hair-card-materials.py /tmp/nom_file.py /tmp/h37-card-material.nom
+          POSEL_HAIR_CONTACT_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-live-contact.py
+          POSEL_HAIR_OWN_HEAD_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-own-head.py
+          POSEL_HAIR_LOD_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-fibre-lod.py
           POSEL_HAIR_ARTIST_BUNDLE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-artist-bundle.py
           POSEL_HAIR_LAYERS_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-layers.py
           POSEL_HAIR_MAPS_URL="http://127.0.0.1:8765/HairLab/?tools=all" python scripts/smoke-hair-detail-maps.py

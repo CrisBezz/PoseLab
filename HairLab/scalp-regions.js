@@ -27,8 +27,8 @@ function normalizeSelection(region){
 }
 /** Indexed neutral region map is reused on fitted GNM head. Current scalp
  * center is used only to orient projected world-space roots. */
-export function createScalpRegions(canonicalPositions,currentPositions=canonicalPositions){
- if(canonicalPositions?.length!==17821*3||currentPositions?.length!==canonicalPositions.length||!Array.from(canonicalPositions).every(Number.isFinite)||!Array.from(currentPositions).every(Number.isFinite))throw Error('Scalp regions require matching indexed GNM heads.');
+export function createScalpRegions(canonicalPositions,currentPositions=canonicalPositions,{arbitrary=false}={}){
+ if((!arbitrary&&canonicalPositions?.length!==17821*3)||!canonicalPositions?.length||canonicalPositions.length%3||currentPositions?.length!==canonicalPositions.length||!Array.from(canonicalPositions).every(Number.isFinite)||!Array.from(currentPositions).every(Number.isFinite))throw Error('Scalp regions require matching indexed GNM heads.');
  const n=canonicalPositions.length/3,c=centerOf(canonicalPositions),center=centerOf(currentPositions),labels=Array.from({length:n},(_,i)=>capRegion(Array.from(canonicalPositions.slice(i*3,i*3+3)),c));
  function selected(region,masks){
   const chosen=normalizeSelection(region),custom=chosen.has('custom');

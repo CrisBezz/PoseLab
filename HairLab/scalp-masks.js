@@ -61,7 +61,7 @@ class Heap{
  pop(){const a=this.v,top=a[0],last=a.pop();if(a.length){let i=0;for(;;){let l=i*2+1;if(l>=a.length)break;if(l+1<a.length&&a[l+1][1]<a[l][1])l++;if(a[l][1]>=last[1])break;a[i]=a[l];i=l}a[i]=last}return top}
  get length(){return this.v.length}
 }
-export function createScalpBrush(positions,quads){
+export function createScalpBrush(positions,quads,sourceTriangles=null){
  if(!positions?.length||positions.length%3||!quads?.length||quads.length%4)throw Error('Invalid scalp mesh.');
  const v=Float32Array.from(positions),n=v.length/3;countCheck(n);
  if(v.some(x=>!Number.isFinite(x)))throw Error('Invalid scalp positions.');
@@ -77,7 +77,9 @@ export function createScalpBrush(positions,quads){
   triangles.set([q[0],q[1],q[2],q[0],q[2],q[3]],j);
   edge(q[0],q[1]);edge(q[1],q[2]);edge(q[2],q[3]);edge(q[3],q[0]);edge(q[0],q[2]);
  }
- const adj=neighbours.map(m=>Array.from(m.entries())),tree=new TriangleNearest(v,triangles),dist=new Float64Array(n);
+ const surfaceTriangles=sourceTriangles??triangles;
+ if(!surfaceTriangles.length||surfaceTriangles.length%3||!surfaceTriangles.every(i=>Number.isInteger(i)&&i>=0&&i<n))throw Error('Invalid scalp triangles.');
+ const adj=neighbours.map(m=>Array.from(m.entries())),tree=new TriangleNearest(v,surfaceTriangles),dist=new Float64Array(n);
  function query(point){
   if(!finitePoint(point))throw Error('Invalid scalp brush point.');
   return tree.query(...point)
@@ -99,8 +101,8 @@ export function createScalpBrush(positions,quads){
   radius=clamp(radius,.001,.15);target=clamp(target,0,1);strength=clamp(strength,0,1);
   if(strength===0)return 0;
   let ids,p=Array.from(point);
-  if(Number.isInteger(faceIndex)&&faceIndex>=0&&faceIndex<triangles.length/3){
-   ids=triangles.subarray(faceIndex*3,faceIndex*3+3);
+  if(Number.isInteger(faceIndex)&&faceIndex>=0&&faceIndex<surfaceTriangles.length/3){
+   ids=surfaceTriangles.subarray(faceIndex*3,faceIndex*3+3);
   }else{
    const h=query(p);if(h.distance>Math.min(radius,.02))return 0;
    ids=h.indices;p=pointFromHit(h);
