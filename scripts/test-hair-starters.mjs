@@ -22,16 +22,16 @@ const length=g=>g.points.reduce((s,p,i)=>s+(i?Math.hypot(...p.map((x,k)=>x-g.poi
 const seen=new Set(),stats={};
 assert.throws(()=>buildStarterStyle('bad',{scalpRay}));
 assert.throws(()=>buildStarterStyle('sidepart',{scalpRay:null}));
-for(const meta of STARTER_STYLES){
+for(const meta of STARTER_STYLES.filter(s=>!process.env.POSEL_STARTERS_ONLY||process.env.POSEL_STARTERS_ONLY.split(',').includes(s.id))){
  const guides=buildStarterStyle(meta.id,{scalpRay,scale}),p={format:'PoseLab HairLab',version:2,head:null,guides,hidden:[],appearance:defaultAppearance(),strandSettings:validateStrandOptions(meta.strandSettings),groomView:'render'};
- assert(guides.length>=120&&guides.length<=240,meta.id);
+ assert(meta.dense?(guides.length>=300&&guides.length<=720):(guides.length>=120&&guides.length<=240),meta.id);
  assert.equal(new Set(guides.map(x=>x.id)).size,guides.length);
  assert(guides.every(g=>g.points.length>=2&&g.points.every(p=>p.every(Number.isFinite))));
  assert.equal(new Set(guides.map(g=>g.id)).size,guides.length);
  for(const g of guides){
   validateGuide(g);
   assert(near.query(...g.points[0]).distance<.0035,meta.id+' off-scalp root');
-  assert(length(g)>.0025&&length(g)<.55,meta.id+' degenerate/excessive guide');
+  assert(length(g)>.0025&&length(g)<(meta.dense?.75:.55),meta.id+' degenerate/excessive guide');
  }
  const data=collectCards(guides,[],{atlas:true});assert(data.positions.every(Number.isFinite));assert(data.faceIndices.every(i=>i<data.positions.length/3));assert(data.completeUV);
  const q=validateProject(p);assert.deepEqual(q.guides,guides);
@@ -42,8 +42,14 @@ for(const meta of STARTER_STYLES){
  if(process.env.H9_FIXTURE_DIR){fs.mkdirSync(process.env.H9_FIXTURE_DIR,{recursive:true});fs.writeFileSync(process.env.H9_FIXTURE_DIR+'/'+meta.id+'.posehair',JSON.stringify(p))}
  console.log(meta.label,stats[meta.id]);
 }
+if(!process.env.POSEL_STARTERS_ONLY){
 assert(stats.layers.tipY[0]<stats.centrepart.tipY[0]-.035);
 assert(stats.ponytail.tipY[0]<stats.slickback.tipY[0]-.13);
 assert(stats.curlycrop.tipY[1]>box.max.y+.015);
 const one=buildStarterStyle('sidepart',{scalpRay,scale}),two=buildStarterStyle('sidepart',{scalpRay,scale});assert.deepEqual(one,two);
-console.log('PASS H9 distinct portable editable presets on authentic 17,821-vertex GNM head, exact on-scalp roots, quad/UV export, real H6 strands, deterministic geometry and cut silhouettes.');
+assert(stats.silk.tipY[0]<stats.frenchbob.tipY[0]-.12);
+assert(stats.coils.guides>stats.pixie.guides&&stats.coils.tipY[1]>stats.pixie.tipY[1]+.025);
+assert(stats.pompadour.tipY[1]>stats.pixie.tipY[1]+.012);
+assert(stats.twintails.guides>stats.pixie.guides&&stats.lowbun.guides>stats.pixie.guides);
+}
+console.log('PASS H20 distinct portable editable presets on authentic 17,821-vertex GNM head, exact on-scalp roots, quad/UV export, real H6 strands, deterministic geometry and cut silhouettes.');

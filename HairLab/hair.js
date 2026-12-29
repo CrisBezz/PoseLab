@@ -17,8 +17,8 @@ import {generateStrands,validateStrandOptions,DEFAULT_STRAND_OPTIONS,MAX_STRANDS
 import {bakeCards,bakeLocks} from './groom-bake.js?v=H19.0';
 import {makeStrandPreview,updateStrandLight} from './strand-preview.js?v=H7.0';
 import {makeFibreRender,updateFibreRender,DEFAULT_RENDER_SETTINGS,validateRenderSettings} from './fibre-render.js?v=H19.0';
-import {STARTER_STYLES,buildStarterStyle} from './starter-styles.js?v=H19.0';
-import {STARTER_THUMBNAILS} from './starter-thumbnails.js?v=H9.0';
+import {STARTER_STYLES,buildStarterStyle} from './starter-styles.js?v=H20.0';
+import {STARTER_THUMBNAILS} from './starter-thumbnails.js?v=H20.0';
 import {createScalpBrush,validateScalpMasks,serializeScalpMasks,maskColors,applyScalpMasks,trimGrowGuide} from './scalp-masks.js?v=H19.0';
 import {createHairSurface,shapeGuides,surfaceCombGuide,constrainCardEdit} from './card-shape.js?v=H19.0';
 import {bakeGroomAtlas} from './groom-atlas.js?v=H19.0';

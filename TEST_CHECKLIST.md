@@ -1,3 +1,8 @@
+# HairLab H20.0 · starter gallery
+- [ ] Hairstyle → Starter gallery. Verify 14 artist tiles including eight new cuts; 3 quick starters remain. Select each new hairstyle, orbit and try Render. Coils, twin tails and wrapped bun use the increased guide budget.
+- [ ] Select a long style and then a short one; Undo/Redo restores exact guide geometry, and Save/Open restores both style and strand settings. Modify guides in Comb with Render active. Export textured NOM into Nomad or use Send hairstyle to Body Studio P60.3. No automatic collision or guaranteed clothing clearance.
+- [ ] Continue earlier H19 and H18 acceptance below.
+
 # HairLab H19.0 · device feedback acceptance
 H18 iPad PASS 29 Dec 10:47 AEST. Prioritize these checks:
 - [ ] Load Long layered waves. Turn Render on (Draft/Studio/Fine). Enter Comb, Smooth and Paint scalp → Density, keep Render highlighted and fibres visible, Pencil edits and finger orbits. Use Inspect bare scalp only when desired; Done returns to hair without changing the selected renderer.
