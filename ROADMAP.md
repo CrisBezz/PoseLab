@@ -17,6 +17,7 @@
 - H24–H29.0: budgeted actual strand tubes NOM/GLB; multi-guide proportional edits; independent layer strand generation; optional sampled bundle contact; actual groom relief/depth/overlap maps; experimental aligned .sirbake v1 GUID reader; workspace Pencil selection guard and opt-in actual viewport profiling. Cris confirmed H29 iPad PASS 29 Dec 15:23 AEST.
 - H30.0: configurable 360k–2.2M fibre quad cap (full 16,384 fibres at 32 sections), native and GLB vertex colour from intrinsic viewport appearance, six-map ZIP. Actual maximum dense geometry proof; Cris H30 iPad PASS 29 Dec 15:51 AEST, especially fibre export; exact maximum device quad count not reported.
 - H31–H34.0: per-layer fibre colour/roughness and native/GLB paint, ordered non-destructive layer guide stack, bounded live guide physics/grab and sampled head friction, visual atlas bands with batch assignment. iPad acceptance pending.
+- H34.1: persistent viewport symmetry switch for existing mirrored planting, scalp paint and fill. Live paired guide editing/comb remains a separate follow-up.
 - Remaining audit gaps: full per-set card materials/custom per-card UV ranges, continuous swept ribbon/strand collisions, unrelated-head marker transplantation, refined short-fibre coverage, adaptive distance-based GPU LOD after device measurement, full pre-baked interchange (beyond GUID). Preserve real-time cap until measured. No proprietary Sisir binary/engine. See [actual Sisir audit](docs/hairlab-sisir-audit.md). P60 body benchmark remains separate.
 
 # PoseLab roadmap — wide packages

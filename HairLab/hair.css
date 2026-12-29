@@ -136,3 +136,8 @@ input:not([type]),input[type=text],input[type=search],input[type=email],input[ty
 .tile-thumbs .tile-thumb{padding:4px;margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}
 .tile-thumb canvas{display:block;width:100%;max-width:64px;height:auto;aspect-ratio:1/2;border-radius:4px;background:repeating-conic-gradient(#464b53 0% 25%,#2b3038 0% 50%) 50%/12px 12px}
 .tile-thumb span{line-height:1.2;text-align:center}
+
+/* H34.1: keep bilateral setup available with any inspector open. */
+#modes #mirrorDraw{border-color:#7197aa;color:#d4eaf1;white-space:nowrap}
+#modes #mirrorDraw[aria-pressed=true]{background:#3e8e9c;color:white;border-color:#94d4df}
+#guideQuickActions button:last-child{grid-column:1/-1}

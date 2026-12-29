@@ -394,7 +394,7 @@ for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener
 canvas.addEventListener('pointerleave',()=>{$('brushRing').hidden=true;if(!gesture){softHover=null;paintSoftNodes()}});
 canvas.addEventListener('wheel',e=>{if(busy||!head||gesture||toolPointer!==null||pointer.size||navigation)return;e.preventDefault();camera.zoom=T.MathUtils.clamp(camera.zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.035:.0015)),.25,12);camera.updateProjectionMatrix();resizeNodes();dirty=true},{passive:false});
 window.addEventListener('blur',resetInput);window.addEventListener('pagehide',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
-on('undo',undo);on('redo',redoIt);on('texturePreview',()=>appearanceAction(()=>{appearance={...appearance,preview:!appearance.preview};notify(appearance.preview?'Textured hair preview · alpha cutout.':'Solid card preview · geometry editing.')}));on('mirrorDraw',()=>{sym=!sym;$('mirrorDraw').setAttribute('aria-pressed',String(sym));notify(sym?'Symmetry · new guides mirrored across head centre.':'Draw symmetry off.')});
+on('undo',undo);on('redo',redoIt);on('texturePreview',()=>appearanceAction(()=>{appearance={...appearance,preview:!appearance.preview};notify(appearance.preview?'Textured hair preview · alpha cutout.':'Solid card preview · geometry editing.')}));on('mirrorDraw',()=>{if(busy||gesture||shapePreview)return;sym=!sym;const button=$('mirrorDraw');button.setAttribute('aria-pressed',String(sym));button.textContent=sym?'Symmetry: On':'Symmetry: Off';notify(sym?'Symmetry on · mirror new guides, scalp paint and region fill.':'Symmetry off · new guides, scalp paint and fill affect one side.')});
 on('guideOnly',()=>{if(shapePreview)return;guideOnly=!guideOnly;$('guideOnly').setAttribute('aria-pressed',String(guideOnly));rebuild();syncWorkflow();notify(guideOnly?'Guides only · Pencil select/edit; tap again to restore your hair preview.':'Restored your hair preview.')});
 $('newGuideLength').oninput=()=>$('newGuideLengthOut').textContent=(+$('newGuideLength').value).toFixed(1)+' cm';
 let selectedLengthBefore=null;
@@ -603,6 +603,7 @@ function syncGroom(){
  $('previewActions').hidden=!preview;
  $('previewOwner').textContent=shapeOwner==='live'?'Interactive gravity preview':localPreview?'Local styling preview':cardPreview?'Card shaping preview':'Gravity & groom preview';
  for(const b of $('modes').querySelectorAll('button'))b.disabled=preview&&b.dataset.mode!=='view';
+ $('mirrorDraw').disabled=preview||busy||!head;
  for(const id of ['save','open','export','sendBody','undo','redo'])if(preview)$(id).disabled=true;
  if(!preview)$('open').disabled=busy;
  $('bakeAtlas').disabled=$('bakeCards').disabled=preview||!active||busy;$('previewLocks').disabled=!active||busy;

@@ -41,6 +41,18 @@ with sync_playwright() as p:
  assert guard=={'canvasSelect':'none','labelSelect':'none','context':True,'select':True,'drag':True,'inputSelect':'text','inputBlocked':False},guard
  assert page.locator('#layerRail').is_visible()
  assert save()['guides']==[];no_scroll()
+ # Symmetry is reachable from every workspace and remains the same switch.
+ assert page.locator('#mirrorDraw').is_visible()
+ assert page.locator('#mirrorDraw').inner_text()=='Symmetry: Off'
+ stage('hair');tap('mirrorDraw');assert page.locator('#mirrorDraw').get_attribute('aria-pressed')=='true'
+ stage('cards');assert page.locator('#mirrorDraw').is_visible()
+ stage('render');assert page.locator('#mirrorDraw').inner_text()=='Symmetry: On'
+ stage('guides');sub('start');tap('quickDraw')
+ if page.locator('#guideOnly').get_attribute('aria-pressed')!='true':tap('guideOnly')
+ pen([(535,244)]);paired=save()['guides'];assert len(paired)==2,paired
+ assert paired[0]['points'][0][0]*paired[1]['points'][0][0]<0,paired
+ tap('undo');assert save()['guides']==[]
+ tap('mirrorDraw');assert page.locator('#mirrorDraw').inner_text()=='Symmetry: Off'
  # Crown highlighting, root planting, free drawing, selected guide and real length.
  sel('[data-region=crown]');assert page.locator('#regionPreview').get_attribute('aria-pressed')=='true'
  pen([(508,233)]);a=save();assert len(a['guides'])==1,a['guides'];assert abs(length(a['guides'][0])-.12)<1e-7

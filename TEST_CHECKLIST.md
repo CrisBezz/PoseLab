@@ -1,3 +1,6 @@
+# HairLab H34.1 · persistent symmetry
+- [ ] In Guides, Hair, Cards and Render, find Symmetry: Off in the bottom viewport toolbar. Turn On, plant an off-centre guide and check two guides; Undo removes both. Turn Off and plant one only. Scalp masks and region fill use the same switch. It is disabled during active transactional previews. Existing guide edit/comb is not automatically mirrored.
+
 # HairLab H34.0 · H31–H34 artist bundle acceptance
 - [ ] Start a hairstyle, Render → Colour → pick layer in left rail. Give Crown red hair and Back blue hair, choose differing roughness and reset/inherit one field. Preview actual fibres (turn Card core off to inspect pure fibres). Save/reopen, Undo. Export coloured fibre NOM and GLB; inspect local colour and roughness in Nomad/GLB viewer. Shared card atlas remains global.
 - [ ] Hair → Stack → select layer. Add Length, Frizz and Smooth, drag amounts, toggle, reorder, compare Source and Result. Try second layer, other layers stay unchanged. Pencil edits original source; export always uses evaluated shape. Save/reopen, Bake active layer, Undo; Body handoff uses evaluated card guide geometry.
