@@ -35,3 +35,6 @@ Prioritize Cris's test of an original from-scratch groom over adding more slider
 
 ## H30 export follow-up
 - Device H29 accepted; reported 60 FPS but exact p95 value uncertain. Raised only export geometry budget, not the real-time preview limit. Selectable cap up to 2.2M quads and preflight actual counts/file sizes. Intrinsic vertex colour matches material base/highlight/root variation, not viewport lighting; no texture UV on independent closed fibres. All six shared texture PNGs downloadable as one ZIP. Remaining full material-stack/dynamic physics/transplant gaps unchanged.
+
+## H31–H34 follow-up
+H30 accepted on iPad. The next bundle includes: (1) real per-layer fibre material colours/highlights/roughness, applied in dense render and actual native/GLB paint; ordered non-destructive six-operation guide modifier stack, source and evaluated portability; (2) bounded interactive gravity and direct Pencil grab with damping and sampled head friction; no swept full-width collision; (3) visual shared atlas-band chooser per card/layer/all, not arbitrary custom UV regions. Remaining: unrelated-head marker transplant, full per-set card material stack/UV custom bands, full continuous contact, short fibre coverage, measured LOD and more baked-interchange data. H34 device testing pending.

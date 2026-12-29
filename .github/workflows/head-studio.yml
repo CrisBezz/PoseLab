@@ -38,6 +38,9 @@ jobs:
       - run: node scripts/test-hair-guide-soft.mjs
       - run: node scripts/test-hair-guide-multi.mjs
       - run: node scripts/test-hair-fibre-bake.mjs
+      - run: node scripts/test-hair-fibre-materials.mjs
+      - run: node scripts/test-hair-modifier-stack.mjs
+      - run: node scripts/test-hair-card-tiles.mjs
       - run: node scripts/test-hair-viewport-profile.mjs
       - run: node scripts/test-hair-settle.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
@@ -71,6 +74,12 @@ jobs:
           python scripts/smoke-hair-guide-multi.py
           POSEL_FIBRE_NOM_FIXTURE=/tmp/h29-fibres.nom POSEL_FIBRE_BAKE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-fibre-bake.py
           python scripts/check-hair-fibres.py /tmp/nom_file.py /tmp/h29-fibres.nom
+          POSEL_HAIR_MATERIALS_URL=http://127.0.0.1:8765/HairLab/ POSEL_FIBRE_MATERIAL_NOM=/tmp/h31-material.nom python scripts/smoke-hair-fibre-materials.py
+          python scripts/check-hair-fibre-materials.py /tmp/nom_file.py /tmp/h31-material.nom
+          POSEL_HAIR_MODIFIER_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-modifier-stack.py
+          POSEL_HAIR_LIVE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-live-gravity.py
+          POSEL_HAIR_TILES_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-card-tiles.py
+          POSEL_HAIR_BUNDLE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-sisir-bundle.py
           POSEL_HAIR_LAYERS_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-layers.py
           POSEL_HAIR_MAPS_URL="http://127.0.0.1:8765/HairLab/?tools=all" python scripts/smoke-hair-detail-maps.py
           python scripts/smoke-hair-sirbake.py

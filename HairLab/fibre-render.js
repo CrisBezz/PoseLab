@@ -4,6 +4,8 @@
 import * as T from '../Studio/vendor/three.module.js';
 import {environmentProfile} from './studio-environment.js?v=H18.0';
 import {TriangleNearest} from '../Studio/own-rig.js?v=P51.0';
+import {GROUPS} from './cards.js?v=H19.0';
+import {validateFibreMaterials,fibreMaterialFor} from './fibre-materials.js?v=H31.0';
 import {generateRenderStrands,MAX_RENDER_STRANDS} from './strands.js?v=H29.0';
 export const DEFAULT_RENDER_SETTINGS=Object.freeze({quality:'studio',diameter:.42,shadow:true,gloss:.65,ambient:.55,coverage:.7,cardCore:true,rootBlend:.72,scatter:.55,contact:.72,adaptive:true});
 export function validateRenderSettings(input={}){
@@ -19,10 +21,10 @@ export function buildFibreGeometry(strands){
  const samples=strands.reduce((n,s)=>n+s.points.length,0),verts=samples*2,faces=(samples-strands.length)*2;
  // cap independently of geometry passed by a caller; vertex count <=1.1M.
  if(samples>MAX_RENDER_STRANDS*33||strands.some(s=>!Array.isArray(s.points)||s.points.length<2||s.points.length>33))throw Error('Invalid fibre geometry size.');
- const position=new Float32Array(verts*3),tangent=new Int16Array(verts*3),params=new Uint8Array(verts*4),rootParams=new Uint8Array(verts*2),indices=new Uint32Array(faces*3);
+ const position=new Float32Array(verts*3),tangent=new Int16Array(verts*3),params=new Uint8Array(verts*4),rootParams=new Uint8Array(verts*2),layers=new Uint8Array(verts),indices=new Uint32Array(faces*3);
  let v=0,idx=0;const dir=new T.Vector3(),previous=new T.Vector3();
  for(const s of strands){
-  const base=v,points=s.points;previous.set(0,1,0);let depth=0;
+  const base=v,points=s.points,layer=Math.max(0,GROUPS.indexOf(s.group));previous.set(0,1,0);let depth=0;
   for(let i=0;i<points.length;i++){
    const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
    if(!p.every(Number.isFinite))throw Error('Invalid fibre point.');
@@ -34,7 +36,7 @@ export function buildFibreGeometry(strands){
    const contact=s.rootAnchored?Math.round(255*(1-clamp(depth/.017,0,1))**2):0;
    const u=Math.round(i/(points.length-1)*255),color=Math.round(clamp(s.colorFactor,0,1)*255),varWidth=Math.round(((s.guideId*73+s.index*151)>>>0)%256);
    for(let side=0;side<2;side++){
-    position.set(p,v*3);tangent.set([Math.round(dir.x*32767),Math.round(dir.y*32767),Math.round(dir.z*32767)],v*3);params.set([side*255,u,color,varWidth],v*4);rootParams.set([blend,contact],v*2);v++;
+    position.set(p,v*3);tangent.set([Math.round(dir.x*32767),Math.round(dir.y*32767),Math.round(dir.z*32767)],v*3);params.set([side*255,u,color,varWidth],v*4);rootParams.set([blend,contact],v*2);layers[v]=layer;v++;
    }
    if(i<points.length-1){const a=base+i*2;indices.set([a,a+1,a+2,a+1,a+3,a+2],idx);idx+=6}
   }
@@ -43,11 +45,12 @@ export function buildFibreGeometry(strands){
  geo.setAttribute('position',new T.BufferAttribute(position,3));
  geo.setAttribute('strandTangent',new T.BufferAttribute(tangent,3,true));
  geo.setAttribute('fiber',new T.BufferAttribute(params,4,true));
+ geo.setAttribute('fibreLayer',new T.BufferAttribute(layers,1));
  geo.setAttribute('strandRoot',new T.BufferAttribute(rootParams,2,true));
  geo.setIndex(new T.BufferAttribute(indices,1));geo.computeBoundingSphere();geo.computeBoundingBox();
  // conservative local bound for view-facing expansion
  geo.boundingSphere.radius+=.001;geo.boundingBox.expandByScalar(.001);
- return {geo,count:strands.length,triangles:faces,bytes:position.byteLength+tangent.byteLength+params.byteLength+rootParams.byteLength+indices.byteLength};
+ return {geo,count:strands.length,triangles:faces,bytes:position.byteLength+tangent.byteLength+params.byteLength+rootParams.byteLength+layers.byteLength+indices.byteLength};
 }
 const ribbonCommon=`
  attribute vec3 strandTangent;
@@ -68,7 +71,8 @@ const vertex=`
  #include <common>
  #include <shadowmap_pars_vertex>
  ${ribbonCommon}
- attribute vec2 strandRoot;
+ attribute vec2 strandRoot;attribute float fibreLayer;
+ varying float vLayer;
  uniform float screenHeight;uniform vec3 keyDir;uniform bool adaptive;
  varying vec3 vT;varying vec3 vP;varying vec4 vFiber;
  varying float vCoverage;varying vec2 vRoot;
@@ -86,7 +90,7 @@ const vertex=`
   worldPosition.xyz+=inverseTransformDirection(side,viewMatrix)*(fiber.x*2.-1.)*radius;
   vec3 transformedNormal=normalize(mat3(viewMatrix)*keyDir); // bias along the light to avoid self-acne
   vP=worldPosition.xyz;vT=normalize(mat3(modelMatrix)*strandTangent);vFiber=fiber;
-  vCoverage=clamp(physical/radius,0.,1.);vRoot=strandRoot;
+  vCoverage=clamp(physical/radius,0.,1.);vRoot=strandRoot;vLayer=fibreLayer;
   gl_Position=projectionMatrix*viewPos;
   #include <shadowmap_vertex>
  }
@@ -98,6 +102,7 @@ const fragment=`
  uniform bool receiveShadow;
  #include <shadowmask_pars_fragment>
  uniform vec3 baseColor;uniform vec3 highColor;
+ uniform bool layeredMaterials;uniform vec3 layerBases[4];uniform vec3 layerHighlights[4];uniform vec2 layerFinish[4];varying float vLayer;
  uniform vec3 keyDir;
  uniform float keyPower;uniform float fillPower;uniform float rimPower;
  uniform float gloss;uniform float softLight;uniform float highlightStrength;
@@ -129,7 +134,11 @@ const fragment=`
   float rimD=sqrt(max(0.,1.-rimDot*rimDot));
   float shadow=getShadowMask();
   float root=mix(.48,1.,smoothstep(0.,.45,vFiber.y));
-  vec3 tint=mix(baseColor,highColor,clamp((.07+.55*vFiber.z)*highlightStrength,0.,.77))*root;
+  int layer=int(floor(vLayer+.5));
+  vec3 materialBase=layeredMaterials?layerBases[layer]:baseColor,materialHighlight=layeredMaterials?layerHighlights[layer]:highColor;
+  vec2 finish=layeredMaterials?layerFinish[layer]:vec2(highlightStrength,gloss);
+  float materialGloss=finish.y;
+  vec3 tint=mix(materialBase,materialHighlight,clamp((.07+.55*vFiber.z)*finish.x,0.,.77))*root;
   // Actual scalp-colour bridge at anchored follicles. The bridge is limited
   // to a few millimetres and soft-fades along arc length; do not recolour tips.
   tint=mix(tint,scalpColor*.72,rootBlend*vRoot.x*.60);
@@ -138,9 +147,9 @@ const fragment=`
   float resolutionMix=adaptive?smoothstep(.12,.85,vCoverage):1.;
   // Broadening at subpixel sizes reduces glitter and produces stable tones
   // across zoom levels. Cuticle and coloured internal lobes are distinct.
-  float specPower=mix(7.,mix(14.,60.,gloss),resolutionMix);
+  float specPower=mix(7.,mix(14.,60.,materialGloss),resolutionMix);
   float s=lobe(t,keyDir,v,.075,specPower);
-  float broad=lobe(t,keyDir,v,-.22,mix(4.,15.,gloss)*mix(.6,1.,resolutionMix));
+  float broad=lobe(t,keyDir,v,-.22,mix(4.,15.,materialGloss)*mix(.6,1.,resolutionMix));
   float rim=lobe(t,rimDir,v,-.12,10.);
   float fillLobe=lobe(t,fillDir,v,.07,9.);
   float transKey=pow(clamp(-dot(v,keyDir),0.,1.),2.)*keyD;
@@ -150,9 +159,9 @@ const fragment=`
   vec3 transmission=sqrt(max(tint,vec3(0.)));
   vec3 ambientLight=mix(vec3(.95,.87,.76),vec3(.70,.82,1.),.5+.5*t.y);
   vec3 lit=tint*(.14+.52*softLight*ambientLight+.50*keyPower*keyD*atten+.18*fillPower*fillD)*localContact;
-  lit+=vec3(1.,.90,.78)*s*keyPower*atten*(.06+.29*gloss)*(.25+.75*sqrt(max(.001,dot(tint,vec3(.2126,.7152,.0722)))))*localContact;
-  lit+=mix(tint,highColor,.40)*broad*keyPower*atten*(.10+.22*scatter)*localContact;
-  lit+=vec3(.50,.68,1.)*fillLobe*fillPower*.07*gloss*localContact;
+  lit+=vec3(1.,.90,.78)*s*keyPower*atten*(.06+.29*materialGloss)*(.25+.75*sqrt(max(.001,dot(tint,vec3(.2126,.7152,.0722)))))*localContact;
+  lit+=mix(tint,materialHighlight,.40)*broad*keyPower*atten*(.10+.22*scatter)*localContact;
+  lit+=vec3(.50,.68,1.)*fillLobe*fillPower*.07*materialGloss*localContact;
   lit+=mix(tint,vec3(.55,.73,1.),.25)*rim*rimPower*.20*localContact;
   lit+=transmission*scatter*(.28*keyPower*transKey*mix(.35,1.,shadow)+.40*rimPower*transRim)*localContact;
   if(environmentPower>0.){
@@ -163,10 +172,10 @@ const fragment=`
    for(int i=0;i<3;i++){
     vec3 d=environmentDirs[i];
     float td=dot(t,d),crossLit=sqrt(max(0.,1.-td*td));
-    float sheen=lobe(t,d,v,.06,mix(4.,14.,gloss)*mix(.4,1.,resolutionMix));
+    float sheen=lobe(t,d,v,.06,mix(4.,14.,materialGloss)*mix(.4,1.,resolutionMix));
     float through=pow(clamp(-dot(v,d),0.,1.),2.)*crossLit;
     envDiffuse+=environmentEnergy[i]*crossLit*.68;
-    envReflect+=environmentEnergy[i]*(sheen*(.08+.25*gloss)+through*scatter*.22);
+    envReflect+=environmentEnergy[i]*(sheen*(.08+.25*materialGloss)+through*scatter*.22);
    }
    lit+=environmentPower*localContact*(tint*envDiffuse+mix(vec3(1.),transmission,.32)*envReflect);
   }
@@ -194,11 +203,11 @@ export function anchorRenderRoots(strands,guides,headGeometry){
  }
  return count;
 }
-export function makeFibreRender(guides,strandSettings,appearance,lights,renderSettings,screenHeight,headGeometry=null){
+export function makeFibreRender(guides,strandSettings,appearance,lights,renderSettings,screenHeight,headGeometry=null,layerMaterials={}){
  const r=validateRenderSettings(renderSettings),strands=generateRenderStrands(guides,strandSettings,r.quality,r.coverage);
  const anchored=anchorRenderRoots(strands,guides,headGeometry),data=buildFibreGeometry(strands);
  const uniform=T.UniformsUtils.merge([T.UniformsLib.lights,{
-  fiberDiameter:{value:r.diameter/1000},screenHeight:{value:screenHeight},baseColor:{value:new T.Color(appearance.base)},highColor:{value:new T.Color(appearance.highlight)},keyDir:{value:new T.Vector3()},keyPower:{value:1},fillPower:{value:.7},rimPower:{value:.4},gloss:{value:r.gloss},softLight:{value:r.ambient},highlightStrength:{value:appearance.highlightStrength},rootBlend:{value:r.rootBlend},scatter:{value:r.scatter},contact:{value:r.contact},adaptive:{value:r.adaptive},scalpColor:{value:new T.Color(0xaeb8c0)},environmentPower:{value:0},environmentSky:{value:new T.Vector3()},environmentFloor:{value:new T.Vector3()},environmentDirs:{value:Array.from({length:3},()=>new T.Vector3(1,0,0))},environmentEnergy:{value:Array.from({length:3},()=>new T.Vector3())}
+  layeredMaterials:{value:false},layerBases:{value:GROUPS.map(()=>new T.Color())},layerHighlights:{value:GROUPS.map(()=>new T.Color())},layerFinish:{value:GROUPS.map(()=>new T.Vector2())},fiberDiameter:{value:r.diameter/1000},screenHeight:{value:screenHeight},baseColor:{value:new T.Color(appearance.base)},highColor:{value:new T.Color(appearance.highlight)},keyDir:{value:new T.Vector3()},keyPower:{value:1},fillPower:{value:.7},rimPower:{value:.4},gloss:{value:r.gloss},softLight:{value:r.ambient},highlightStrength:{value:appearance.highlightStrength},rootBlend:{value:r.rootBlend},scatter:{value:r.scatter},contact:{value:r.contact},adaptive:{value:r.adaptive},scalpColor:{value:new T.Color(0xaeb8c0)},environmentPower:{value:0},environmentSky:{value:new T.Vector3()},environmentFloor:{value:new T.Vector3()},environmentDirs:{value:Array.from({length:3},()=>new T.Vector3(1,0,0))},environmentEnergy:{value:Array.from({length:3},()=>new T.Vector3())}
  }]);
  const mat=new T.ShaderMaterial({uniforms:uniform,vertexShader:vertex,fragmentShader:fragment,lights:true,side:T.DoubleSide,alphaToCoverage:true,depthWrite:true,transparent:false,toneMapped:true});
  mat.shadowSide=T.DoubleSide;
@@ -217,15 +226,17 @@ export function makeFibreRender(guides,strandSettings,appearance,lights,renderSe
  const mesh=new T.Mesh(data.geo,mat);mesh.name='Dense studio fibre ribbons · H13';mesh.customDepthMaterial=depth;mesh.frustumCulled=false;
  mesh.userData.fibreStats={count:data.count,triangles:data.triangles,bytes:data.bytes,anchored};
  mesh.userData.fibreRender=true;
- updateFibreRender(mesh,appearance,lights,r,screenHeight,true);
+ updateFibreRender(mesh,appearance,lights,r,screenHeight,true,layerMaterials);
  return mesh;
 }
-export function updateFibreRender(mesh,appearance,s,r,screenHeight,studioEnabled){
+export function updateFibreRender(mesh,appearance,s,r,screenHeight,studioEnabled,layerMaterials={}){
  if(!mesh?.userData?.fibreRender)return;
  const u=mesh.material.uniforms,a=s.angle*Math.PI/180,e=s.elevation*Math.PI/180,c=Math.cos(a),sin=Math.sin(a);
  u.keyDir.value.set((.774*c-.633*sin)*Math.cos(e),Math.sin(e),(.774*sin+.633*c)*Math.cos(e)).normalize();
  u.keyPower.value=studioEnabled?s.key/100:1;u.fillPower.value=studioEnabled?s.fill/100:.8;u.rimPower.value=studioEnabled?s.rim/100:.4;
  u.baseColor.value.set(appearance.base);u.highColor.value.set(appearance.highlight);u.highlightStrength.value=appearance.highlightStrength;
+ const overrides=validateFibreMaterials(layerMaterials);u.layeredMaterials.value=Object.keys(overrides).length>0;
+ GROUPS.forEach((name,i)=>{const m=fibreMaterialFor(appearance,r,overrides,name);u.layerBases.value[i].set(m.base);u.layerHighlights.value[i].set(m.highlight);u.layerFinish.value[i].set(m.highlightStrength,m.gloss)});
  u.fiberDiameter.value=r.diameter/1000;u.screenHeight.value=screenHeight;u.gloss.value=r.gloss;u.softLight.value=r.ambient;const polish=validateRenderSettings(r);u.rootBlend.value=polish.rootBlend;u.scatter.value=polish.scatter;u.contact.value=polish.contact;u.adaptive.value=polish.adaptive;
  const env=environmentProfile(s.environment??'off');
  u.environmentPower.value=studioEnabled&&env?clamp(s.environmentStrength??70,0,100)/100:0;

@@ -6,7 +6,7 @@ import {makeGuide,defaultStyle,ribbon,collectCards,validateProject} from '../Hai
 import {DEFAULT_CARD_SHAPE,validateCardShape,createHairSurface,measureGuideCollision,shapeGuide,shapeGuides,surfaceCombGuide,constrainCardEdit} from '../HairLab/card-shape.js';
 import {ownNOM} from '../Studio/own-export.js';
 import {buildStarterStyle} from '../HairLab/starter-styles.js';
-import {settleGuides,measureSettleCollision,validateSettleOptions,DEFAULT_SETTLE,spreadGuideContacts} from '../HairLab/guide-settle.js';
+import {settleGuides,measureSettleCollision,validateSettleOptions,DEFAULT_SETTLE,spreadGuideContacts,createGuideSimulation,LIVE_SETTLE_LIMITS} from '../HairLab/guide-settle.js';
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const signed=(p,n,q)=>p.reduce((s,v,i)=>s+(v-q[i])*n[i],0);
 assert.deepEqual(validateCardShape(),DEFAULT_CARD_SHAPE);
@@ -120,3 +120,32 @@ assert.deepEqual(spreadGuideContacts([ga],{guideGap:.006},surface).guides,[ga]);
 const contactT=performance.now(),multi=spreadGuideContacts(settled.guides,{guideGap:.006},surface);
 for(let i=0;i<multi.guides.length;i++)sameRootLength(settled.guides[i],multi.guides[i]);
 console.log('PASS sampled bundle spacing: real GNM roots, exact free lengths, pinned tips, deterministic; crown group',Math.round(performance.now()-contactT),'ms',multi.report);
+
+
+// H33 actual incremental guide preview: independent state, signed live gravity,
+// damping/friction, a direct grab/release, and exact committed root/arc.
+const sim=createGuideSimulation([g],{stiffness:.35,collision:true},surface);
+const untouched=JSON.stringify(g),liveSteps=[];
+for(let i=0;i<24;i++)liveSteps.push(sim.step({gravity:1,damping:.35,friction:.6}));
+const downLive=sim.guides()[0];sameRootLength(g,downLive);
+assert(avgY(g)-avgY(downLive)>.005);
+assert(liveSteps.some(r=>r.report.changed>0));assert.equal(liveSteps.at(-1).report.ticks,24);
+assert.equal(JSON.stringify(g),untouched);
+assert(measureSettleCollision(downLive,surface).maxPenetration<=.00055);
+for(let i=0;i<48;i++)sim.step({gravity:-1,damping:.25,friction:.6});
+const upLive=sim.guides()[0];sameRootLength(g,upLive);
+assert(avgY(upLive)-avgY(downLive)>.01);
+const tip=upLive.points.at(-1),target=tip.map((v,i)=>i===2?v+.035:v);
+assert(!sim.grab(g.id,0,upLive.points[0]));
+assert(sim.grab(g.id,upLive.points.length-1,tip));sim.drag(target);
+for(let i=0;i<18;i++)sim.step({gravity:0,stiffness:.15,damping:.4,friction:.6});
+const grabbed=sim.guides()[0];sameRootLength(g,grabbed);
+assert(dist(grabbed.points.at(-1),target)<dist(tip,target));
+sim.release();for(let i=0;i<15;i++)sim.step({gravity:1,damping:.4,friction:.6});
+sameRootLength(g,sim.guides()[0]);assert.equal(JSON.stringify(g),untouched);
+const lockedSim=createGuideSimulation([g],{tipLock:true,stiffness:.35,collision:true},surface);
+for(let i=0;i<12;i++)lockedSim.step();
+sameRootLength(g,lockedSim.guides()[0]);assert.deepEqual(lockedSim.guides()[0].points.at(-1),g.points.at(-1));assert(!lockedSim.grab(g.id,g.points.length-1,g.points.at(-1)));
+assert.throws(()=>createGuideSimulation(targets.slice(0,LIVE_SETTLE_LIMITS.guides+1),{},surface),/24 guides/);
+assert.throws(()=>sim.step({damping:1.2}),/damping/);
+console.log('PASS H33 actual GNM incremental live gravity/grab/release:',(1000*(avgY(g)-avgY(downLive))).toFixed(2),'mm descent;', (1000*(avgY(upLive)-avgY(downLive))).toFixed(2),'mm reversal;', (1000*(dist(tip,target)-dist(grabbed.points.at(-1),target))).toFixed(2),'mm grab improvement. Root, length, tip-lock, sampled-contact guards and bounded controls verified.');

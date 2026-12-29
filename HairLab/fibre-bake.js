@@ -3,7 +3,8 @@
 import * as T from '../Studio/vendor/three.module.js';
 import {GROUPS} from './cards.js?v=H19.0';
 import {generateRenderStrands,validateStrandOptions,validateLayerStrandOverrides} from './strands.js?v=H29.0';
-import {anchorRenderRoots} from './fibre-render.js?v=H29.0';
+import {anchorRenderRoots} from './fibre-render.js?v=H31.0';
+import {validateFibreMaterials,fibreMaterialFor} from './fibre-materials.js?v=H31.0';
 const LEVEL={draft:[3,4096],studio:[6,8192],fine:[12,16384]};
 export const FIBRE_FACE_BUDGET=2200000;
 export const FIBRE_BUDGETS=[360000,1000000,1800000,FIBRE_FACE_BUDGET];
@@ -34,7 +35,7 @@ function selectedStrands(strands,count){
  const out=[];for(let i=0;out.length<count;i++)for(const group of byGuide.values()){if(i<group.length)out.push(group[i]);if(out.length===count)break;}
  return out;
 }
-export function bakeFibres(guides,strandSettings,{quality='draft',diameter=.42,segments=12,coverage=.7,hidden=[],headGeometry=null,budget=DEFAULT_BUDGET,appearance=null,rootBlend=.72,compact=false}={}){
+export function bakeFibres(guides,strandSettings,{quality='draft',diameter=.42,segments=12,coverage=.7,hidden=[],headGeometry=null,budget=DEFAULT_BUDGET,appearance=null,rootBlend=.72,compact=false,layerMaterials={}}={}){
  const source=guides.filter(g=>!hidden.includes(g.group)),plan=fibreBakePlan(source,strandSettings,{quality,diameter,segments,budget});
  if(!plan.count)throw Error('Show at least one hair guide before baking fibres.');
  const strands=selectedStrands(generateRenderStrands(source,strandSettings,quality,coverage),plan.count);
@@ -50,17 +51,20 @@ export function bakeFibres(guides,strandSettings,{quality='draft',diameter=.42,s
  // and anchored scalp-colour transition (lighting, reflection, contact/shadows
  // aren't colour). The same quantized RGB values are written in both formats.
  const colors=appearance?new Uint8Array(plan.vertices*4):null;
- let baseColor,highlightColor,scalpColor;
+ let palettes,scalpColor,groupRoughness;
  if(colors){
   if(!/^#[0-9a-f]{6}$/i.test(appearance.base)||!/^#[0-9a-f]{6}$/i.test(appearance.highlight)||!Number.isFinite(appearance.highlightStrength)||appearance.highlightStrength<0||appearance.highlightStrength>1||!Number.isFinite(rootBlend)||rootBlend<0||rootBlend>1)throw Error('Invalid fibre colour settings.');
-  baseColor=new T.Color(appearance.base);highlightColor=new T.Color(appearance.highlight);scalpColor=new T.Color(0xaeb8c0).multiplyScalar(.72);
+  const overrides=validateFibreMaterials(layerMaterials);
+  palettes=names.map(name=>{const m=fibreMaterialFor(appearance,{},overrides,name);return {...m,base:new T.Color(m.base),highlight:new T.Color(m.highlight)}});
+  if(names.some(name=>overrides[name]?.roughness!==undefined))groupRoughness=palettes.map(m=>m.roughness);
+  scalpColor=new T.Color(0xaeb8c0).multiplyScalar(.72);
  }
  let vi=0,fi=0;
  function quad(a,b,c,d,group){faceIndices.set([a,b,c,d],fi*4);faceOffsets[fi]=fi*4;faceGroups[fi++]=group;}
  for(const s of strands){
   const points=sample(s.points,segments),base=vi,group=names.indexOf(s.group);
   let prev=null,side=null;
-  const tint=colors?baseColor.clone().lerp(highlightColor,clamp((.07+.55*Math.round(s.colorFactor*255)/255)*appearance.highlightStrength,0,.77)):null;
+  const palette=colors?palettes[group]:null,tint=palette?palette.base.clone().lerp(palette.highlight,clamp((.07+.55*Math.round(s.colorFactor*255)/255)*palette.highlightStrength,0,.77)):null;
   // Map sampled section back to the original render path, whose vertex root
   // attributes store cumulative distances in metres and are interpolated.
   const depth=colors?new Float32Array(s.points.length):null;
@@ -92,5 +96,5 @@ export function bakeFibres(guides,strandSettings,{quality='draft',diameter=.42,s
   quad(base+3,base+2,base+1,base,group);quad(end,end+1,end+2,end+3,group);
  }
  faceOffsets[fi]=fi*4;
- return {name:'HairLab Baked Fibres',positions,faceIndices,faceOffsets,faceGroups,groups:names,uvs:new Float32Array(),uvIndices,completeUV:false,partialUV:false,...(colors?{colors}:{}),...(groupStarts?{groupStarts}:{}),plan:{...plan,anchored}};
+ return {name:'HairLab Baked Fibres',positions,faceIndices,faceOffsets,faceGroups,groups:names,uvs:new Float32Array(),uvIndices,completeUV:false,partialUV:false,...(colors?{colors}:{}),...(groupRoughness?{groupRoughness}:{}),...(groupStarts?{groupStarts}:{}),plan:{...plan,anchored}};
 }

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {assignCardTile} from '../HairLab/card-tile-picker.js';
+const guides=[{id:1,group:'Crown',points:[[0,0,0],[0,1,0]],tile:1},{id:2,group:'Crown',points:[[0,0,0],[0,1,0]]},{id:3,group:'Back',points:[[0,0,0],[0,1,0]],tile:2}];
+const baseline=JSON.stringify(guides),r=assignCardTile(guides,{scope:'layer',group:'Crown',tile:3});
+assert.equal(r.count,2);assert.equal(r.changed,2);assert.equal(r.guides[2],guides[2]);assert.deepEqual(r.guides.map(g=>g.tile),[3,3,2]);
+assert(r.guides.every((g,i)=>g.points===guides[i].points));
+const s=assignCardTile(r.guides,{scope:'all',hidden:['Back'],tile:-1});
+assert.deepEqual(s.guides.map(g=>g.tile),[undefined,undefined,2]);
+assert.equal(s.guides[2],guides[2]);assert.equal(JSON.stringify(guides),baseline);
+assert.throws(()=>assignCardTile(guides,{scope:'all',tile:4}),/Invalid/);
+console.log('PASS visual atlas assignment: selected/layer/all, pinned geometry, hidden groups, automatic restoration, source exact');

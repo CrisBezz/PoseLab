@@ -6,6 +6,7 @@ const MAX_BYTES=128*1024*1024,MAX_QUADS=2200000;
 function validate(m,roughness){
  const v=m.positions,faces=m.faceIndices,fc=m.faceGroups?.length,vc=v?.length/3;
  if(!(v instanceof Float32Array)||!Number.isInteger(vc)||vc<4||!v.every(Number.isFinite)||!(faces instanceof Uint32Array)||!Number.isInteger(fc)||fc<1||fc>MAX_QUADS||faces.length!==fc*4||!(m.faceGroups instanceof Uint16Array)||m.faceOffsets?.length!==fc+1||m.faceOffsets[fc]!==fc*4||!faces.every(i=>i<vc)||!Array.isArray(m.groups)||m.groups.length<1||m.groups.length>8||!m.faceGroups.every(x=>x<m.groups.length)||!Number.isFinite(roughness)||roughness<0||roughness>1||m.colors&&(!(m.colors instanceof Uint8Array)||m.colors.length!==vc*4))throw Error('Invalid dense fibre export.');
+ if(m.groupRoughness!==undefined&&(!Array.isArray(m.groupRoughness)||m.groupRoughness.length!==m.groups.length||!m.groupRoughness.every(x=>Number.isFinite(x)&&x>=.15&&x<=1)))throw Error('Invalid fibre layer roughness.');
  return {v,faces,fc,vc};
 }
 function bounds(v){
@@ -13,9 +14,9 @@ function bounds(v){
  for(let i=0;i<v.length;i+=3)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[i+k]);hi[k]=Math.max(hi[k],v[i+k]);}
  return {lo,hi};
 }
-export function fibreExportBudget(plan,colored=true){
+export function fibreExportBudget(plan,colored=true,layerRoughness=false){
  // Output bytes (not RAM), conservative overestimate including headers and u32 indexes.
- return {nom:plan.vertices*(colored?16:12)+plan.faces*18+16384,glb:plan.vertices*(colored?28:24)+plan.faces*24+16384};
+ return {nom:plan.vertices*((colored?16:12)+(layerRoughness?1:0))+plan.faces*18+16384,glb:plan.vertices*(colored?28:24)+plan.faces*24+16384};
 }
 export function buildFibreNOM(m,{roughness=.73}={}){
  const {v,faces,fc,vc}=validate(m,roughness),parts=[];let offset=0;
@@ -24,6 +25,13 @@ export function buildFibreNOM(m,{roughness=.73}={}){
  }
  const mesh={mesh_type:'mesh',count_vertex:vc,count_face:fc,count_uv:0,vertices:field(v,'f32vec3',3),faces:field(faces,'i32vec4',4),faces_group:field(m.faceGroups,'u16',1),groups:m.groups.map(name=>({name,color:[.65,.65,.65]})),material:0,layers:[]};
  if(m.colors)mesh.colors=field(m.colors,'u8rgbm',4);
+ if(m.groupRoughness){
+  const paint=new Uint8Array(vc),values=m.groupRoughness.map(x=>Math.round(x*255));
+  // Every face of each capped tube has the same layer; painterly roughness in the
+  // native mesh retains the single editable hair object & exact H30 topology.
+  for(let i=0;i<fc;i++){const x=values[m.faceGroups[i]];for(let j=0;j<4;j++)paint[faces[i*4+j]]=x}
+  mesh.roughness=field(paint,'u8',1);
+ }
  const {lo,hi}=bounds(v),project={meshes:[mesh],materials:[{version:1,material_type:'opaque',color:m.colors?[1,1,1]:[.64,.64,.64],opacity:1,roughness,metalness:0,smooth_shading:1}],scene:[{name:m.name,mesh:0,matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],selected:true,selected_main:true,children:[]}],settings:{camera_pivot:lo.map((x,i)=>(x+hi[i])/2),camera_rotation:[0,0,0,1],camera_translation:[0,0,1.5*Math.hypot(...lo.map((x,i)=>hi[i]-x))]}};
  const json=encoder.encode(JSON.stringify(project)),binAt=align4(72+json.length),size=binAt+offset;
  if(size>MAX_BYTES)throw Error('Fibre NOM would exceed 128 MiB. Choose a lower quad cap or path detail.');
@@ -67,7 +75,7 @@ export function buildFibreGLB(m,{roughness=.73}={}){
   const attributes={POSITION:accessor(p,5126,'VEC3',count,34962,{min:lo,max:hi}),NORMAL:accessor(normals.subarray(start*3,end*3),5126,'VEC3',count,34962)};
   if(m.colors)attributes.COLOR_0=accessor(m.colors.subarray(start*4,end*4),5121,'VEC4',count,34962,{normalized:true});
   const material=json.materials.length;
-  json.materials.push({name:m.groups[i],pbrMetallicRoughness:{baseColorFactor:m.colors?[1,1,1,1]:[.66,.66,.66,1],metallicFactor:0,roughnessFactor:roughness},doubleSided:true});
+  json.materials.push({name:m.groups[i],pbrMetallicRoughness:{baseColorFactor:m.colors?[1,1,1,1]:[.66,.66,.66,1],metallicFactor:0,roughnessFactor:m.groupRoughness?.[i]??roughness},doubleSided:true});
   json.meshes[0].primitives.push({attributes,indices:accessor(indices.subarray(starts[i],starts[i+1]),5125,'SCALAR',counts[i],34963),material,mode:4});
  }
  json.buffers[0].byteLength=length;

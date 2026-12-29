@@ -24,7 +24,8 @@ export function createWorkflow({onChange=()=>{}}={}){
  ['fill','Fill',['regionSection'],'Select a scalp region or paint a custom mask, then fill from your authored guides.'],
  ['paint','Paint',['scalpSection'],'Paint density and length on the actual head.'],
  ['strand','Strands',['strandSection'],'Adjust hair generation and preview the result.'],
- ['style','Style',['localSection','brushSection'],'Style the active layer with clump, frizz, parting and brushes.']]},
+ ['style','Style',['localSection','brushSection'],'Style the active layer with clump, frizz, parting and brushes.'],
+ ['stack','Stack',['modifierSection'],'Layer-specific ordered modifiers; source remains editable.']]},
  cards:{label:'03 · Prepare editable cards',pages:[
  ['shape','Cards',['cardControlSection'],'Select a guide to edit its ribbon width, twist and segments.'],
  ['detail','Shape',['cardShapeSection'],'Shape the ribbon locally or bridge nearby guides.'],
@@ -33,7 +34,7 @@ export function createWorkflow({onChange=()=>{}}={}){
  render:{label:'04 · Render and finish',pages:[
  ['look','Lighting',['studioSection'],'Show the whole style with studio lighting and HDR environments.'],
  ['fibre','Fibres',['fibreSection'],'Set the actual fibre quality, diameter and shading.'],
- ['colour','Colour',['appearanceSection','transferSection'],'Set the colour and export when ready.']]}
+ ['colour','Colour',['fibreMaterialSection','appearanceSection','transferSection'],'Style each fibre layer or change the shared card atlas.']]}
  };
  new ResizeObserver(()=>panel.style.setProperty('--inspector-height',header.offsetHeight+5+'px')).observe(header);
  const firstPages=Object.fromEntries(Object.entries(stages).map(([k,v])=>[k,v.pages[0][0]]));

@@ -238,3 +238,102 @@ export function spreadGuideContacts(guides,options={},surface=null){
  }catch{return {guides:base,report:{before:initial,after:initial,changed:0}}}
  return {guides:next,report:{before:initial,after:bestMetric,changed}};
 }
+
+
+// H33 interactive fixed-timestep guide preview. Shares the static settle's
+// exact length, bend, root and actual sampled head-contact constraints.
+// States and accepted samples are kept only in memory until Apply.
+export const LIVE_SETTLE_LIMITS=Object.freeze({guides:24,controls:360,dt:1/45});
+export function createGuideSimulation(guides,options={},surface=null){
+ const initial=validateSettleOptions(options),states=[];
+ if(!Array.isArray(guides)||!guides.length||guides.length>LIVE_SETTLE_LIMITS.guides||new Set(guides.map(g=>g?.id)).size!==guides.length)throw Error('Live gravity is limited to 24 guides. Choose a selected guide or smaller layer; static Settle supports larger groups.');
+ if(initial.collision)requireSurface(surface);
+ for(const raw of guides){
+  const g=validateGuide(raw),rest=refine(g.points),p=rest.map(q=>q.slice()),ls=lengths(rest);
+  const total=ls.reduce((s,l)=>s+l,0);
+  if(!initial.tipLock&&Math.abs(dot(sub(p.at(-1),p[0]),[0,1,0]))>total*.995){
+   let n=[g.normal[0],0,g.normal[2]],l=length(n);if(l<.08){n=[0,0,-1];l=1}
+   for(let i=1;i<p.length;i++)addScaled(p[i],n,.0002*i/(l*(p.length-1)));
+  }
+  const baseline=collisionSamples(g,surface,initial);
+  states.push({g,rest,p,prev:rest.map(q=>q.slice()),ls,two:rest.slice(2).map((q,i)=>distance(q,rest[i])),total,baseline,current:g,safe:rest.map(q=>q.slice()),safeMetric:baseline,cache:new Map()});
+ }
+ const controls=states.reduce((n,s)=>n+s.p.length-1,0);
+ if(controls>LIVE_SETTLE_LIMITS.controls)throw Error('Live gravity is limited to 360 moving controls. Choose a smaller layer.');
+ let ticks=0,grab=null;
+ function output(){return states.map(s=>s.current)}
+ function grabPoint(id,index,target){
+  const s=states.find(s=>s.g.id===id);
+  if(!s||!Number.isInteger(index)||index<=0||index>=s.current.points.length||initial.tipLock&&index===s.current.points.length-1||!Array.isArray(target)||target.length!==3||!target.every(x=>finiteRange(x,-10,10)))return false;
+  const at=Math.min(s.p.length-1,Math.max(1,Math.round(index*(s.p.length-1)/(s.current.points.length-1))));
+  grab={id,index:at,target:target.slice()};return true
+ }
+ function moveGrab(target){if(grab&&Array.isArray(target)&&target.length===3&&target.every(x=>finiteRange(x,-10,10)))grab.target=target.slice()}
+ function step(changes={}){
+  const o=validateSettleOptions({...initial,gravity:changes.gravity??initial.gravity,stiffness:changes.stiffness??initial.stiffness});
+  const damping=changes.damping??.55,friction=changes.friction??.5;
+  if(!finiteRange(damping,0,1)||!finiteRange(friction,0,1))throw Error('Invalid live damping or surface friction.');
+  let changed=0,guarded=0,maxPenetration=0,maxRelativeLengthError=0,contacts=0;
+  for(const s of states){
+   const {g,p,prev,rest,ls,two,cache}=s,dt=LIVE_SETTLE_LIMITS.dt;
+   for(let i=1;i<p.length;i++){
+    if(!free(i,p,o))continue;
+    const old=p[i].slice(),v=sub(p[i],prev[i]),speed=length(v);
+    const d=(.96-.66*damping)*Math.min(1,.012/Math.max(speed,1e-12));
+    addScaled(p[i],v,d);
+    p[i][1]-=o.gravity*9.81*dt*dt*(1-.80*o.stiffness);
+    addScaled(p[i],sub(rest[i],p[i]),.07*o.stiffness*o.stiffness);
+    prev[i]=old;
+   }
+   for(let it=0;it<5;it++){
+    if(grab?.id===g.id&&free(grab.index,p,o)){
+     const q=p[grab.index],delta=sub(grab.target,q),v=length(delta);addScaled(q,delta,Math.min(.45,.012/Math.max(v,1e-12)));
+    }
+    if(o.stiffness>0){
+     for(let i=0;i<two.length;i++)constrainPair(p,i,i+2,two[i],o.stiffness*.35,o);
+     if(free(1,p,o))addScaled(p[1],sub(rest[1],p[1]),o.stiffness*.10);
+    }
+    constrainLengths(p,ls,o,(it+ticks)%2===0);
+    if(it===1||it===4)projectContact(p,surface,o,it===4,.001,cache);
+   }
+   for(let j=0;j<(o.tipLock?22:10);j++){
+    constrainLengths(p,ls,o,j%2===0);
+    if(j%4===1)projectContact(p,surface,o,true,.001,cache);
+   }
+   if(!o.tipLock)for(let i=0;i<ls.length;i++){
+    const d=sub(p[i+1],p[i]),l=length(d);if(l>1e-12)p[i+1]=p[i].map((x,k)=>x+d[k]*ls[i]/l)
+   }
+   const e=error(p,ls);
+   let candidate=null,m=null;
+   if(bounded(p)&&e<=.008){
+    try{
+     candidate=validateGuide({...g,points:p});m=collisionSamples(candidate,surface,o);
+     if(m.maxPenetration>s.baseline.maxPenetration+.00055||m.sum/Math.max(1,m.samples)>s.baseline.sum/Math.max(1,s.baseline.samples)+.0002)candidate=null;
+    }catch{candidate=null}
+   }
+   if(candidate){
+    changed+=Number(candidate.points.some((q,i)=>!s.current.points[i]||distance(q,s.current.points[i])>1e-7));
+    s.current=candidate;s.safe=p.map(q=>q.slice());s.safeMetric=m;
+    maxRelativeLengthError=Math.max(maxRelativeLengthError,e);
+    // Coulomb-like tangential velocity attenuation at near-surface control
+    // samples. No swept segment or strand-strand friction is claimed.
+    if(o.collision&&friction)for(let i=1;i<p.length;i++)if(free(i,p,o)){
+     const h=surface.closest(p[i]);if(h.signedDistance<=o.clearance+.0025){
+      const v=sub(p[i],prev[i]),normal=dot(v,h.normal);
+      for(let k=0;k<3;k++)prev[i][k]+=friction*(v[k]-normal*h.normal[k]);
+     }
+    }
+   }else{
+    guarded++;
+    // Roll back to last feasible shape and clear injected velocity rather
+    // than display or commit an unsafe transient.
+    for(let i=0;i<p.length;i++){p[i]=s.safe[i].slice();prev[i]=s.safe[i].slice()}
+    cache.clear();
+   }
+   contacts+=s.safeMetric.contacts;maxPenetration=Math.max(maxPenetration,s.safeMetric.maxPenetration);
+  }
+  ticks++;
+  return {guides:output(),report:{ticks,changed,guarded,contacts,maxPenetration,maxRelativeLengthError,controls}};
+ }
+ return {guides:output,step,grab:grabPoint,drag:moveGrab,release(){grab=null},controls,count:states.length};
+}
