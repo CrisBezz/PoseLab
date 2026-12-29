@@ -1,7 +1,7 @@
 // H11 surface-aware shaping for the existing editable guide/ribbon owner.
 // All lengths are metres. No extra card geometry, project schema or UV owner.
 import {TriangleNearest} from '../Studio/own-rig.js?v=P51.0';
-import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H4.0';
+import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H19.0';
 
 export const DEFAULT_CARD_SHAPE=Object.freeze({tipLock:false,ridge:0,sink:0,ridgeCenter:.5,ridgeRadius:.35,collision:false,clearance:.002,combX:0,combZ:0});
 const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),

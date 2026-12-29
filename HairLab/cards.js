@@ -1,1 +1,1 @@
-export * from '../Studio/hair-cards.js?v=H4.0';
+export * from '../Studio/hair-cards.js?v=H19.0';

@@ -2,7 +2,7 @@
 // origin; shortest paths along actual triangulated surface edges prevent
 // a paint stroke from jumping between geometrically close separate surfaces.
 import {TriangleNearest} from '../Studio/own-rig.js';
-import {MAX_GUIDES,MAX_POINTS,GROUPS,defaultStyle,makeGuide,reRoot,validateGuide} from '../Studio/hair-cards.js';
+import {MAX_GUIDES,MAX_POINTS,GROUPS,defaultStyle,makeGuide,reRoot,validateGuide} from '../Studio/hair-cards.js?v=H19.0';
 const NEUTRAL=.5,MAX_BYTE=254,CHANNELS=['density','length'];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -188,7 +188,9 @@ export function applyScalpMasks(guides,masks,brush,{applyDensity=true,applyLengt
   const fallbackGroup=GROUPS.includes(group)&&!hidden.includes(group)?group:GROUPS.find(k=>!hidden.includes(k));
   if(fallbackGroup)for(const [i,d] of candidates){
    if(current.length>=maxGuides)break;
-   const p=brush.point(i),spacing=.008+(1-d)*.012;
+   // Strong density strokes may seed approximately 5 mm-spaced roots;
+   // weaker strokes retain the broad spacing and respect existing roots.
+   const p=brush.point(i),spacing=.005+(1-d)*.015;
    if(current.some(g=>distance(g.points[0],p)<spacing))continue;
    let template=null,best=Infinity;for(const g of templates){const e=distance(g.points[0],p);if(e<best){best=e;template=g}}
    const hit=projectRoot?projectRoot(p):brush.surface(p,{normalHint:template?.normal});

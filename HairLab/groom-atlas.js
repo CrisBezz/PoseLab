@@ -1,7 +1,7 @@
 // H12: bake actual sampled 3D fibres to the UV space of their source ribbons.
 // Existing export/preview uses four shared, vertically oriented 256x512 tiles;
 // this is a representative multi-guide projection, not a unique texture per card.
-import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H4.0';
+import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H19.0';
 import {ATLAS_WIDTH,ATLAS_HEIGHT,TILE_COUNT,TILE_WIDTH,atlasUVs,tileFor,
  validateAppearance,validateImportedPixels,encodeAtlas} from './appearance.js?v=H4.0';
 

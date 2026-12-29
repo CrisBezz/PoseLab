@@ -3,7 +3,7 @@
 import * as T from './vendor/three.module.js';
 import {validateAppearance,tileFor,atlasUVs} from './hair-appearance.js?v=H4.0';
 export const GROUPS=['Fringe','Sides','Crown','Back'], COLORS=['#906745','#785239','#8a6244','#6f4c35'];
-export const MAX_GUIDES=240,MAX_POINTS=64;
+export const MAX_GUIDES=720,MAX_POINTS=64;
 const vec=p=>new T.Vector3(...p), arr=v=>v.toArray(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const defaultStyle=()=>({width:.035,taper:.18,twist:0,segments:12,arch:.28});
 const range=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;

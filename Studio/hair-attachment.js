@@ -3,11 +3,11 @@
 import * as T from './vendor/three.module.js';
 import {headMap,HEAD_V,HEAD_Q,parseHeadPack} from './head-transfer.js?v=P13.1';
 import {TriangleNearest} from './own-rig.js?v=P51.0';
-import {GROUPS,collectCards,validateProject} from './hair-cards.js?v=H4.0';
+import {GROUPS,collectCards,validateProject} from './hair-cards.js?v=H19.0';
 import {defaultAppearance,renderAtlas,ATLAS_WIDTH,ATLAS_HEIGHT} from './hair-appearance.js?v=H4.0';
 import {encodeHairPNG} from './hair-png.js?v=H4.0';
 import {hairCutoutPixels} from './hair-nom.js?v=H4.0';
-export const HAIR_PROJECT_MAX=9*1024*1024;
+export const HAIR_PROJECT_MAX=12*1024*1024;
 const vec=(a,i)=>new T.Vector3().fromArray(a,i*3);
 export function canonicalHairHead(template,topology){
  if(template.length!==37105*3||topology.quads.length!==37000*4)throw Error('Unrecognized GNM reference.');
@@ -47,7 +47,7 @@ export function prepareHairGeometry(project,source){
  return {mesh,anchors,offsets,upper,sourceRadius:radius(positions,upper),maxDistance};
 }
 export async function parseHairProject(raw,template,topology){
- if(typeof raw!=='string'||raw.length>HAIR_PROJECT_MAX)throw Error('Hair project exceeds 9 MiB.');
+ if(typeof raw!=='string'||raw.length>HAIR_PROJECT_MAX)throw Error('Hair project exceeds 12 MiB.');
  const project=validateProject(JSON.parse(raw));
  if(!project.guides.some(g=>!project.hidden.includes(g.group)))throw Error('Show some hair cards in HairLab before attaching.');
  const pack=project.head?await parseHeadPack(project.head):null;

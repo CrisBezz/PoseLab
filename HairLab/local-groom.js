@@ -1,7 +1,7 @@
 // Original local static grooming operations. No dynamics or scalp collision
 // simulation. All operations work on the authoritative editable guide spine.
 import * as T from '../Studio/vendor/three.module.js';
-import {MAX_POINTS,validateGuide} from '../Studio/hair-cards.js';
+import {MAX_POINTS,validateGuide} from '../Studio/hair-cards.js?v=H19.0';
 const V=p=>new T.Vector3(...p),A=v=>v.toArray();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sm=v=>{const t=clamp(v,0,1);return t*t*(3-2*t)};
 const axis=[1,0,0],finite=p=>p?.length===3&&Array.from(p).every(Number.isFinite);

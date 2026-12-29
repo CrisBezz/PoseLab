@@ -1,6 +1,6 @@
 // H16: bridge between two editable card guides on the actual reference scalp.
 // Existing H1 ribbon, UV and project formats remain authoritative.
-import {MAX_GUIDES,GROUPS,ribbon,validateGuide,makeGuide,mirrorGuide,reRoot} from './cards.js?v=H4.0';
+import {MAX_GUIDES,GROUPS,ribbon,validateGuide,makeGuide,mirrorGuide,reRoot} from './cards.js?v=H19.0';
 import {tileFor} from './appearance.js?v=H4.0';
 
 const minRootSpacing=.00065, maxRootSpan=.15, maxRootShift=.045;
@@ -27,7 +27,7 @@ function optionsFor(input={},surface,count,source=[]){
   if(old&&JSON.stringify(old)!==JSON.stringify(g))throw Error('Conflicting guide identities.');
   known.set(g.id,g);
  }
- if(known.size+count>MAX_GUIDES)throw Error('240 card limit reached. Reduce bridge count.');
+ if(known.size+count>MAX_GUIDES)throw Error(MAX_GUIDES+' card limit reached. Reduce bridge count.');
  for(let i=0;i<count;i++)if(known.has(nextId+i))throw Error('Bridge guide IDs overlap existing cards.');
  return {nextId,clearance,rootFn:projectRoot,known:[...known.values()],surface};
 }
@@ -83,7 +83,7 @@ function ensureCard(g){
 /**
  * Fill a neighboring root gap with n new editable guides. No existing source
  * object changes. Options nextId (required), count 1..24, group, segments,
- * existingGuides (for the 240-card cap/root spacing), clearance in metres.
+ * existingGuides (for the guide cap/root spacing), clearance in metres.
  * Supply the H11 createHairSurface result or projectRoot(point,normal)
  * callback returning an already-offset real scalp point and normal.
  */

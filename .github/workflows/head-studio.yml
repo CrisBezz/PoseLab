@@ -18,6 +18,7 @@ jobs:
       - run: python scripts/hydrate-head-test-assets.py
       - run: node scripts/build-hair-head.mjs --check
       - run: node scripts/test-hairlab.mjs
+      - run: POSEL_HAIR_DENSE_FIXTURE=/tmp/h19-dense.posehair node scripts/test-hair-capacity.mjs
       - run: node scripts/test-hair-appearance.mjs
       - run: node scripts/test-hair-groom.mjs
       - run: node scripts/test-hair-strands.mjs
@@ -62,6 +63,7 @@ jobs:
           python scripts/smoke-hair-appearance.py
           python scripts/smoke-hair-groom.py
           python scripts/smoke-hair-fibre.py
+          python scripts/smoke-hair-live-render.py
           python scripts/smoke-hair-starters.py
           python scripts/smoke-hair-sisir-tools.py
           python scripts/smoke-hair-render-polish.py
@@ -69,6 +71,7 @@ jobs:
           python scripts/smoke-hair-environment.py
           python scripts/check-hair-locks.py /tmp/nom_file.py /tmp/hair-groom-smoke/sculpt-locks.nom
           POSEL_HAIR_HEAD_FIXTURE=/tmp/head-pack.poseheadmesh POSEL_HAIR_BAKED_FIXTURE=/tmp/hair-sisir-smoke/atlas-baked.posehair python scripts/smoke-hair-attachment.py
+          POSEL_HAIR_BAKED_FIXTURE=/tmp/h19-dense.posehair python scripts/smoke-hair-attachment.py
           python scripts/smoke-hair-offline.py
           python scripts/smoke-face-zones.py
           python scripts/smoke-signed-face-zones.py

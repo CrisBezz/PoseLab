@@ -2,7 +2,7 @@
 // One representative card or closed tube per guide, derived from the actual
 // generated strand cloud rather than the unmodified input card. Units metres.
 import * as T from '../Studio/vendor/three.module.js';
-import {GROUPS,MAX_GUIDES,validateGuide} from './cards.js?v=H4.0';
+import {GROUPS,MAX_GUIDES,validateGuide} from './cards.js?v=H19.0';
 const V=p=>new T.Vector3(...p),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const option=(n,a,b,label)=>{if(typeof n!=='number'||!Number.isFinite(n)||n<a||n>b)throw Error('Invalid '+label+'.');return n};
 const integer=(n,a,b,label)=>{if(!Number.isInteger(n))throw Error('Invalid '+label+'.');return option(n,a,b,label)};

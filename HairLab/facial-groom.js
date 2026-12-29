@@ -3,7 +3,7 @@
 // the current indexed GNM identity with the exact same triangle barycentrics.
 // No face-shaped proxy, generic sphere, or automatic likeness inference.
 import * as T from '../Studio/vendor/three.module.js';
-import {GROUPS,MAX_GUIDES,makeGuide} from './cards.js?v=H4.0';
+import {GROUPS,MAX_GUIDES,makeGuide} from './cards.js?v=H19.0';
 export const FACIAL_STYLES=Object.freeze([
  {id:'brows',label:'Natural eyebrows',count:44,defaultGroup:'Fringe'},
  {id:'moustache',label:'Natural moustache',count:38,defaultGroup:'Sides'},

@@ -53,10 +53,10 @@ with sync_playwright() as p:
  c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});c.detach()
  assert neq(a,image('orbit')) and save('orbit')==before
  page.locator('#projectFile').set_input_files(str(out/'render.posehair'));ready('3,840 fibres');assert save('reopened')==before
- page.locator('[data-mode=draw]').click();assert page.locator('#renderToggle').get_attribute('aria-pressed')=='false'
+ page.locator('[data-mode=draw]').click();assert page.locator('#renderToggle').get_attribute('aria-pressed')=='true'
  assert page.locator('[data-mode=draw]').get_attribute('aria-pressed')=='true'
  after=save('back-to-groom');assert after['guides']==base['guides'] and after['strandSettings']==base['strandSettings']
- page.set_viewport_size({'width':820,'height':1180});page.locator('#renderToggle').click();ready('3,840 fibres');page.wait_for_timeout(350);page.screenshot(path=str(out/'portrait.png'))
+ page.set_viewport_size({'width':820,'height':1180});ready('3,840 fibres');page.wait_for_timeout(350);page.screenshot(path=str(out/'portrait.png'))
  assert not errors,errors
  print('PASS H8 actual WebGL fibre render, Fine density, fibre-only shadows, thickness/gloss/coverage, studio light, PNG, exact NOM bytes and saved author data, gesture exit and portrait; default build+first screenshot %.2fs cloud software GPU'%elapsed)
  b.close()

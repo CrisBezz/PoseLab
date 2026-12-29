@@ -1,6 +1,6 @@
 // HairLab H6: actual individual 3D centerlines generated from the authoritative
 // H1 card/ribbon spline. Not a texture simulation, physical simulation or Sisir code.
-import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H4.0';
+import {MAX_GUIDES,ribbon,validateGuide} from './cards.js?v=H19.0';
 
 export const MAX_STRANDS=4096;
 export const DEFAULT_STRAND_OPTIONS=Object.freeze({

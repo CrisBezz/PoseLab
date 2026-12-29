@@ -2,7 +2,7 @@
 // head surface. All presets are editable H1 guides, not imported mesh assets.
 // World metres, Y up, face +Z. Caller supplies the canonical/fitted scalp ray.
 import * as T from '../Studio/vendor/three.module.js';
-import {makeGuide,MAX_GUIDES} from './cards.js?v=H4.0';
+import {makeGuide,MAX_GUIDES} from './cards.js?v=H19.0';
 
 export const STARTER_STYLES=Object.freeze([
  {id:'sidepart',label:'Side-part sweep',strandSettings:{density:24,clump:.38,curl:.06,flyaways:.035,lengthVariation:.18,width:.88}},

@@ -21,8 +21,8 @@ import {expressionPresets,mountExpressionGallery} from './expression-presets.js?
 import {parseHeadPack,readHeadHandoff} from './head-transfer.js?v=P13.1';
 import {defaultHeadSettings,validateHeadSettings,splitCanonical,subsetBody,bodySurfaceIndices,bodyWireIndices,headTriangles,mappedBinding,posedAttachment,unifiedVertices,originalHeadVertices,posedIndexedAttachment,mappedIndexedHeadBinding,replaceIndexedHead} from './head-assembly.js?v=P60.0';
 import {assemblyNOM} from './assembly-nom.js?v=P13.1';
-import {parseHairProject,hairSourceMatches,headVertices,applyHairGeometry,hairTexture,hairTriangles,hairEdges,HAIR_PROJECT_MAX} from './hair-attachment.js?v=H4.0';
-import {readHairHandoff} from './hair-handoff.js?v=H4.0';
+import {parseHairProject,hairSourceMatches,headVertices,applyHairGeometry,hairTexture,hairTriangles,hairEdges,HAIR_PROJECT_MAX} from './hair-attachment.js?v=H19.0';
+import {readHairHandoff} from './hair-handoff.js?v=H19.0';
 import {appendTexturedHairNOM,texturedHairNOM} from './hair-nom.js?v=H4.0';
 import {buildTexturedHairGLB} from './hair-textured-glb.js?v=H4.0';
 import {referenceSheet} from './reference-sheet.js?v=P10.3';
@@ -34,7 +34,7 @@ import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,fini
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P60.0';
 import {fitRenderedProportions,PROPORTION_VERTEX_LIMIT,PROPORTION_TRIANGLE_LIMIT} from './own-proportions.js?v=P60.0';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P60.2';
+import {setupOffline} from './offline-ui.js?v=P60.3';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -713,7 +713,7 @@ function hairPanel(p){
  const msg=document.createElement('p');msg.textContent=ownCharacter?'Hair attachment requires the standard GNM body. Return to GNM before attaching.':'Use a hairstyle made on the neutral GNM head, or the exact fitted Head Studio identity. Hair remains a separate textured quad mesh. No arbitrary Own or multires head binding.';p.append(msg);
  const link=document.createElement('a');link.href=$('hairLabLink').href;link.target='_blank';link.rel='noopener';link.className='workspace-link';link.textContent='Open HairLab ↗';p.append(link);
  const latest=panelButton('Use latest hairstyle',()=>loadHair(readHairHandoff));latest.className='wide accent';latest.disabled=!!ownCharacter||ownBusy;p.append(latest);
- const label=document.createElement('label');label.className='file-label';label.textContent='Or open HairLab project (.posehair)';const input=document.createElement('input');input.type='file';input.className='native-file';input.setAttribute('aria-label','Open HairLab project');input.disabled=!!ownCharacter||ownBusy;input.onchange=()=>{const f=input.files[0];input.value='';if(!f)return;loadHair(async()=>{if(f.size>HAIR_PROJECT_MAX)throw Error('Hair project exceeds 9 MiB.');return f.text()})};label.append(input);p.append(label);
+ const label=document.createElement('label');label.className='file-label';label.textContent='Or open HairLab project (.posehair)';const input=document.createElement('input');input.type='file';input.className='native-file';input.setAttribute('aria-label','Open HairLab project');input.disabled=!!ownCharacter||ownBusy;input.onchange=()=>{const f=input.files[0];input.value='';if(!f)return;loadHair(async()=>{if(f.size>HAIR_PROJECT_MAX)throw Error('Hair project exceeds 12 MiB.');return f.text()})};label.append(input);p.append(label);
  const source=document.createElement('label');source.className='row';const text=document.createElement('span');text.textContent='Use source fitted head if needed';const check=document.createElement('input');check.type='checkbox';check.checked=useSourceHead;check.onchange=()=>useSourceHead=check.checked;source.append(text,check);p.append(source);
  const note=document.createElement('p');note.textContent='When enabled, a mismatched fitted hairstyle replaces the current head with its saved source identity, without changing the body pose.';p.append(note);
  if(hairAttachment){

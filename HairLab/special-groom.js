@@ -1,7 +1,7 @@
 // Original specialist guide geometry. All edits use the accepted HairLab
 // guide/card/strand pipeline; no new guide type or proprietary Sisir data.
 import * as T from '../Studio/vendor/three.module.js';
-import {makeGuide,validateGuide,defaultStyle,MAX_GUIDES,MAX_POINTS,GROUPS,COLORS} from './cards.js?v=H4.0';
+import {makeGuide,validateGuide,defaultStyle,MAX_GUIDES,MAX_POINTS,GROUPS,COLORS} from './cards.js?v=H19.0';
 const V=p=>new T.Vector3(...p),A=v=>v.toArray(),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const finite=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
 const vec3=p=>Array.isArray(p)&&p.length===3&&p.every(x=>finite(x,-10,10));
@@ -181,7 +181,7 @@ export function parseGuidesPLY(text,{projectRoot,group='Crown',firstId=1,style=d
   const key=lid+':'+cid;
   if(key!==last){
    if(curves.has(key)||anchor!==1)throw Error('Curves must be contiguous and begin with exactly one anchor.');
-   if(curves.size>=MAX_GUIDES)throw Error('Guide count exceeds the 240 guide limit.');
+   if(curves.size>=MAX_GUIDES)throw Error('Guide count exceeds the '+MAX_GUIDES+' guide limit.');
    curves.set(key,{lid,points:[coord]});last=key
   }else{
    const c=curves.get(key);if(anchor!==0||c.points.length>=MAX_POINTS)throw Error('Curve exceeds 64 points or has duplicate anchors. Simplify the guide first.');

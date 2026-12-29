@@ -12,3 +12,6 @@ details summary{cursor:pointer;color:#e7c897;font-size:13px;font-weight:700;min-
 .mask-legend{display:grid;grid-template-columns:repeat(3,1fr);font-size:10px;text-align:center;background:linear-gradient(90deg,#c03f50,#858a91,#32b779);border-radius:7px;padding:7px 3px;margin:6px 0;color:white;text-shadow:0 1px 3px #000}
 #maskDone{background:var(--accent);color:#1c1813}#scalpTools input[type=checkbox],#cardShapeTools input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
 .facial-styles{display:grid;grid-template-columns:1fr 1fr;gap:5px}.facial-styles button{margin:0}.facial-styles+label{margin-top:10px}#bridgeMirror,#replaceFacial{width:24px;height:24px;accent-color:var(--accent)}
+
+/* Maintain a visible way out of any live shape transaction, even when scrolled. */
+#panel{min-height:0;touch-action:pan-y;-webkit-overflow-scrolling:touch}#previewActions{position:sticky;top:0;z-index:4;background:var(--panel);border:1px solid var(--accent);padding:7px;margin-bottom:8px;border-radius:8px;color:var(--accent);font-size:12px}#previewActions .row{margin-top:4px}#previewActions button{margin:0}#panel [inert]{opacity:.55}
