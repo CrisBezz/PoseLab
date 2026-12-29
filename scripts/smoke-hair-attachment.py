@@ -32,7 +32,7 @@ with sync_playwright() as p:
   with pg.expect_download() as d:pg.locator('#'+id).click()
   f=out/path;d.value.save_as(f);return f.read_bytes()
  def save(pg,name):return json.loads(dl(pg,'save',name+'.poselab'))
- hair=page(root+'HairLab/');hair.wait_for_selector('#loading',state='hidden',timeout=60000)
+ hair=page(root+'HairLab/?tools=all');hair.wait_for_selector('#loading',state='hidden',timeout=60000)
  baked=os.environ.get('POSEL_HAIR_BAKED_FIXTURE')
  if baked:
   hair.locator('#projectFile').set_input_files(baked);hair.wait_for_function("document.querySelector('#hint').textContent.includes('reopened')")

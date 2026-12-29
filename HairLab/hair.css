@@ -15,3 +15,103 @@ details summary{cursor:pointer;color:#e7c897;font-size:13px;font-weight:700;min-
 
 /* Maintain a visible way out of any live shape transaction, even when scrolled. */
 #panel{min-height:0;touch-action:pan-y;-webkit-overflow-scrolling:touch}#previewActions{position:sticky;top:0;z-index:4;background:var(--panel);border:1px solid var(--accent);padding:7px;margin-bottom:8px;border-radius:8px;color:var(--accent);font-size:12px}#previewActions .row{margin-top:4px}#previewActions button{margin:0}#panel [inert]{opacity:.55}
+
+/* H21 guide-first modules: permanent layer list and contextual inspector. */
+#workflowNav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;background:#151b23;border-bottom:1px solid var(--line);padding:5px 9px}
+.workflow-steps{display:flex;gap:5px;flex:1}
+#workflowNav button{min-height:37px;border-radius:6px;padding:6px 13px;font-size:13px}
+.workflow-steps button{min-width:90px}
+#workflowNav button[data-workspace=all]{font-size:11px;color:#c3ccd6}
+#workflowNav button[data-workspace=all][aria-pressed=true]{color:#1c1813}
+#workflowInspector{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:3px 0 7px;margin-bottom:3px}
+#workflowTitle{font-size:14px;font-weight:700;color:var(--accent);margin:0 0 8px}
+#workflowPages{display:flex;flex-wrap:wrap;gap:4px}
+#workflowPages button{width:auto;flex:1;min-width:52px;padding:5px 6px;min-height:35px;font-size:12px;margin:0;border-radius:5px}
+#workflowAdvice{margin:7px 0 1px;line-height:1.3}
+#layerRail{width:140px;background:#181e26;border-left:none;border-right:1px solid var(--line);padding:10px 8px;overflow-y:auto}
+#layerRail #groups{display:flex;flex-direction:column;gap:5px}
+#layerRail .group{gap:3px}
+#layerRail .group button[data-eye]{width:30px;min-height:36px}
+#layerRail .group button[data-group]{justify-content:flex-start;padding:5px 7px}
+#layerRail #stats{font-size:11px;line-height:1.5;padding-top:10px;border-top:1px solid var(--line)}
+#layerRail.locked{opacity:.6}
+body:not([data-workspace=all]) #panel{width:290px}
+body:not([data-workspace=all]) #panel section{padding:8px 0;margin:0 0 4px}
+body:not([data-workspace=all]) #panel .slider{margin:6px 0}
+body:not([data-workspace=all]) #previewActions{top:99px;z-index:6}
+body:not([data-workspace=all]) .viewbar{gap:4px}
+body:not([data-workspace=all]) .viewbar button{min-height:34px;font-size:11px;padding:6px 8px}
+body:not([data-workspace=all]) #modes button{min-height:37px;font-size:12px;padding:6px 8px}
+#workflowNav [aria-pressed=true],#workflowPages [aria-pressed=true]{background:#4b80bd;color:white;border-color:#6c9bd2}
+#workflowNav [data-workspace=all][aria-pressed=true]{background:var(--accent);color:#1c1813}
+.region-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.region-grid button{margin:0;font-size:12px;min-height:37px}
+.region-grid button[aria-pressed=true]{background:#3b719d;border-color:#82c3e6;color:white}
+#guideQuickActions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#guideQuickActions button{margin:0}
+#guideQuickActions [aria-pressed=true]{color:#191b20}
+#workflowLibraryButtons{display:flex;gap:4px}
+@media(max-width:1050px){#layerRail{width:111px;padding:8px 5px}.layer-description{display:none}#layerRail .group button[data-group]{font-size:11px;padding:5px}#layerRail .group button[data-eye]{width:26px}body:not([data-workspace=all]) #panel{width:270px}}
+@media(max-width:860px) and (orientation:portrait),(max-width:740px){
+ body:not([data-workspace=all]) main{flex-direction:column}
+ #layerRail{width:100%;max-height:none;flex:none;display:flex;align-items:center;gap:8px;border-right:0;border-bottom:1px solid var(--line);padding:4px 8px;overflow:hidden;}
+ #layerRail h2{font-size:11px;margin:0;white-space:nowrap}
+ #layerRail #layerGroupMount{flex:1;min-width:0}
+ #layerRail #groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0}
+ #layerRail .group{gap:0}
+ #layerRail .group button[data-group]{min-height:32px;flex:1;min-width:0;justify-content:center;padding:4px 2px;font-size:11px}
+ #layerRail .group button[data-eye]{width:22px;min-height:32px;padding:0}
+ #layerRail #layerStatsMount{display:none}
+ body:not([data-workspace=all]) #panel{width:100%;max-height:43%;border:0;border-top:1px solid var(--line);padding:7px 12px}
+ body:not([data-workspace=all]) #panel section{max-width:100%}
+ #workflowNav{gap:4px;padding:4px}
+ .workflow-steps{gap:3px;min-width:0}
+ #workflowNav button{min-width:0;flex:1;font-size:11px;padding:5px 7px;white-space:nowrap}
+ #workflowNav button[data-workspace=all]{flex:none}
+ body:not([data-workspace=all]) #previewActions{top:92px}
+}
+@media(max-width:450px){#layerRail h2{display:none}#workflowTitle{font-size:12px}#workflowAdvice{font-size:10px}#workflowNav button{padding:5px 4px}}
+body[data-workspace=all] #workflowNav{padding:0;border:0;background:none;min-width:0}
+body[data-workspace=all] #workflowNav button{min-width:0;min-height:35px;font-size:11px;padding:6px}
+body[data-workspace=all] #workflowNav button:not([data-workspace=guides]){display:none}
+body[data-workspace=guides] .hair-workflow-only{display:none!important}
+/* Compact touch-first setup: no five-page inspector hunt for the next action. */
+#layerRail h2{font-size:13px;line-height:1.3;color:#e7c897;margin:0 0 8px}
+#workflowPages button{min-width:0;flex:1;padding:5px 4px;font-size:11px;white-space:nowrap}
+#workflowInspector{padding:2px 0 5px}
+#workflowTitle{margin-bottom:5px}
+#workflowAdvice{margin:5px 0 0;font-size:10.5px}
+body:not([data-workspace=all]) #panel section h2{margin-bottom:6px;font-size:12px;letter-spacing:.035em}
+body:not([data-workspace=all]) #panel section p.subtle{font-size:10.5px;margin:4px 0 6px;line-height:1.3}
+body:not([data-workspace=all]) #panel section .row button{min-height:35px;padding:5px;margin-bottom:2px}
+body:not([data-workspace=all]) .region-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:4px}
+body:not([data-workspace=all]) .region-grid button{font-size:11px;min-height:34px;padding:4px 2px}
+body:not([data-workspace=all]) #guideQuickActions button{min-height:34px;padding:5px;font-size:12px}
+body:not([data-workspace=all]) #guideEditSection #selection{font-size:11px;margin:5px 0}
+body:not([data-workspace=all]) #guideEditSection .group-select{margin:3px 0 0}
+body:not([data-workspace=all]) #guideEditSection .slider{margin:4px 0}
+body:not([data-workspace=all]) #guideEditSection .slider input{height:22px}
+body:not([data-workspace=all]) #guideEditSection .compact-secondary{min-height:31px;font-size:11px;padding:4px;margin:0}
+body:not([data-workspace=all])[data-guide-selected=false] .selected-guide-length{display:none}
+body:not([data-workspace=all])[data-guide-mode=edit][data-guide-selected=true] .new-guide-length{display:none}
+body:not([data-workspace=all]) #previewActions{top:83px}
+@media(min-width:600px) and (max-width:860px) and (orientation:portrait){
+ body[data-workspace=guides][data-workflow-page=start] #panel{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
+ body[data-workspace=guides][data-workflow-page=start] #workflowInspector,body[data-workspace=guides][data-workflow-page=start] #previewActions{grid-column:1/-1}
+ body[data-workspace=guides][data-workflow-page=start] #regionSection{grid-column:1}
+ body[data-workspace=guides][data-workflow-page=start] #guideEditSection{grid-column:2}
+ body[data-workspace=hair][data-workflow-page=fill] #regionSection{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+ #layerRail h2{margin:0}
+}
+
+body:not([data-workspace=all]) #previewActions{top:var(--inspector-height,90px)}
+.guide-selection-row{display:flex;align-items:center;gap:4px}.guide-selection-row #selection{flex:1}.guide-selection-row button{width:auto;min-height:31px;margin:0;font-size:11px;padding:4px 7px}
+@media(min-width:600px) and (max-width:860px) and (orientation:portrait){#layerRail .group button[data-eye]{width:33px;min-height:34px}}
+
+#layerRail .group button[data-group]{gap:4px;position:relative}
+#layerRail .group button[data-group]::before{content:'';width:7px;height:7px;flex:none;border-radius:2px;background:var(--layer-color);outline:1px solid #ffffff40}
+#layerRail .group button[data-group]::after{content:attr(data-count);font-size:10px;opacity:.65;margin-left:auto}
+@media(max-width:1050px) and (orientation:landscape){#layerRail .group button[data-group]::after{display:none}}
+@media(max-width:560px){#layerRail .group button[data-group]::before,#layerRail .group button[data-group]::after{display:none}}
+
+body:not([data-workspace=all]) #panel .group-select input[type=checkbox]{width:23px;height:23px;margin:0 2px 0 7px;flex:none;accent-color:var(--accent)}

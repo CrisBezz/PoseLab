@@ -1,0 +1,164 @@
+// H21. Original, deterministic position-based guide settling. Coordinates in
+// metres, Y up. Only centreline particles and sampled spline contact are
+// constrained; this is not a strand/strand or swept-card collision solver.
+// The inactive guide set, material, UV, width, taper and root are untouched.
+import {MAX_GUIDES,validateGuide,ribbon} from './cards.js?v=H19.0';
+
+export const DEFAULT_SETTLE=Object.freeze({gravity:1,stiffness:.45,collision:true,clearance:.002,tipLock:false,steps:24});
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), sub=(a,b)=>a.map((x,i)=>x-b[i]), length=a=>Math.hypot(...a), distance=(a,b)=>length(sub(a,b)), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), blend=(a,b,t)=>a.map((x,i)=>x*(1-t)+b[i]*t);
+const addScaled=(p,d,k)=>{for(let i=0;i<3;i++)p[i]+=d[i]*k};
+function finiteRange(x,a,b){return typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b}
+export function validateSettleOptions(options={}){
+ if(!options||typeof options!=='object'||Array.isArray(options))throw Error('Invalid guide settling options.');
+ const o={...DEFAULT_SETTLE,...options};
+ for(const [k,a,b] of [['gravity',-1,1],['stiffness',0,1],['clearance',.0005,.008],['steps',4,40]])if(!finiteRange(o[k],a,b))throw Error('Invalid settle '+k+'.');
+ if(!Number.isInteger(o.steps)||typeof o.collision!=='boolean'||typeof o.tipLock!=='boolean')throw Error('Invalid guide settling constraint.');
+ return Object.fromEntries(Object.keys(DEFAULT_SETTLE).map(k=>[k,o[k]]));
+}
+function requireSurface(surface){if(!surface||typeof surface.closest!=='function')throw Error('Use a reference head for guide collision.')}
+function lengths(p){return p.slice(1).map((q,i)=>distance(q,p[i]))}
+function error(p,rest){return Math.max(...lengths(p).map((l,i)=>Math.abs(l-rest[i])/rest[i]),0)}
+function avgY(p){return p.slice(1).reduce((s,q)=>s+q[1],0)/Math.max(1,p.length-1)}
+function bounded(p){return p.every(q=>q.every(v=>Number.isFinite(v)&&Math.abs(v)<=10))}
+function free(i,p,o){return i!==0&&!(o.tipLock&&i===p.length-1)}
+// Expand an unusually sparse straight guide into particles, preserving its
+// exact polyline arc and endpoints. Ordinary edited guide nodes are retained.
+function refine(points){
+ if(points.length>=5)return points.map(p=>p.slice());
+ const out=[points[0].slice()],ls=lengths(points),total=ls.reduce((a,b)=>a+b,0);
+ for(let i=0;i<ls.length;i++){const n=Math.max(1,Math.ceil(ls[i]/Math.max(.004,total/6)));
+  for(let j=1;j<=n;j++)out.push(blend(points[i],points[i+1],j/n))}
+ return out;
+}
+function constrainPair(p,i,j,target,amount,o){
+ const d=sub(p[j],p[i]),l=length(d);if(l<1e-12)return;
+ const a=free(i,p,o)?1:0,b=free(j,p,o)?1:0;if(!a&&!b)return;
+ const x=amount*(l-target)/((a+b)*l);
+ if(a)addScaled(p[i],d,x*a);if(b)addScaled(p[j],d,-x*b);
+}
+function constrainLengths(p,ls,o,reverse=false){
+ for(let i=0;i<ls.length;i++){const j=reverse?ls.length-1-i:i;constrainPair(p,j,j+1,ls[j],1,o)}
+}
+function pushContact(p,i,j,t,surface,o,margin,cache){
+ const a=free(i,p,o)?1-t:0,b=free(j,p,o)?t:0;
+ const den=a*a+b*b;if(den<1e-12)return;
+ const q=i===j?p[i]:blend(p[i],p[j],t),key=i*16+(i===j?0:t*4),known=cache.get(key);
+ // Distance to actual mesh triangles is 1-Lipschitz. If a previously
+ // exterior sample moved less than its safe clearance, no BVH query needed.
+ if(known&&known.distance>o.clearance+margin+distance(q,known.point))return;
+ const h=surface.closest(q);if(h.signedDistance>o.clearance+margin)cache.set(key,{point:q.slice(),distance:h.distance});else cache.delete(key);
+ if(h.signedDistance>=o.clearance+margin)return;
+ const correction=Math.min(.022,o.clearance+margin-h.signedDistance)/den;
+ if(a)addScaled(p[i],h.normal,a*correction);
+ if(b)addScaled(p[j],h.normal,b*correction);
+}
+function projectContact(p,surface,o,midpoints=true,margin=0,cache){
+ if(!o.collision)return;
+ for(let i=1;i<p.length;i++)if(free(i,p,o))pushContact(p,i,i,0,surface,o,margin,cache);
+ if(midpoints)for(let i=0;i<p.length-1;i++){
+  const d=distance(p[i],p[i+1]);if(d>.004)pushContact(p,i,i+1,.5,surface,o,margin,cache);
+  if(d>.022){pushContact(p,i,i+1,.25,surface,o,margin,cache);pushContact(p,i,i+1,.75,surface,o,margin,cache)}
+ }
+}
+function collisionSamples(g,surface,o){
+ if(!o.collision)return {contacts:0,maxPenetration:0,sum:0,samples:0};
+ let contacts=0,maxPenetration=0,sum=0,samples=0;
+ const add=p=>{const d=Math.max(0,o.clearance-surface.closest(p).signedDistance);samples++;if(d>.00005){contacts++;maxPenetration=Math.max(maxPenetration,d);sum+=d}};
+ // Use the same sampled Catmull-Rom centre that the real export ribbon uses.
+ // Root and explicitly locked tip are excluded, but neighboring samples aren't.
+ const r=ribbon({...g,segments:Math.min(40,Math.max(20,g.segments,g.points.length*2))});
+ const n=r.positions.length/9;
+ for(let i=1;i<n-(o.tipLock?1:0);i++)add(Array.from(r.positions.subarray(i*9+3,i*9+6)));
+ for(let i=1;i<g.points.length-(o.tipLock?1:0);i++)add(g.points[i]);
+ return {contacts,maxPenetration,sum,samples};
+}
+export function measureSettleCollision(guide,surface,options={}){
+ const o=validateSettleOptions(options);if(o.collision)requireSurface(surface);
+ return collisionSamples(validateGuide(guide),surface,o);
+}
+function integrate(g,o,surface){
+ const rest=refine(g.points),p=rest.map(q=>q.slice()),prev=p.map(q=>q.slice()),ls=lengths(rest),two=rest.slice(2).map((q,i)=>distance(q,rest[i])),total=ls.reduce((s,l)=>s+l,0);
+ // A tiny deterministic lateral seed breaks the exactly vertical buckling
+ // singularity without selecting a random hair part.
+ if(!o.tipLock&&Math.abs(dot(sub(p.at(-1),p[0]),[0,1,0]))>total*.995){
+  let n=[g.normal[0],0,g.normal[2]],l=length(n);if(l<.08){n=[0,0,-1];l=1}
+  for(let i=1;i<p.length;i++)addScaled(p[i],n,.0002*i/(l*(p.length-1)));
+ }
+ const base=collisionSamples(g,surface,o),down=Math.sign(o.gravity),baseY=avgY(rest);
+ let best=g,bestMetric=base,bestError=0,bestScore=-Infinity;
+ const margin=.001,dt=1/45,cache=new Map();
+ // Scores favor correctly directed descent and reject any new deep sampled
+ // intersection. For impossible pinned endpoints/locked length, retain input.
+ function consider(){
+  if(!bounded(p))return;
+  const e=error(p,ls);if(e>.008)return;
+  let next;try{next=validateGuide({...g,points:p})}catch{return}
+  if(next.points.length===g.points.length&&!next.points.some((q,i)=>distance(q,g.points[i])>1e-6))return;
+  const m=collisionSamples(next,surface,o);
+  if(m.maxPenetration>base.maxPenetration+.00055||m.sum/Math.max(1,m.samples)>base.sum/Math.max(1,base.samples)+.0002)return;
+  const drop=down*(baseY-avgY(p)),improvement=base.maxPenetration-m.maxPenetration;
+  if(drop<-.0005&&improvement<.001)return;
+  const score=drop+Math.max(0,improvement)*.4-m.maxPenetration*2;
+  if(score>bestScore){best=next;bestMetric=m;bestError=e;bestScore=score}
+ }
+ for(let step=0;step<o.steps;step++){
+  for(let i=1;i<p.length;i++){
+   if(!free(i,p,o))continue;
+   const old=p[i].slice(),v=sub(p[i],prev[i]),speed=length(v);
+   const damping=(.88-.28*o.stiffness)*Math.min(1,.012/Math.max(speed,1e-12));
+   addScaled(p[i],v,damping);
+   p[i][1]-=o.gravity*9.81*dt*dt*(1-.80*o.stiffness);
+   addScaled(p[i],sub(rest[i],p[i]),.07*o.stiffness*o.stiffness);
+   prev[i]=old;
+  }
+  // Five iterations of position-based stretch/bend constraints. Root emergence
+  // is a soft direction preference; the root position itself is immovable.
+  for(let it=0;it<5;it++){
+   if(o.stiffness>0){
+    for(let i=0;i<two.length;i++)constrainPair(p,i,i+2,two[i],o.stiffness*.35,o);
+    if(free(1,p,o))addScaled(p[1],sub(rest[1],p[1]),o.stiffness*.10);
+   }
+   constrainLengths(p,ls,o,(it+step)%2===0);
+   if(it===1||it===4)projectContact(p,surface,o,it===4,margin,cache);
+  }
+  // Record feasible intermediate shapes as fallbacks, rather than returning
+  // a suddenly penetrated final iteration. A final pass converges lengths.
+  if(step===Math.floor(o.steps/2)||step===o.steps-1){
+   const saved=p.map(q=>q.slice());
+   for(let j=0;j<22;j++){
+    constrainLengths(p,ls,o,j%2===0);if(j%4===1)projectContact(p,surface,o,true,margin,cache);
+   }
+   // The free-tip chain admits exact forward stretch projection. The pinned
+   // tip case uses the symmetric local relaxation instead.
+   if(!o.tipLock)for(let i=0;i<ls.length;i++){
+    const d=sub(p[i+1],p[i]),l=length(d);if(l>1e-12)p[i+1]=p[i].map((x,k)=>x+d[k]*ls[i]/l)
+   }
+   consider();
+   if(step!==o.steps-1)for(let i=0;i<p.length;i++)p[i]=saved[i];
+  }
+ }
+ return {guide:best,metric:bestMetric,error:bestError,changed:best!==g};
+}
+/**
+ * Settle a chosen subset of guides, retaining the original ids/order. Filter
+ * selection/group/visibility in the caller, then replace by id after Apply.
+ * Fixed timestep, bounded steps and deterministic particle constraints; no
+ * external model or dynamic strand simulation. Report residual sampled contact.
+ */
+export function settleGuides(guides,options={},surface=null){
+ const o=validateSettleOptions(options);
+ if(!Array.isArray(guides)||guides.length>MAX_GUIDES||new Set(guides.map(g=>g?.id)).size!==guides.length)throw Error('Expected unique bounded HairLab guides.');
+ if(o.collision)requireSurface(surface);
+ const report={changed:0,retained:0,contacts:0,maxPenetration:0,maxRelativeLengthError:0};
+ const result=guides.map(raw=>{
+  const g=validateGuide(raw);
+  if(!o.gravity){report.retained++;const m=collisionSamples(g,surface,o);report.contacts+=m.contacts;report.maxPenetration=Math.max(report.maxPenetration,m.maxPenetration);return g}
+  const r=integrate(g,o,surface);
+  report[r.changed?'changed':'retained']++;
+  report.contacts+=r.metric.contacts;
+  report.maxPenetration=Math.max(report.maxPenetration,r.metric.maxPenetration);
+  report.maxRelativeLengthError=Math.max(report.maxRelativeLengthError,r.error);
+  return r.guide;
+ });
+ return {guides:result,report};
+}

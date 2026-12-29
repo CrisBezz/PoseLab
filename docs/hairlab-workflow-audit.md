@@ -1,0 +1,25 @@
+# HairLab H21–H22 · Sisir workflow and screen-layout audit
+29 December 2026. Scope: workflow and touch ergonomics, not a copy of Sisir's proprietary Windows engine.
+Reference: [Sisir official modules and features](https://sisir.sisir-hairtool.workers.dev/), [Sisir card workflow demonstration](https://www.youtube.com/watch?v=f7J3qkOfNVE), [public MIT plug-in interchange documentation](https://github.com/Rick-Barber/Sisir-Plugins/blob/main/docs/HOW_IT_WORKS.md), and Cris's 29 Dec video screenshot of Sisir's Guides workspace. The screenshot shows separate Guides / Hair / Cards / Render tabs across the top, persistent layers on the left, a large central viewport with fine curves and sparse selected nodes, and context-specific guide settings, bridge, surface comb, hair tie and simulation inspector sections on the right. No claim of having tested the Sisir Windows executable.
+
+## What was wrong with H20
+The underlying functions were present but their layout was organized by development history: 12 consecutive sections for head, hairstyles, paint, gravity, strands, appearance, studio, card controls, card shaping, local styles, ties and brushes. Starting a groom required scrolling between unrelated actions. Render quality, guide placement, UV baking and material controls were mixed. Default Draw projected every sample to the scalp when a ray hit it, so a designer could not deliberately draw a floating path over the head.
+
+## New workflow
+- **Guides**: start with a clean head and visible lightweight guide-only mode; select a color-coded anatomical region, Pencil tap to plant a root-anchored guide or draw a free screen-parallel 3D path, switch to Edit and move sparse nodes, merge adjacent nodes, change actual length, optionally snap free points to the head. Existing symmetry, brushes, starter gallery and advanced guide operations remain. An independent Gravity page contains bounded settling and the previous static shaping tools.
+- **Hair**: fill a selected scalp region or paint a custom density area, then use real neighboring guide paths, a selected guide, or the active layer as source. The canonical indexed fringe/crown/left/right/back selection follows compatible fitted heads. Existing guides remain byte-exact; roots are spaced with farthest-first selection and projected onto the actual head. Adjust strands and local styling with their own subpages. An explicit guide-only toggle hides hair for editing without losing the selected render mode. Hair/Render restore the retained chosen view.
+- **Cards**: card geometry, local shaping, bridge/UV texture and bake controls in separate inspector pages. Existing native textured NOM, GLB, solid lock and Body transfer paths unchanged.
+- **Render**: actual dense fibre preview with independent lighting, fibres, and colour pages. Existing BoxLab-inspired studio renderer, shadows and environment controls retained.
+- Persistent active layer and visibility on the left; on portrait iPad it becomes a small horizontal layer strip, while the first guide setup uses two columns below the viewport. Contextual inspector shows relevant pages only. **All tools** switches to the previous full-inspector arrangement, with the same actual controls, no duplicate geometry solvers, and a Workflow button to return. Old project schema unchanged; ?tools=all restores the earlier workspace and starter crop on a fresh load for legacy testing.
+- Guide settling uses fixed-step position constraints, exact root and free-chain segment lengths, iterative sampled GNM head centreline collision, signed gravity and stiffness and optional tip lock. Finite conservative fallback retains constrained guides that do not improve safely. The user explicitly applies the result and can Undo. Not continuous collision, hair-hair or ribbon-width collision, or a real-time physics timer.
+- Limits remain 720 editable guides and 16,384 render-only fibres, with explicit count/free slots and bounded processing. No automatic arbitrary mesh scalp segmentation: anatomical regions are defined on the GNM indexed head.
+
+## Remaining Sisir gaps worth addressing later
+1. Per-hair-set procedural modifier/material stacks and per-layer controls; existing strand settings are shared.
+2. Continuous dynamic grabs/settling, guide-guide/card-width collisions and full friction/damping controls. H21 does a bounded static result from actual time-stepped constraints, not an interactive continuous sim.
+3. Fine hair-card layout editor with per-card texture bands and custom normal/depth/AO maps.
+4. Hair transplantation across unrelated meshes with verified marker alignment; existing GNM topology handoff is intentionally restricted.
+5. Distance-based GPU detail/capacity on actual iPad, not raising caps without device measurements.
+6. Production interchange extensions (pre-baked compatible .sirbake, not direct .sir); existing published MIT plugins do not include the proprietary Sisir generator.
+
+Prioritize Cris's test of an original from-scratch groom over adding more sliders.

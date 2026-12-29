@@ -1,0 +1,55 @@
+"""H21 mobile Pencil tap/drop, free path, guide-only, direct length and node merge."""
+import os,json,math,gzip,struct
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+ page=b.new_page(viewport={'width':1180,'height':820},has_touch=True,is_mobile=True,device_scale_factor=1,accept_downloads=True)
+ errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+ page.goto(os.environ.get('POSEL_HAIR_URL','http://127.0.0.1:8765/HairLab/'));page.wait_for_selector('#loading',state='hidden',timeout=60000)
+ def tap(id):page.locator('#'+id).tap()
+ def mode(m):page.locator('[data-mode='+m+']').tap()
+ def open_(id):page.locator('#'+id).evaluate('(el)=>el.open=true')
+ def save():
+  with page.expect_download() as d:tap('save')
+  return json.loads(d.value.path().read_text())
+ def ready():page.wait_for_function("document.querySelector('#fibreStatus').textContent.includes('fibres ·')&&!document.querySelector('#captureStudio').disabled",timeout=60000)
+ def pen(points,snap=False):
+  c=page.context.new_cdp_session(page)
+  def send(t,x,y):c.send('Input.dispatchMouseEvent',{'type':t,'x':x,'y':y,'button':'none' if t=='mouseMoved' else 'left','buttons':0 if t=='mouseReleased' else 1,'clickCount':1,'pointerType':'pen'})
+  send('mousePressed',*points[0])
+  for pt in points[1:]:send('mouseMoved',*pt)
+  if snap:assert 'Snap' in page.locator('#hint').inner_text()
+  send('mouseReleased',*points[-1]);c.detach()
+ def length(g):return sum(math.dist(a,b) for a,b in zip(g['points'],g['points'][1:]))
+ open_('studioTools');tap('clear');tap('front');tap('guideOnly')
+ page.locator('#newGuideLength').fill('6');mode('draw');pen([(415,220)])
+ planted=save();assert len(planted['guides'])==1, page.locator('#hint').inner_text()
+ g=planted['guides'][0];assert len(g['points'])==3 and abs(length(g)-.06)<1e-8
+ # Input a genuine new selected length and preserve root and point count.
+ fld=page.locator('#selectedGuideLength');fld.fill('20');fld.dispatch_event('change')
+ longer=save();lg=longer['guides'][0];assert abs(length(lg)-.2)<1e-8 and lg['points'][0]==g['points'][0] and len(lg['points'])==3
+ tap('undo');assert save()['guides']==planted['guides'];tap('redo');assert save()['guides']==longer['guides']
+ # Actual camera projection: front view, original head bounds, orthographic scale.
+ data=struct.unpack_from('<'+str(17821*3)+'f',gzip.decompress(Path('HairLab/gnm-head.bin.gz').read_bytes()))
+ mins=[min(data[i::3]) for i in range(3)];maxs=[max(data[i::3]) for i in range(3)]
+ ctr=[(a+b)/2 for a,b in zip(mins,maxs)];bb=page.locator('#canvas canvas').bounding_box()
+ span=max(maxs[1]-mins[1],(maxs[0]-mins[0])/max(.7,bb['width']/bb['height']))*1.3
+ def project(pt):return (bb['x']+bb['width']/2+(pt[0]-ctr[0])*bb['height']/span,bb['y']+bb['height']/2-(pt[1]-ctr[1])*bb['height']/span)
+ # Merge point 2 onto point 1; choose a shorter guide if it is too tall for viewport.
+ tap('undo');g=save()['guides'][0];a,bp=map(project,g['points'][1:])
+ assert all(0<=pt[0]<=bb['width'] and bb['y']+55<=pt[1]<bb['y']+bb['height']-70 for pt in (a,bp)),(a,bp,bb)
+ mode('edit');pen([bp,a],snap=True)
+ merged=save()['guides'][0];assert merged['points']==g['points'][:2]
+ tap('undo');assert save()['guides'][0]==g
+ # Default screen-plane stroke has identical depths despite travelling across curved scalp.
+ mode('draw');pen([(430,200),(445,215),(465,230),(485,248)])
+ free=save();pts=free['guides'][-1]['points'];assert len(pts)>2 and max(q[2] for q in pts)-min(q[2] for q in pts)<1e-8
+ page.locator('#guideSurfaceSnap').check();pen([(430,200),(445,215),(465,230),(485,248)])
+ snap=save();pts=snap['guides'][-1]['points'];assert max(q[2] for q in pts)-min(q[2] for q in pts)>.001
+ # Fibre choice persists through explicit guides-only toggle.
+ page.locator('#guideSurfaceSnap').uncheck();tap('guideOnly');open_('studioTools');page.locator('#fibreQuality').select_option('draft');ready()
+ tap('guideOnly');assert 'Guide-only' in page.locator('#strandCount').inner_text();assert save()['groomView']=='render'
+ tap('guideOnly');ready();assert save()['guides']==snap['guides'];assert not errors,errors
+ print('PASS H21 scalp tap, actual cm length, adjacent node delete+undo, default free depth, optional surface snap, fibre restored.')
+ b.close()
