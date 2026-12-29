@@ -1,3 +1,4 @@
+import {deviceProfile} from './device-profile.js?v=P61.0';
 // P57/P58 experimental guided workflow. It deliberately opens separately
 // from the accepted standing photo fit, which is still the default.
 import {JOINT_GUIDES,JOINT_LABELS,GUIDE_LINKS,markerConstraints} from './posed-physique-fit.js?v=P60.0';
@@ -82,19 +83,19 @@ export function openPosedPhysiqueFit(api){
  function resetWorker(){worker?.terminate();worker=null;busy=false;controlsState()}
  function run(mode){
   if(busy||closed)return;if(mode==='fit'&&!ready())return;
-  result=null;busy=true;const token=++generation;controlsState();progress.removeAttribute('value');setStatus(mode!=='fit'?'Creating actual GNM sample…':'Starting locally verified fit…');
+  result=null;busy=true;const token=++generation,timing=mode==='fit'?deviceProfile.begin('Match posed physique',estimate.checked?'Estimate reference pose':'Current pose'):null;controlsState();progress.removeAttribute('value');setStatus(mode!=='fit'?'Creating actual GNM sample…':'Starting locally verified fit…');
   try{worker=new Worker(new URL('./posed-physique-worker.js?v=P60.0',import.meta.url),{type:'module'});worker.onmessage=e=>{
    if(closed||token!==generation)return;const d=e.data;if(d.stage){setStatus(d.stage);if(Number.isFinite(d.progress))progress.value=d.progress;return}
-   resetWorker();if(d.error){setStatus(d.error+' Nothing changed.');return}
+   resetWorker();deviceProfile.end(timing,!!d.result&&!d.error);if(d.error){setStatus(d.error+' Nothing changed.');return}
    if(d.sample){for(const [i,x] of d.sample.samples.entries()){const v=views[i],{frame,mask}=x,p=new ImageData(frame.w,frame.h);for(let j=0;j<mask.length;j++)p.data.set(mask[j]?[87,156,169,255]:[31,40,52,255],j*4);
      v.pixels=p;v.mask={...frame,mask,width:frame.x1-frame.x0+1};v.points=x.points;v.mode.value='auto';v.token++}
     side.value='right';estimate.checked=!!d.sample.differentPose;height.value=(d.sample.height*100).toFixed(1);invalidate();setStatus(d.sample.differentPose?'Real GNM sample in different '+d.sample.differentPose+' pose, independently of your scene. Estimate reference pose is enabled.':'Real GNM sample in current frozen pose, with known generated joint centres. Edit any guide or Fit.');return}
    result=d.result;const b=result.before,a=result.after,pct=v=>(100*v).toFixed(2)+'%',over=v=>v.map(x=>(100*x).toFixed(1)+'%').join(' / ');
    setStatus((result.referenceEstimate?'Estimated reference-only pose frozen. ':'')+'Outline '+pct(b.outlineRMS)+' → '+pct(a.outlineRMS)+' · landmarks '+pct(b.landmarkRMS)+' → '+pct(a.landmarkRMS)+' · complete front/side overlap '+over(b.overlap)+' → '+over(a.overlap)+'. Neutral height residual '+(100*a.heightError).toFixed(1)+' cm. '+result.localNote+' '+(result.acceptable?'Validated candidate; review then Apply.':'Not safe to apply. Align the current pose more closely, correct guides/masks or improve the reference angles.'));
    views.forEach((v,i)=>paint(v.canvas,v,v.points,result.points[i]));controlsState();
-  };worker.onerror=e=>{if(!closed&&token===generation){resetWorker();setStatus('Fit worker failed: '+e.message)}};
+  };worker.onerror=e=>{if(!closed&&token===generation){resetWorker();deviceProfile.end(timing,false);setStatus('Fit worker failed: '+e.message)}};
   worker.postMessage(mode!=='fit'?{sample:true,differentPose:mode==='different',identity:api.identity,rotations:api.rotations}:payload());
-  }catch(e){resetWorker();setStatus(e.message)}
+  }catch(e){resetWorker();deviceProfile.end(timing,false);setStatus(e.message)}
  }
  sample.onclick=()=>run('sample');differentSample.onclick=()=>run('different');fit.onclick=()=>run('fit');height.onchange=side.onchange=local.onchange=estimate.onchange=invalidate;
  review.onclick=()=>{if(!result?.comparisons||busy||closeComparison)return;closeComparison=openComparison({views,comparisons:result.comparisons,onClose:()=>{closeComparison=null}})};

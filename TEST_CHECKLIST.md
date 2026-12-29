@@ -1,10 +1,17 @@
-# HairLab H50.0 · H46–H50 Artist Finish acceptance
+# PoseLab P61.0 · final artist workflow and device performance
+- [ ] On iPad Body Studio → Workspace → Device performance → Measure viewport with normal GNM. Wait a few seconds, reopen Workspace. Confirm real FPS/95th percentile and startup; Cancel should leave character unchanged. Keep collection switched on.
+- [ ] Shape/pose a character, Match Physique using two real reference views or sample (include confidence bands/pose reference if needed), apply/Undo/Redo, save and open, prepare and export NOM. In Workspace inspect timings and Save performance report; share the JSON with Boxie. No source photos, model or name in report.
+- [ ] Optional existing Level 3 sculpt: bring back a Nomad subdivided compatible sculpt, pose lightweight preview and prepare full-detail NOM. Measure viewport and test export layer on Nomad; save performance report. Don't intentionally test Level 4.
+- [ ] Verify integrated Body/Head/Hair assembly with native layers, project reopening and current HairLab handoff. Test Prepare offline, airplane mode launch of P61.0, local profile/fit and NOM/GLB. Compare steady iPad experience before optimization.
+- Physical acceptance pending; P61 focuses on measurement/quality, then repair actual issues before returning to BoxLab.
+
+# HairLab H50.0 · H46–H50 Artist Finish acceptance — PASS 29 Dec 21:43 AEST
 - [ ] **Gravity:** draw a few long, wide locks. Guides → Gravity → Head collision + Precision drape (card width), Settle. Compare Off/On on the same source via Undo. Inspect head penetration from several angles; sampled width-aware improvement, not perfect collision elimination or live simulation. Max 64 guides, separate bundle-spacing, root and optional tip pinned.
 - [ ] **Multiple guides:** Guides → Start → Select multiple guides. Pencil Add/Remove, Add layer, Isolate/Show all. Select and Edit (soft falloff optional), Comb/Smooth/Trim or length on marked set. Unmarked unchanged, roots pinned, full visible-layer export unchanged by isolation, Done restores original controls. Check Undo and symmetry.
 - [ ] **Transfer:** Guides → Library → Transfer current hairstyle, Match anatomical landmarks before target load. Mark five source/target points in framed views, Update preview; check refusal until complete. Inspect direction/roots, Apply or Cancel; undo/redo and v3 save/reopen. H42 alignment still works with option off.
 - [ ] **Finish appearance:** Render → Fibres → Artist finish 0–100%; turn card core off to inspect fibres, rotate lighting and examine sheen/root coverage. Zero restores existing rendering. Save/reopen, export native card/fibre and GLB; this slider changes preview, not intrinsic colour/geometry or fibre density.
 - [ ] **Full artist workflow:** begin blank, Pencil draw a few guides, settle, Hair → Fill the region. Render → Finish reviews geometry count and hidden layers, Review entire hairstyle, My hairstyles / Save portable project. Open saved groom, export textured NOM and send visible GNM hair to Body. Open Body Studio (new tab), Shape → HairLab/attach → Use latest hairstyle; turn head and export combined NOM. In Nomad verify separate hair UV/cutout and HAIR POSE slider. Own head/export separately; static Sisir separate. Test portrait and normal H45 native/GLB.
-- Physical acceptance pending; H45 accepted iPad; Body P60.4 and Head P51.1 unchanged.
+- Cris confirmed H50 PASS and HairLab DONE. Body P60.4 and Head P51.1 unchanged.
 
 # HairLab H45.0 · H41–H45 artist bundle acceptance — PASS 29 Dec 20:32 AEST
 - [ ] Cards → Sisir: Load interchange sample, or open a supported published .sirbake CARD file, raw or smooth; match referenced local colour and mask PNG/JPEG, inspect visible layers and Frame. Export native textured NOM, GLB, and OBJ geometry; no unproven editable guide reconstruction. Original .posehair and guides are untouched. Clear the static temporary cards before Body handoff.

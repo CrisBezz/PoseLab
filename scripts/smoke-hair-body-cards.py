@@ -4,6 +4,7 @@ from PIL import Image
 import json,os,pathlib,struct,io
 import numpy as np
 root=os.environ.get('POSEL_H43_BASE','http://127.0.0.1:8765/')
+release=json.loads((pathlib.Path(__file__).resolve().parents[1]/'Studio/offline-manifest.json').read_text())['release']
 out=pathlib.Path(os.environ.get('POSEL_H43_DIR','/tmp/h43-body-smoke'));out.mkdir(exist_ok=True)
 def native(b):
  assert b[:12]==b'Nomad Sculpt'
@@ -101,8 +102,8 @@ with sync_playwright() as p:
  body.locator('#projectFile').set_input_files(str(out/'posed.poselab'));body.wait_for_function("document.querySelector('#notice').textContent.includes('hairstyle restored')",timeout=90000)
  assert save(body,'reopened.poselab')==posed_project
  assert body_nom(body,'posed-reopened.nom')==posed
- body.locator('#workspace').tap();tap(body,'prepareOffline');body.wait_for_function("document.querySelector('#offlineStatus').textContent.includes('Prepared P60.4')",timeout=180000)
- href=body.locator('#launchOffline').get_attribute('href');assert 'offline/P60.4' in href
+ body.locator('#workspace').tap();tap(body,'prepareOffline');body.wait_for_function("rel=>document.querySelector('#offlineStatus').textContent.includes('Prepared '+rel)",arg=release,timeout=180000)
+ href=body.locator('#launchOffline').get_attribute('href');assert 'offline/'+release in href
  off=ctx.new_page();off.on('pageerror',lambda e:errors.append(str(e)));ctx.set_offline(True);off.goto(href);off.wait_for_selector('body[data-ready=true]',timeout=90000)
  off.locator('#projectFile').set_input_files(str(out/'posed.poselab'));off.wait_for_function("document.querySelector('#notice').textContent.includes('hairstyle restored')",timeout=90000)
  assert save(off,'offline.poselab')==posed_project

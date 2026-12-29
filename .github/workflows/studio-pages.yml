@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
+      - run: node scripts/test-device-profile.mjs
       - run: node scripts/test-freepose.mjs
       - run: node scripts/test-grounded-freepose.mjs
       - run: node scripts/test-local-shape.mjs
@@ -124,6 +125,7 @@ jobs:
           python scripts/smoke-combined-physique.py
           POSEL_LOCAL_REGIONS_OFFLINE=1 python scripts/smoke-local-refinement-regions.py
           POSEL_PHYSIQUE_PREVIEW_OFFLINE=1 python scripts/smoke-physique-preview.py
+          python scripts/smoke-device-profile.py
           python scripts/smoke-physique-fit.py
           POSEL_LOCAL_FIT_OFFLINE=1 python scripts/smoke-local-physique-fit.py
           POSEL_LOW_CONTRAST_OFFLINE=1 python scripts/smoke-low-contrast-mask.py

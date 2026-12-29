@@ -324,3 +324,8 @@ body.workflow-panel-hidden aside{display:none}
 .fit-local-regions{grid-column:1/-1;min-width:0;margin:0;padding:8px;border:1px solid var(--line);border-radius:8px}
 .fit-local-regions legend{padding:0 6px;color:var(--muted);font-size:13px}
 .physique-fit-controls .fit-local-regions label{min-height:44px;padding:4px;border:1px solid #343c48;border-radius:6px;cursor:pointer}
+
+#profileOverlay{position:absolute;z-index:6;top:64px;left:10px;background:#1e242de8;border:1px solid var(--line);padding:6px 8px;border-radius:9px;display:flex;gap:9px;align-items:center;font-size:12px}
+#profileOverlay[hidden]{display:none}
+#profileOverlay button{min-height:36px;padding:4px 9px}
+.performance-report{white-space:pre-wrap;overflow-wrap:anywhere;background:#161b22;padding:8px;border-radius:8px;font:11px/1.5 system-ui;color:#d3dce5}
