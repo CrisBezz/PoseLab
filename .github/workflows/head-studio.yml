@@ -35,6 +35,7 @@ jobs:
       - run: node scripts/test-hair-local-groom.mjs
       - run: node scripts/test-hair-environment.mjs
       - run: node scripts/test-hair-scalp-regions.mjs
+      - run: node scripts/test-hair-guide-soft.mjs
       - run: node scripts/test-hair-settle.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
       - run: node scripts/test-head-crop.mjs

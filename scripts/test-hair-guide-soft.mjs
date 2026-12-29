@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {guideSoftWeights,moveSoftNodes} from '../HairLab/guide-soft-selection.js';
+const p=[[0,0,0],[0,.02,0],[0,.04,0],[0,.08,0],[.001,.08,0],[.001,.04,0]];
+const single=guideSoftWeights(p,2,0);
+assert.deepEqual(single,[0,0,1,0,0,0]);
+const w=guideSoftWeights(p,2,.4);
+assert.equal(w[0],0);assert.equal(w[2],1);
+assert(w[1]>w[3]&&w[3]>0);assert.equal(w.at(-1),0,'Folded neighbour outside guide arc radius remains untouched');
+const moved=moveSoftNodes(p,2,[.03,.04,0],w);
+assert.deepEqual(moved[0],p[0]);assert.deepEqual(moved.at(-1),p.at(-1));
+assert.deepEqual(moved[2],[.03,.04,0]);assert(Math.abs(moved[1][0]-.03*w[1])<1e-12);
+assert.deepEqual(p[2],[0,.04,0]);
+console.log('PASS soft selection original arc, pinned root, focus, folded exclusion, exact untouched points');

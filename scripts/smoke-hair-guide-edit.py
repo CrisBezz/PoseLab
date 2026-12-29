@@ -42,6 +42,20 @@ with sync_playwright() as p:
  mode('edit');pen([bp,a],snap=True)
  merged=save()['guides'][0];assert merged['points']==g['points'][:2]
  tap('undo');assert save()['guides'][0]==g
+ # Soft selection: actual Pencil drag from a tip moves middle by smooth falloff,
+ # and never changes the root, node count or other guides. Undo restores exactly.
+ slider=page.locator('#softGuide');slider.fill('100')
+ assert page.locator('#softGuideOut').inner_text()=='100%'
+ pen([bp,(bp[0]+35,bp[1]-5)])
+ soft=save()['guides'][0]
+ assert soft['points'][0]==g['points'][0] and len(soft['points'])==3
+ tip_delta=math.dist(soft['points'][2],g['points'][2])
+ middle_delta=math.dist(soft['points'][1],g['points'][1])
+ assert tip_delta>.005 and abs(middle_delta/tip_delta-.5)<1e-6,(tip_delta,middle_delta)
+ tap('undo');assert save()['guides'][0]==g
+ tap('redo');assert save()['guides'][0]==soft
+ tap('undo');assert save()['guides'][0]==g
+ slider.fill('0')
  # Default screen-plane stroke has identical depths despite travelling across curved scalp.
  mode('draw');pen([(430,200),(445,215),(465,230),(485,248)])
  free=save();pts=free['guides'][-1]['points'];assert len(pts)>2 and max(q[2] for q in pts)-min(q[2] for q in pts)<1e-8
@@ -51,5 +65,5 @@ with sync_playwright() as p:
  page.locator('#guideSurfaceSnap').uncheck();tap('guideOnly');open_('studioTools');page.locator('#fibreQuality').select_option('draft');ready()
  tap('guideOnly');assert 'Guide-only' in page.locator('#strandCount').inner_text();assert save()['groomView']=='render'
  tap('guideOnly');ready();assert save()['guides']==snap['guides'];assert not errors,errors
- print('PASS H21 scalp tap, actual cm length, adjacent node delete+undo, default free depth, optional surface snap, fibre restored.')
+ print('PASS H23 soft guide edit and H21 scalp tap, actual cm length, adjacent node delete+undo, default free depth, optional surface snap, fibre restored.')
  b.close()

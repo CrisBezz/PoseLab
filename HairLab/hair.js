@@ -12,6 +12,7 @@ import {encodeHairPNG} from './png.js?v=H4.0';
 import {texturedHairNOM,hairCutoutPixels} from '../Studio/hair-nom.js?v=H4.0';
 import {writeHairHandoff} from '../Studio/hair-handoff.js?v=H19.0';
 import {createHairStudio} from './studio-look.js?v=H19.0';
+import {guideSoftWeights,moveSoftNodes} from './guide-soft-selection.js?v=H23.0';
 import {createWorkflow} from './workflow.js?v=H22.0';
 import {SCALP_REGIONS,createScalpRegions,fillScalpRegion} from './scalp-regions.js?v=H22.0';
 import {settleGuides} from './guide-settle.js?v=H22.0';
@@ -40,7 +41,7 @@ let head=null,headRaw=null,defaultData=null,center=new T.Vector3(),bounds=new T.
 let appearance=defaultAppearance(),atlasPixels=null,atlasTexture=null,atlasKey=null,atlasImported=null;
 let guides=[],hidden=[],selected=null,group='Crown',style=defaultStyle(),nextId=1,mode='view',sym=false,history=[],redo=[],gesture=null,touchNav=null,busy=false,dirty=true,wire=false,showGuides=true;
 let strandSettings={...DEFAULT_STRAND_OPTIONS},groomView='cards',shapePreview=null,groomFrame=0,strandFrame=0,strandBefore=null;
-let guideOnly=false;
+let guideOnly=false,softHover=null;
 let scalpRegions=null,regionChoice="crown",regionPreview=false,workflow=null;
 let fitWholeStyle=false,scalpBrush=null,scalpMasks=null,hairSurface=null,shapeOwner='gravity',bridgeFirst=null;
 let renderSettings={...DEFAULT_RENDER_SETTINGS},renderTimer=0,renderRevision=0,renderPending=false,lastGroomView='cards';
@@ -64,7 +65,7 @@ function commit(before){const after=snapshot();if(before.appearance.imported===a
 function action(fn){if(busy||!head||shapePreview)return;const before=snapshot();try{fn();rebuild();commit(before);sync()}catch(e){restore(before);fail(e)}}
 function undo(){if(busy||gesture||shapePreview||!history.length)return;redo.push(snapshot());restore(history.pop());notify('Undo')}
 function redoIt(){if(busy||gesture||shapePreview||!redo.length)return;history.push(snapshot());restore(redo.pop());notify('Redo')}
-function setMode(m){if(!head)return;if(shapePreview||groomFrame){if(m!=='view')return;finishShapePreview(false)}resetInput();mode=m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Finger · orbit; two fingers · pan and zoom',draw:'Pencil · tap scalp to plant a guide, or draw a free path. Finger · orbit.',select:'Pencil · tap a card to select. Finger or background drag · orbit.',edit:'Pencil · drag a guide point; snap onto its neighbour to remove it. Finger · orbit.',comb:'Pencil · comb the active group. Finger or background drag · orbit.',smooth:'Pencil · smooth guides. Finger or background drag · orbit.',mask:'Pencil · paint scalp mask. Finger · orbit.',length:'Pencil · trim or grow guides in the active group. Finger · orbit.',local:'Pencil · paint local clump, frizz or parting on guides. Finger · orbit.'})[m])}
+function setMode(m){if(!head)return;if(shapePreview||groomFrame){if(m!=='view')return;finishShapePreview(false)}resetInput();softHover=null;mode=m;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Finger · orbit; two fingers · pan and zoom',draw:'Pencil · tap scalp to plant a guide, or draw a free path. Finger · orbit.',select:'Pencil · tap a card to select. Finger or background drag · orbit.',edit:'Pencil · drag a guide point. Soft selection moves nearby nodes; set Off to merge. Finger · orbit.',comb:'Pencil · comb the active group. Finger or background drag · orbit.',smooth:'Pencil · smooth guides. Finger or background drag · orbit.',mask:'Pencil · paint scalp mask. Finger · orbit.',length:'Pencil · trim or grow guides in the active group. Finger · orbit.',local:'Pencil · paint local clump, frizz or parting on guides. Finger · orbit.'})[m])}
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{setMode(b.dataset.mode);if(!shapePreview&&workflow?.stage!=='all'){if(['draw','select','edit'].includes(b.dataset.mode))workflow?.set('guides','start');else if(['comb','smooth','length'].includes(b.dataset.mode)&&workflow?.stage!=='hair')workflow?.set('guides','groom')}else if(b.dataset.mode==='length'&&!$('panel').hidden)$('brushSection').scrollIntoView({block:'start',behavior:'auto'})};
 function disposeChildren(g){for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();o.customDepthMaterial?.dispose();if(o.material?.dispose)o.material.dispose()}}
 function meshGeo(p,t,uv){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setIndex(new T.BufferAttribute(t,1));if(uv)geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();return geo}
@@ -97,7 +98,7 @@ function rebuild(){
  }
  if(gesture?.type==='draw'&&gesture.points.length>1){const line=new T.Line(new T.BufferGeometry().setFromPoints(gesture.points.map(V)),new T.LineBasicMaterial({color:0x66e6e6,depthTest:false}));line.renderOrder=6;lineGroup.add(line)}
  refreshGroomView();updateMaskView();
- if(studio.enabled)renderer.shadowMap.needsUpdate=true;resizeNodes();dirty=true;
+ if(studio.enabled)renderer.shadowMap.needsUpdate=true;resizeNodes();paintSoftNodes();dirty=true;
 }
 function sync(){
  const g=current(),s=g||style;
@@ -112,10 +113,10 @@ function sync(){
  $('save').disabled=!head||busy;$('export').disabled=!guides.some(visible)||busy;$('sendBody').disabled=!guides.some(visible)||busy;
  const n=guides.filter(visible).reduce((a,g)=>a+g.segments*2,0);
  $('stats').textContent=guides.filter(visible).length+' visible / '+guides.length+' cards · '+n+' quads · '+(MAX_GUIDES-guides.length)+' guide slots free';
- syncAppearance();syncGroom();syncMask();syncBridge();syncWorkflow();
+ syncAppearance();syncGroom();syncMask();syncBridge();syncWorkflow();syncSoftGuide();
 }
 for(const name of GROUPS){const d=document.createElement('div');d.className='group';const b=document.createElement('button');b.dataset.group=name;b.textContent=name;b.style.setProperty('--layer-color',['#e56b55','#55b8e3','#e8bd5c','#ba82e6'][GROUPS.indexOf(name)]);b.onclick=()=>{group=name;selected=null;sync();rebuild();notify(name+' · active grooming group')};const eye=document.createElement('button');eye.dataset.eye=name;eye.onclick=()=>action(()=>{if(hidden.includes(name))hidden=hidden.filter(x=>x!==name);else{hidden.push(name);if(current()?.group===name)selected=null}});d.append(b,eye);$('groups').append(d)}
-function setSelected(id){selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch,...(g.tile!==undefined?{tile:g.tile}:{})}}rebuild();sync()}
+function setSelected(id){softHover=null;selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch,...(g.tile!==undefined?{tile:g.tile}:{})}}rebuild();sync()}
 function setHead(data,raw){
  fitWholeStyle=false;shapePreview=null;shapeOwner='gravity';bridgeFirst=null;resetGroomKnobs();
  if(head){scene.remove(head);head.geometry.dispose()}
@@ -165,6 +166,28 @@ function plantGuide(root,normal){
 function createCard(points,normal){if(guides.length+(sym?2:1)>MAX_GUIDES)throw Error(MAX_GUIDES+' card limit reached.');const g=makeGuide(nextId++,group,points,normal,style);guides.push(g);selected=g.id;if(sym&&Math.abs(g.points[0][0]-center.x)>.003){const m=mirrorGuide(g,nextId,center.x),hit=scalpRay(V(m.points[0]).sub(scalpCenter),.002);if(hit){guides.push(reRoot(m,nextId++,hit.point,hit.normal))}}hidden=hidden.filter(x=>x!==group)}
 function simplify(pts){const a=[pts[0]];const step=Math.max(1,Math.ceil((pts.length-1)/11));for(let i=step;i<pts.length-1;i+=step)a.push(pts[i]);a.push(pts.at(-1));return a}
 function findNode(x,y){let best=null,d=21;for(const n of nodeGroup.children){const p=project(A(n.position)),t=Math.hypot(p[0]-x,p[1]-y);if(t<d){best=n.userData.point;d=t}}return best}
+// Soft selection follows distance along this guide, never screen-space proximity to other guides.
+function softAmount(){return +$('softGuide').value/100}
+const softCold=new T.Color(0x6486d8),softHot=new T.Color(0xff8844);
+function paintSoftNodes(){
+ const g=current(),active=gesture?.type==='edit'&&gesture.guide===selected?gesture:null;
+ const point=active?.point??softHover,weights=active?.weights??(g&&point!=null&&point>0?guideSoftWeights(g.points,point,softAmount()):null);
+ for(const n of nodeGroup.children){
+  const i=n.userData.point,w=weights?.[i]??0;
+  if(n.userData.snap)n.material.color.setHex(0xff7638);
+  else if(i===0)n.material.color.setHex(0x53dbe3);
+  else if(w>0&&softAmount()>0)n.material.color.copy(softCold).lerp(softHot,w);
+  else n.material.color.setHex(weights&&softAmount()>0?0x89929d:0xffd58e);
+ }
+ dirty=true;
+}
+function syncSoftGuide(){
+ $('softGuideControls').hidden=mode!=='edit';
+ const amount=softAmount();$('softGuideOut').textContent=amount?Math.round(amount*100)+'%':'Off';
+ $('softGuideHint').textContent=amount?'Orange = strongest · blue = softer · anchored root. Set Off to merge.':'Off · drag one node, or merge it onto its neighbour.';
+ paintSoftNodes();
+}
+$('softGuide').addEventListener('input',syncSoftGuide);
 function brush(e,g){const radius=+$('radius').value,strength=+$('strength').value,prev=planePoint(g.x,g.y,g.plane),now=planePoint(e.clientX,e.clientY,g.plane);if(!prev||!now)return;const delta=now.sub(prev);
  if(delta.length()<.00015)return;g.x=e.clientX;g.y=e.clientY;
  guides=guides.map(h=>{if(h.group!==group||!visible(h))return h;const w=h.points.map(p=>{const q=project(p),d=Math.hypot(q[0]-e.clientX,q[1]-e.clientY);return d<radius?Math.pow(1-d/radius,1.7):0});if(!w.slice(1).some(x=>x>0))return h;
@@ -195,13 +218,13 @@ function lengthStroke(e,g){
  if(touched){guides=g.before.guides.map(h=>{const w=g.weights.get(h.id);if(!w)return h;try{return trimGrowGuide(h,1+amount*strength*w)}catch{return h}});rebuild()}
 }
 $('guideLength').oninput=()=>$('guideLengthOut').textContent=Math.round(+$('guideLength').value*100)+'%';
-function cancelGesture(){if(!gesture)return;const old=gesture;gesture=null;restore(old.before);$('brushRing').hidden=true}
+function cancelGesture(){if(!gesture)return;const old=gesture;gesture=null;softHover=null;restore(old.before);$('brushRing').hidden=true}
 // Return false for genuine background so the same pointer can orbit instead.
 function start(e){
  if(busy||!head||e.button!==0||mode==='view'||shapePreview)return false;
  if(mode==='draw'){const root=drawRoot(e.clientX,e.clientY);if(!root)return false;gesture={type:'draw',id:e.pointerId,before:snapshot(),points:[root.point],normal:root.normal,plane:planeFor(root.point),x:e.clientX,y:e.clientY,moved:false}}
  else if(mode==='select'){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}
- else if(mode==='edit'){const p=findNode(e.clientX,e.clientY);if(p===null){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}const g=current();if(!g)return false;gesture={type:'edit',id:e.pointerId,before:snapshot(),point:p,guide:g.id,plane:planeFor(g.points[p]),x:e.clientX,y:e.clientY,moved:false,merge:null}}
+ else if(mode==='edit'){const p=findNode(e.clientX,e.clientY);if(p===null){const id=cardAt(e.clientX,e.clientY);if(id===null)return false;setSelected(id);return true}const g=current();if(!g)return false;gesture={type:'edit',id:e.pointerId,before:snapshot(),point:p,guide:g.id,plane:planeFor(g.points[p]),x:e.clientX,y:e.clientY,moved:false,merge:null,soft:softAmount()>0,weights:guideSoftWeights(g.points,p,softAmount())};softHover=p;paintSoftNodes()}
  else if(mode==='mask'){const hit=screenHead(e.clientX,e.clientY);if(!hit)return false;gesture={type:'mask',id:e.pointerId,before:snapshot(),x:e.clientX,y:e.clientY};paintScalp(hit); }
  else if(mode==='local'){if(!brushTarget(e.clientX,e.clientY))return false;gesture={type:'local',id:e.pointerId,before:snapshot(),weights:new Map(),x:e.clientX,y:e.clientY};localStroke(e,gesture)}
  else if(mode==='length'){if(!brushTarget(e.clientX,e.clientY))return false;gesture={type:'length',id:e.pointerId,before:snapshot(),weights:new Map()};lengthStroke(e,gesture)}
@@ -221,15 +244,16 @@ function move(e){if(!gesture||gesture.id!==e.pointerId)return;
  // Only an adjacent node of this very guide may absorb the dragged free node.
  const neighbors=[g.point-1,g.point+1].filter(i=>i>=0&&i<original.points.length);
  const nearest=neighbors.map(i=>({i,d:Math.hypot(...project(original.points[i]).map((q,j)=>q-[e.clientX,e.clientY][j]))})).sort((a,b)=>a.d-b.d)[0];
- g.merge=original.points.length>2&&nearest?.d<=14?nearest.i:null;
+ g.merge=!g.soft&&original.points.length>2&&nearest?.d<=14?nearest.i:null;
  if(g.merge!==null){guides=guides.map(h=>h.id===guide.id?original:h);notify('Snap · release to remove this node (root stays anchored).');rebuild();return}
  const h=$('guideSurfaceSnap').checked?screenHead(e.clientX,e.clientY):null,free=h?V(h.point).addScaledVector(V(h.normal),.004):planePoint(e.clientX,e.clientY,g.plane);if(!free)return;p=A(free);
- const points=original.points.map((x,i)=>i===g.point?p:x);try{const raw=validateGuide({...original,points}),next=$('surfaceComb').checked?constrainCardEdit(original,raw,cardOptions(),hairSurface):raw;guides=guides.map(h=>h.id===guide.id?next:h)}catch{}
+ const target=g.soft&&!h?A(V(original.points[g.point]).add(free.clone().sub(planePoint(g.x,g.y,g.plane)??V(original.points[g.point])))):p;
+ const points=g.soft?moveSoftNodes(original.points,g.point,target,g.weights):original.points.map((x,i)=>i===g.point?p:x);try{const raw=validateGuide({...original,points}),next=$('surfaceComb').checked?constrainCardEdit(original,raw,cardOptions(),hairSurface):raw;guides=guides.map(h=>h.id===guide.id?next:h)}catch{}
  }
  rebuild();return}
  brush(e,g)
 }
-function finish(e){if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;gesture=null;
+function finish(e){if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;gesture=null;softHover=null;
  try{if(g.type==='draw'){if(!g.moved)createCard(plantGuide(g.points[0],g.normal),g.normal);else if(g.points.length<2||V(g.points[0]).distanceTo(V(g.points.at(-1)))<.006){restore(g.before);notify('Draw a longer stroke from the scalp.');return}else createCard(simplify(g.points),g.normal)}else if(g.type==='edit'&&g.merge!==null&&g.point>0){const original=g.before.guides.find(h=>h.id===g.guide);if(original?.points.length>2){const next=validateGuide({...original,points:original.points.filter((_,i)=>i!==g.point)});guides=guides.map(h=>h.id===next.id?next:h)}}rebuild();commit(g.before);sync();notify(g.type==='draw'?'Card created · live sliders edit the selected card.':g.type==='edit'?(g.merge!==null?'Guide node removed · root retained.':'Guide updated.'):g.type==='mask'?'Scalp mask painted · Apply masks to change the groom.':'Groom stroke applied.')}catch(err){restore(g.before);fail(err)}
 }
 // Single pointer owner: touch always navigates; Pencil/mouse choose a tool
@@ -272,7 +296,7 @@ canvas.addEventListener('pointermove',e=>{
   touchHistory.move(e.pointerId,e.clientX,e.clientY);pointer.set(e.pointerId,[e.clientX,e.clientY]);
   if(pointer.size===2)panZoom();else if(!multiTouch)moveOrbit(e);return;
  }
- ring(e);if(navigation?.id===e.pointerId)moveOrbit(e);else if(toolPointer===e.pointerId)move(e);
+ ring(e);if(navigation?.id===e.pointerId)moveOrbit(e);else if(toolPointer===e.pointerId)move(e);else if(mode==='edit'&&!busy&&softAmount()>0){const p=findNode(e.clientX,e.clientY);if(p!==softHover){softHover=p;paintSoftNodes()}}
 });
 canvas.addEventListener('pointerup',e=>{
  if(e.pointerType==='touch'){
@@ -290,7 +314,7 @@ function resetInput(){const ids=[...pointer.keys(),toolPointer,navigation?.id];c
 for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
  if(pointer.has(e.pointerId)||toolPointer===e.pointerId||navigation?.id===e.pointerId)resetInput()
 });
-canvas.addEventListener('pointerleave',()=>{$('brushRing').hidden=true});
+canvas.addEventListener('pointerleave',()=>{$('brushRing').hidden=true;if(!gesture){softHover=null;paintSoftNodes()}});
 canvas.addEventListener('wheel',e=>{if(busy||!head||gesture||toolPointer!==null||pointer.size||navigation)return;e.preventDefault();camera.zoom=T.MathUtils.clamp(camera.zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.035:.0015)),.25,12);camera.updateProjectionMatrix();resizeNodes();dirty=true},{passive:false});
 window.addEventListener('blur',resetInput);window.addEventListener('pagehide',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
 on('undo',undo);on('redo',redoIt);on('texturePreview',()=>appearanceAction(()=>{appearance={...appearance,preview:!appearance.preview};notify(appearance.preview?'Textured hair preview · alpha cutout.':'Solid card preview · geometry editing.')}));on('mirrorDraw',()=>{sym=!sym;$('mirrorDraw').setAttribute('aria-pressed',String(sym));notify(sym?'Symmetry · new guides mirrored across head centre.':'Draw symmetry off.')});
