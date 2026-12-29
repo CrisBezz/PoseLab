@@ -3,7 +3,8 @@
 import * as T from './vendor/three.module.js';
 import {headMap,HEAD_V,HEAD_Q,parseHeadPack} from './head-transfer.js?v=P13.1';
 import {TriangleNearest} from './own-rig.js?v=P51.0';
-import {GROUPS,collectCards,validateProject} from './hair-cards.js?v=H19.0';
+import {GROUPS,validateProject} from './hair-cards.js?v=H19.0';
+import {collectStyledCards,validateCardMaterials,validateCardUVRegions,prepareCardNativeLayers,packStyledCardNOM,cardMaterialFor,buildStyledCardGLB} from './hair-card-materials.js?v=H43.0';
 import {defaultAppearance,renderAtlas,ATLAS_WIDTH,ATLAS_HEIGHT} from './hair-appearance.js?v=H4.0';
 import {encodeHairPNG} from './hair-png.js?v=H4.0';
 import {hairCutoutPixels} from './hair-nom.js?v=H4.0';
@@ -28,7 +29,7 @@ function radius(pos,indices){
  let x=0,y=0,z=0;for(const i of indices){x+=pos[i*3];y+=pos[i*3+1];z+=pos[i*3+2]}x/=indices.length;y/=indices.length;z/=indices.length;let sum=0;for(const i of indices){const k=i*3,dx=pos[k]-x,dy=pos[k+1]-y,dz=pos[k+2]-z;sum+=dx*dx+dy*dy+dz*dz}return Math.sqrt(sum/indices.length);
 }
 export function prepareHairGeometry(project,source){
- const mesh=collectCards(project.guides,project.hidden,{atlas:true}),positions=source.positions,tri=triFromQuads(source.quads);
+ const mesh=collectStyledCards(project.guides,project.hidden,{atlas:true,regions:project.cardUVRegions??{}}),positions=source.positions,tri=triFromQuads(source.quads);
  if(positions.length!==HEAD_V*3||tri.length!==HEAD_Q*6||!positions.every(Number.isFinite)||tri.some(i=>i>=HEAD_V))throw Error('Invalid source scalp topology.');
  const ordered=GROUPS.flatMap(group=>project.guides.filter(g=>g.group===group&&!project.hidden.includes(group))),tree=new TriangleNearest(positions,tri),anchors=[],offsets=new Float32Array(mesh.positions.length);
  let at=0,maxDistance=0,yMax=-Infinity,yMin=Infinity;
@@ -48,12 +49,19 @@ export function prepareHairGeometry(project,source){
 }
 export async function parseHairProject(raw,template,topology){
  if(typeof raw!=='string'||raw.length>HAIR_PROJECT_MAX)throw Error('Hair project exceeds 12 MiB.');
- const project=validateProject(JSON.parse(raw));
+ const input=JSON.parse(raw);
+ if(input.ownHead!==undefined||input.version===3)throw Error('Own reference heads have no verified GNM correspondence.');
+ const project=validateProject(input);
+ // Reject malformed local metadata before changing the scene. Original v1/v2
+ // projects without this metadata retain the exact existing path.
+ project.cardMaterials=validateCardMaterials(input.cardMaterials===undefined?{}:input.cardMaterials);
+ project.cardUVRegions=validateCardUVRegions(input.cardUVRegions===undefined?{}:input.cardUVRegions,project.guides);
  if(!project.guides.some(g=>!project.hidden.includes(g.group)))throw Error('Show some hair cards in HairLab before attaching.');
  const pack=project.head?await parseHeadPack(project.head):null;
  const source=pack?{positions:pack.neutral,quads:pack.quads}:canonicalHairHead(template,topology);
  const a=project.appearance||defaultAppearance(),appearance={...a,preview:true},geometry=prepareHairGeometry(project,source),pixels=renderAtlas(appearance),[png,opacityPNG]=await Promise.all([encodeHairPNG(pixels),encodeHairPNG(hairCutoutPixels(pixels,appearance.cutoff))]);
- return {raw,project,pack,appearance,...geometry,pixels,png,opacityPNG};
+ const nativeLayers=await prepareCardNativeLayers(geometry.mesh,appearance,project.cardMaterials,pixels,encodeHairPNG,{png,opacityPNG});
+ return {raw,project,pack,appearance,...geometry,pixels,png,opacityPNG,nativeLayers};
 }
 export function hairSourceMatches(hair,targetPack){
  // Canonical head has proven GNM index correspondence to both body and fitted head.
@@ -77,3 +85,22 @@ export function hairTexture(pixels){
 }
 export function hairTriangles(mesh){const t=new Uint32Array(mesh.faceGroups.length*6);for(let i=0,j=0;i<mesh.faceIndices.length;i+=4,j+=6)t.set([mesh.faceIndices[i],mesh.faceIndices[i+1],mesh.faceIndices[i+2],mesh.faceIndices[i],mesh.faceIndices[i+2],mesh.faceIndices[i+3]],j);return t}
 export function hairEdges(mesh){const e=new Uint32Array(mesh.faceIndices.length*2);for(let i=0;i<mesh.faceIndices.length;i+=4)for(let j=0;j<4;j++){e[2*(i+j)]=mesh.faceIndices[i+j];e[2*(i+j)+1]=mesh.faceIndices[i+(j+1)%4]}return e}
+
+// Render one geometry plus material groups, using the exact same linear tint,
+// roughness and cutoff as HairLab and the corresponding native/GLB exports.
+export function hairLocalMaterials(hair,texture){
+ const names=hair.mesh.groups,overrides=hair.project.cardMaterials;
+ const local=names.some(n=>overrides[n]);
+ function mat(a){return new T.MeshStandardMaterial({map:texture,color:a.tint??0xffffff,alphaTest:a.cutoff,roughness:a.roughness,metalness:0,side:T.DoubleSide,transparent:false})}
+ return local?names.map(n=>mat(cardMaterialFor(hair.appearance,overrides,n))):mat(hair.appearance);
+}
+export function setHairMaterialGroups(geometry,mesh){
+ let start=0;
+ while(start<mesh.faceGroups.length){const group=mesh.faceGroups[start];let end=start+1;while(end<mesh.faceGroups.length&&mesh.faceGroups[end]===group)end++;geometry.addGroup(start*6,(end-start)*6,group);start=end}
+}
+export function attachedHairNOM(hair,posed,{basePositions=null,baseNom=null}={}){
+ return packStyledCardNOM(hair.nativeLayers,posed,{basePositions,baseNom});
+}
+export function attachedHairGLB(hair,posed){
+ return buildStyledCardGLB(hair.mesh,hair.png,hair.appearance,hair.project.cardMaterials,posed);
+}

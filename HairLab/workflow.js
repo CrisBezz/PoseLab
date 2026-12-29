@@ -18,7 +18,7 @@ export function createWorkflow({onChange=()=>{}}={}){
  ['start','Start',['regionSection','guideEditSection'],'Choose a scalp region. Plant or draw a few guides with Pencil.'],
  ['groom','Groom',['brushSection'],'Comb, smooth and trim the active layer. The root stays attached.'],
  ['settle','Gravity',['settleSection','groomShapeSection'],'Let guides settle under gravity, or use the existing static shaping controls.'],
- ['library','Library',['headSection','styleSection'],'Choose a starting head, an editable hairstyle or start empty.'],
+ ['library','Library',['headSection','personalLibrarySection','styleSection'],'Choose a head, save or reopen your own hairstyle, or use an editable starter.'],
  ['extras','Extras',['guideExtrasSection','specialSection'],'Bridge nearby guides, create ties, braids or facial hair.']]},
  hair:{label:'02 · Populate and refine hair',pages:[
  ['fill','Fill',['regionSection'],'Select a scalp region or paint a custom mask, then fill from your authored guides.'],
@@ -31,7 +31,8 @@ export function createWorkflow({onChange=()=>{}}={}){
  ['shape','Cards',['cardControlSection'],'Select a guide to edit its ribbon width, twist and segments.'],
  ['detail','Shape',['cardShapeSection'],'Shape the ribbon locally or bridge nearby guides.'],
  ['bake','Bake',['bakeSection','transferSection'],'Bake your groom into editable cards or solid locks for Nomad.'],
- ['atlas','Texture',['appearanceSection','detailMapSection'],'Preview or create the texture atlas and its material.']]},
+ ['atlas','Texture',['appearanceSection','detailMapSection'],'Preview or create the texture atlas and its material.'],
+ ['sisir','Sisir',['sirBakeCardsSection'],'Import original static pre-baked cards and export the exact source polygons separately.']]},
  render:{label:'04 · Render and finish',pages:[
  ['look','Lighting',['studioSection'],'Show the whole style with studio lighting and HDR environments.'],
  ['fibre','Fibres',['fibreSection'],'Set the actual fibre quality, diameter and shading.'],

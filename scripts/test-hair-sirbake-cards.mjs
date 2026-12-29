@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {parseSirBakeCards,assetPath,requiredCardAssets,matchCardFiles,combineCardPixels} from '../HairLab/sirbake-cards.js';
+import {readSirBakeChunks,parseSirBakeGuides,sirBakeCRC} from '../HairLab/sirbake-guides.js';
+import {getCardLooks,buildSirCardOBJ,buildSirCardNOM,buildSirCardGLB} from '../HairLab/sirbake-card-export.js';
+const folder=fs.mkdtempSync(path.join(os.tmpdir(),'h41-card-'));
+try{
+ execFileSync('python',['scripts/make-hair-sirbake-cards-fixture.py',folder],{stdio:'inherit'});
+ const read=f=>fs.readFileSync(path.join(folder,f)),data=read('gnm-cards.sirbake'),expected=JSON.parse(read('geometry.json')),image=JSON.parse(read('asset.json'));
+ if(process.env.SIRBAKE_REFERENCE_READER)execFileSync('python',[process.env.SIRBAKE_REFERENCE_READER,path.join(folder,'gnm-cards.sirbake')],{stdio:'inherit'});
+ const raw=parseSirBakeCards(data),smooth=parseSirBakeCards(data,{variant:'smooth'});
+ assert.equal(raw.layers.length,2);assert.equal(raw.vertices,10);assert.equal(raw.faces,4);assert.equal(raw.skippedHidden,1);assert.equal(raw.skippedVariant,0);
+ assert.equal(smooth.layers.length,1);assert.equal(smooth.faces,3);assert.equal(smooth.skippedVariant,1);assert.notDeepEqual(raw.layers[0].positions,smooth.layers[0].positions);
+ const l=raw.layers[0];assert.deepEqual(l.positions,Float32Array.from(expected.p.flat()));assert.deepEqual(l.normals,Float32Array.from(expected.n.flat()));assert.deepEqual(l.uvs,Float32Array.from(expected.uv.flat()));assert.deepEqual([...l.corners],expected.faces.flat());assert.deepEqual([...l.faceOffsets],[0,4,7]);assert.deepEqual([...l.triangles],[0,1,2,0,2,3,3,2,4]);
+ assert.throws(()=>parseSirBakeCards(read('bad.sirbake')),/checksum/);assert.throws(()=>parseSirBakeCards(read('bad-face.sirbake')),/triangle or quad|face sizes|corner/);
+ assert.throws(()=>assetPath('../outside.png'),/Unsafe/);assert.throws(()=>assetPath('https://evil.example/image.png'),/Invalid/);
+ assert.equal(assetPath('card_textures\\mask.png'),'card_textures/mask.png');
+ const paths=requiredCardAssets(raw);assert.equal(paths.length,2);
+ assert.deepEqual([...matchCardFiles(paths,[{name:'CROWN-COLOUR.PNG'},{name:'unrelated.png'}]).keys()],[paths[0]]);
+ assert.throws(()=>matchCardFiles(['one/a.png','two/a.png'],[]),/same filename/);
+ const make=p=>({width:image.width,height:image.height,pixels:Uint8Array.from(p)});
+ const color=make(image.color),mask=make(image.mask),assets=new Map([[paths[0],color],[paths[1],mask]]);
+ const pixels=combineCardPixels(l.look,color,mask);assert.equal(pixels.width,16);assert.equal(pixels.height,8);assert.equal(pixels.rgba[3],0);assert.equal(pixels.rgba[(8*4)+3],255);assert.equal(pixels.rgba[0],220);assert.equal(pixels.cutout[3],0);assert.equal(pixels.cutout[8*4+3],255);
+ assert.throws(()=>combineCardPixels(l.look,color,{...mask,width:2}),/matching dimensions/);
+ const empty=getCardLooks(raw,new Map()),looks=getCardLooks(raw,assets);
+ await assert.rejects(buildSirCardGLB(raw,empty),/referenced/);await assert.rejects(buildSirCardNOM(raw,empty),/referenced/);
+ const obj=new TextDecoder().decode(buildSirCardOBJ(raw));assert(obj.includes('f 1/1/1 2/2/2 3/3/3 4/4/4\nf 4/4/4 3/3/3 5/5/5'));assert(obj.includes('f 6/6/6 7/7/7 8/8/8 9/9/9'));assert(!obj.includes('Hidden cards'));
+ const nom=await buildSirCardNOM(raw,looks),glb=await buildSirCardGLB(raw,looks),geometry=await buildSirCardNOM(raw,empty,{textured:false});
+ const d=new DataView(nom.buffer),ja=Number(d.getBigUint64(24,true)),jl=Number(d.getBigUint64(32,true)),ba=Number(d.getBigUint64(40,true)),j=JSON.parse(new TextDecoder().decode(nom.subarray(ja,ja+jl)));
+ assert.equal(j.meshes.length,2);assert.equal(j.scene.length,2);assert.equal(j.materials.length,2);assert.equal(j.images.length,2);assert.equal(j.materials[0].two_sided,1);assert.equal(j.materials[0].roughness,l.look.roughness);
+ const nativeField=(f,Type)=>new Type(nom.slice(ba+f.offset,ba+f.offset+f.length).buffer);
+ assert.deepEqual(nativeField(j.meshes[0].vertices,Float32Array),l.positions);assert.deepEqual([...nativeField(j.meshes[0].faces,Int32Array)],[0,1,2,3,3,2,4,-1]);assert.deepEqual(nativeField(j.meshes[0].uvs,Float32Array),l.uvs.map((x,i)=>i%2?1-x:x));
+ const gd=new DataView(glb.buffer),jl2=gd.getUint32(12,true),g=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+jl2))),gb=28+jl2,pr=g.meshes[0].primitives[0];assert.equal(g.meshes.length,2);assert.equal(g.materials[0].alphaMode,'MASK');assert.equal(g.materials[0].alphaCutoff,.5);assert.deepEqual(g.materials[0].pbrMetallicRoughness.baseColorFactor,[...l.look.tint,1]);assert.equal(g.images.length,1);
+ const acc=(id,Type)=>{const v=g.bufferViews[g.accessors[id].bufferView];return new Type(glb.slice(gb+v.byteOffset,gb+v.byteOffset+v.byteLength).buffer);};
+ assert.deepEqual(acc(pr.attributes.POSITION,Float32Array),l.positions);assert.deepEqual(acc(pr.attributes.NORMAL,Float32Array),l.normals);assert.deepEqual(acc(pr.attributes.TEXCOORD_0,Float32Array),l.uvs.map((x,i)=>i%2?1-x:x));assert.deepEqual([...acc(pr.indices,Uint16Array)],[...l.triangles]);
+ if(process.env.POSEL_SIR_CARDS_NOM)fs.writeFileSync(process.env.POSEL_SIR_CARDS_NOM,nom);
+ if(process.env.POSEL_SIR_CARDS_GLB)fs.writeFileSync(process.env.POSEL_SIR_CARDS_GLB,glb);
+ assert(geometry.length<nom.length);
+ // Guide import was not expanded into arbitrary baked-card approximation.
+ assert.throws(()=>parseSirBakeGuides(data,{projectRoot:()=>null}),/No visible editable guides/);
+ console.log('PASS H41 independent raw/smooth CARD, visible tri/quad topology, original positions/UV/normals, material images/cutoff, native and GLB parity, asset path and malformed guards.');
+}finally{fs.rmSync(folder,{recursive:true,force:true});}

@@ -21,10 +21,8 @@ import {expressionPresets,mountExpressionGallery} from './expression-presets.js?
 import {parseHeadPack,readHeadHandoff} from './head-transfer.js?v=P13.1';
 import {defaultHeadSettings,validateHeadSettings,splitCanonical,subsetBody,bodySurfaceIndices,bodyWireIndices,headTriangles,mappedBinding,posedAttachment,unifiedVertices,originalHeadVertices,posedIndexedAttachment,mappedIndexedHeadBinding,replaceIndexedHead} from './head-assembly.js?v=P60.0';
 import {assemblyNOM} from './assembly-nom.js?v=P13.1';
-import {parseHairProject,hairSourceMatches,headVertices,applyHairGeometry,hairTexture,hairTriangles,hairEdges,HAIR_PROJECT_MAX} from './hair-attachment.js?v=H19.0';
+import {parseHairProject,hairSourceMatches,headVertices,applyHairGeometry,hairTexture,hairTriangles,hairEdges,HAIR_PROJECT_MAX,hairLocalMaterials,setHairMaterialGroups,attachedHairNOM,attachedHairGLB} from './hair-attachment.js?v=H43.0';
 import {readHairHandoff} from './hair-handoff.js?v=H19.0';
-import {appendTexturedHairNOM,texturedHairNOM} from './hair-nom.js?v=H4.0';
-import {buildTexturedHairGLB} from './hair-textured-glb.js?v=H4.0';
 import {referenceSheet} from './reference-sheet.js?v=P10.3';
 import {buildRiggedGLB} from './rigged-export.js?v=P10.2';
 import {canonicalMesh,buildPosedGLB} from './posed-glb.js?v=P10.2';
@@ -34,7 +32,7 @@ import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,fini
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P60.0';
 import {fitRenderedProportions,PROPORTION_VERTEX_LIMIT,PROPORTION_TRIANGLE_LIMIT} from './own-proportions.js?v=P60.0';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P60.3';
+import {setupOffline} from './offline-ui.js?v=P60.4';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -658,7 +656,7 @@ function hairTargets(value=hairAttachment){
  return {bind:headVertices(solver.vBind),posed:headVertices(solver.vOut)}
 }
 function disposeHairRender(){
- if(hairRender){scene.remove(hairRender);hairRender.geometry.dispose();hairRender.material.dispose();hairRender=null}
+ if(hairRender){scene.remove(hairRender);hairRender.geometry.dispose();for(const mat of Array.isArray(hairRender.material)?hairRender.material:[hairRender.material])mat.dispose();hairRender=null}
  if(hairWire){scene.remove(hairWire);hairWire.geometry.dispose();hairWire.material.dispose();hairWire=null}
  if(hairMapTexture){hairMapTexture.dispose();hairMapTexture=null}
 }
@@ -669,7 +667,7 @@ function setHair(value){
  if(value){
   const m=value.mesh,g=new T.BufferGeometry(),positions=initial;g.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));g.setAttribute('uv',new T.BufferAttribute(m.uvs,2));g.setIndex(new T.BufferAttribute(hairTriangles(m),1));
   hairMapTexture=hairTexture(value.pixels);hairMapTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  hairRender=new T.Mesh(g,new T.MeshStandardMaterial({map:hairMapTexture,color:0xffffff,alphaTest:value.appearance.cutoff,roughness:value.appearance.roughness,metalness:0,side:T.DoubleSide,transparent:false}));scene.add(hairRender);
+  const materials=hairLocalMaterials(value,hairMapTexture);if(Array.isArray(materials))setHairMaterialGroups(g,m);hairRender=new T.Mesh(g,materials);scene.add(hairRender);
   const w=new T.BufferGeometry();w.setAttribute('position',g.attributes.position);w.setIndex(new T.BufferAttribute(hairEdges(m),1));hairWire=new T.LineSegments(w,new T.LineBasicMaterial({color:0x3a2a20,transparent:true,opacity:.58}));scene.add(hairWire);
  }
  update();renderPanel();
@@ -683,7 +681,8 @@ function updateHairRender(){
  }catch(e){hairError=e.message;hairRender.visible=false;hairWire.visible=false}
  dirty=true
 }
-function recordHair(before,after){history.push({kind:'hair',before,after,bytes:(before?.raw.length||0)+(after?.raw.length||0)+(before?.png.length||0)+(after?.png.length||0)});redo=[];trimHistory();syncHistory()}
+function hairHistoryBytes(h){if(!h)return 0;const textures=new Set([h.png,h.opacityPNG]);for(const l of h.nativeLayers){textures.add(l.png);textures.add(l.opacityPNG)}return h.raw.length+[...textures].reduce((n,x)=>n+x.length,0)}
+function recordHair(before,after){history.push({kind:'hair',before,after,bytes:hairHistoryBytes(before)+hairHistoryBytes(after)});redo=[];trimHistory();syncHistory()}
 function stepHair(p,after){try{setHair(after?p.after:p.before)}catch(e){say(e.message)}}
 function clearHairHistory(){history=history.filter(h=>h?.kind!=='hair');redo=redo.filter(h=>h?.kind!=='hair');syncHistory()}
 function removeHair({record=true}={}){const before=hairAttachment;if(!before)return;setHair(null);if(record)recordHair(before,null);else clearHairHistory()}
@@ -710,14 +709,14 @@ async function loadHair(raw){
 }
 function hairPanel(p){
  heading(p,'HairLab · hairstyle attachment');
- const msg=document.createElement('p');msg.textContent=ownCharacter?'Hair attachment requires the standard GNM body. Return to GNM before attaching.':'Use a hairstyle made on the neutral GNM head, or the exact fitted Head Studio identity. Hair remains a separate textured quad mesh. No arbitrary Own or multires head binding.';p.append(msg);
+ const msg=document.createElement('p');msg.textContent=ownCharacter?'Hair attachment requires the standard GNM body. Return to GNM before attaching.':'Use a hairstyle made on the neutral GNM head, or the exact fitted Head Studio identity. Hair remains editable textured quad geometry, with layer tint, opacity cutoff and custom UVs. No arbitrary Own or multires head binding.';p.append(msg);
  const link=document.createElement('a');link.href=$('hairLabLink').href;link.target='_blank';link.rel='noopener';link.className='workspace-link';link.textContent='Open HairLab ↗';p.append(link);
  const latest=panelButton('Use latest hairstyle',()=>loadHair(readHairHandoff));latest.className='wide accent';latest.disabled=!!ownCharacter||ownBusy;p.append(latest);
  const label=document.createElement('label');label.className='file-label';label.textContent='Or open HairLab project (.posehair)';const input=document.createElement('input');input.type='file';input.className='native-file';input.setAttribute('aria-label','Open HairLab project');input.disabled=!!ownCharacter||ownBusy;input.onchange=()=>{const f=input.files[0];input.value='';if(!f)return;loadHair(async()=>{if(f.size>HAIR_PROJECT_MAX)throw Error('Hair project exceeds 12 MiB.');return f.text()})};label.append(input);p.append(label);
  const source=document.createElement('label');source.className='row';const text=document.createElement('span');text.textContent='Use source fitted head if needed';const check=document.createElement('input');check.type='checkbox';check.checked=useSourceHead;check.onchange=()=>useSourceHead=check.checked;source.append(text,check);p.append(source);
  const note=document.createElement('p');note.textContent='When enabled, a mismatched fitted hairstyle replaces the current head with its saved source identity, without changing the body pose.';p.append(note);
  if(hairAttachment){
-  const state=document.createElement('p');state.textContent=hairError?'Hairstyle hidden: '+hairError:hairAttachment.anchors.length+' hair cards · '+hairAttachment.mesh.faceGroups.length+' quads · RGBA + opacity atlas · '+(hairAttachment.pack?'fitted-head source':'canonical GNM source');p.append(state);
+  const state=document.createElement('p');state.textContent=hairError?'Hairstyle hidden: '+hairError:hairAttachment.anchors.length+' hair cards · '+hairAttachment.mesh.faceGroups.length+' quads · RGBA + opacity atlas · '+(hairAttachment.nativeLayers.length>1?'independent card materials · ':'')+(hairAttachment.pack?'fitted-head source':'canonical GNM source');p.append(state);
   const row=document.createElement('div');row.className='preset';row.append(panelButton('Frame head',frameHead),panelButton('Remove hair',()=>removeHair()));p.append(row);
   const native=panelButton('Export character + textured hair NOM',()=>goTab('export'));native.className='wide accent';p.append(native);
   const hairOnly=panelButton('Export posed hair only · NOM',()=>exportHairOnly('nom'));hairOnly.className='wide';p.append(hairOnly);
@@ -728,7 +727,7 @@ function hairExportGeometry(){
  const h=hairAttachment,t=hairTargets();return {h,posed:applyHairGeometry(h,t.bind,t.posed),base:applyHairGeometry(h,t.bind,t.bind)};
 }
 function exportHairOnly(type){
- try{const {h,posed}=hairExportGeometry();if(type==='nom')downloadNomad(texturedHairNOM(h.mesh,posed,h.png,h.appearance,{opacityPNG:h.opacityPNG}),outputName('PoseLab-posed-hair.nom','-HAIR.nom'));else download(buildTexturedHairGLB(h.mesh,posed,h.png,h.appearance).bytes,outputName('PoseLab-posed-hair.glb','-HAIR.glb'),'model/gltf-binary');say('Posed textured hair export requested.')}catch(e){say(e.message)}
+ try{const {h,posed}=hairExportGeometry();if(type==='nom')downloadNomad(attachedHairNOM(h,posed),outputName('PoseLab-posed-hair.nom','-HAIR.nom'));else download(attachedHairGLB(h,posed).bytes,outputName('PoseLab-posed-hair.glb','-HAIR.glb'),'model/gltf-binary');say('Posed textured hair export requested.')}catch(e){say(e.message)}
 }
 function hairProjectText(body){
  const assembled=assemblyProjectText(body);if(!hairAttachment)return assembled;
@@ -1334,10 +1333,10 @@ function prepareExportNOM(){
    if(layer){try{base=solver.evaluate(state.identity,state.expression,new Float32Array(state.rotations.length),new Float32Array(3)).slice()}finally{solver.evaluate(state.identity,state.expression,state.rotations,state.translation)}}
    preparedNOM=nomBytes(posed,canonicalUV(),{baseVertices:hairAttachment&&base&&!posed.some((x,i)=>x!==base[i])?null:base});}
   }
-  if(hairAttachment){const {h,posed,base}=hairExportGeometry();preparedNOM=appendTexturedHairNOM(preparedNOM,h.mesh,posed,h.png,h.appearance,{opacityPNG:h.opacityPNG,basePositions:$('nomLayer').checked?base:null});preparedName=preparedName.replace(/\.nom$/i,'-HAIR.nom')}
+  if(hairAttachment){const {h,posed,base}=hairExportGeometry();preparedNOM=attachedHairNOM(h,posed,{baseNom:preparedNOM,basePositions:$('nomLayer').checked?base:null});preparedName=preparedName.replace(/\.nom$/i,'-HAIR.nom')}
   // Parse the actual bytes before presenting readiness. A failed build must
   // never leave a previous character's download or summary enabled.
-  preparedInfo=preparedNOMSummary(preparedNOM);if(hairAttachment)nomStatus('Native hair includes the embedded RGBA colour and cutoff opacity maps. BODY POSE and HAIR POSE sliders are independent.');
+  preparedInfo=preparedNOMSummary(preparedNOM);if(hairAttachment)nomStatus('Native hair includes the embedded RGBA colour and cutoff opacity maps. Custom material layers are separate objects. BODY POSE and HAIR POSE sliders are independent.');
  }catch(e){preparedNOM=null;preparedInfo=null;nomStatus(e.message)}
  refreshPreparedSummary();
  for(const id of ['nom','share','alternateShare'])$(id).disabled=!preparedNOM;

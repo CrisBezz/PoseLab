@@ -62,8 +62,8 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as p:
  if os.environ.get('POSEL_HAIR_CARD_MATERIAL_NOM'):
   file=pathlib.Path(os.environ['POSEL_HAIR_CARD_MATERIAL_NOM']);file.write_bytes(nom);pathlib.Path(str(file)+'.atlas.png').write_bytes(atlas)
  assert len([x for x in obj.decode().splitlines() if x.startswith('vt ')])>100
- # Body handoff refuses lossy local card information; original direct exports work.
- tap('[data-page=bake]');tap('#sendBody');assert 'Body currently supports shared card materials' in page.locator('#hint').inner_text()
+ # H43 Body handoff preserves local card information and direct exports.
+ tap('[data-page=bake]');tap('#sendBody');page.wait_for_function("document.querySelector('#hint').textContent.includes('sent locally')")
  # New-guide default survives workflow switching, applies to planted geometry;
  # a subsequent selected-card rectangle edits only that guide.
  tap('[data-workspace=guides]');tap('[data-page=start]');tap('#clear')

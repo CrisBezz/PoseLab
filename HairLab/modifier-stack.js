@@ -75,7 +75,7 @@ export function readModifierProject(raw,project=validateProject(raw)){
   if(Object.hasOwn(raw,'modifierSourceGuides'))throw Error('Unexpected modifier source guides.');
   return {stacks,source:project.guides}
  }
- const authored=validateProject({...raw,guides:raw.modifierSourceGuides}).guides;
+ const authored=validateProject({...raw,version:project.version,guides:raw.modifierSourceGuides}).guides;
  if(authored.length!==project.guides.length||authored.some((g,i)=>g.id!==project.guides[i].id||g.group!==project.guides[i].group))throw Error('Modifier source and evaluated guide identities do not match.');
  const evaluated=evaluateModifierStacks(authored,stacks);
  if(JSON.stringify(evaluated)!==JSON.stringify(project.guides))throw Error('Saved modifier result does not match its source and stack.');

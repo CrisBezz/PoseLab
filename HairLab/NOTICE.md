@@ -9,3 +9,5 @@ H5–H7 guide shaping, strand generation, tangent-lit preview and envelope/lock 
 H8 dense fibre preview uses original camera-facing tapered ribbon shader, actual source head nearest-triangle anchor queries and Three.js directional shadow depth pipeline. No proprietary Sisir renderer or copied shader.
 
 H9 preset guide geometry and thumbnail gallery are original HairLab-generated shapes and actual canonical GNM studio render captures; no third-party hairstyle images or models are included.
+
+H41 static baked CARD reader uses the published public v1 interchange contract and card colour/cutoff/roughness conventions at Rick-Barber/Sisir-Plugins commit 9175a83 (MIT; https://github.com/Rick-Barber/Sisir-Plugins/blob/9175a83/docs/HOW_IT_WORKS.md). Original independent parser, export, viewer and generated reference-contract sample. No proprietary Sisir assets, native .sir generation or proprietary shading.

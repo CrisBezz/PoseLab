@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {MODIFIERS,MAX_MODIFIERS,validateModifierStacks,evaluateModifierStacks,readModifierProject} from './modifier-stack.js?v=H32.0';
+import {createPersonalLibrary,LIBRARY_LIMITS} from './personal-library.js?v=H44.0';
+import {MODIFIERS,MAX_MODIFIERS,validateModifierStacks,evaluateModifierStacks,readModifierProject} from './modifier-stack.js?v=H42.0';
 import {createFibreLOD,applyFibreLOD} from './fibre-lod.js?v=H40.0';
 import {createViewportProfile} from './viewport-profile.js?v=H29.0';
 import {installInteractionGuard} from './interaction-guard.js?v=H29.0';
@@ -7,6 +8,7 @@ import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
 import {parseHeadPack,readHeadHandoff} from '../Studio/head-transfer.js?v=P13.1';
 import {importOwnFile} from '../Studio/own-mesh.js?v=P33.0';
 import {OWN_HEAD_LIMITS,alignOwnHead,serializeOwnHead,readOwnHead} from './own-head.js?v=H39.0';
+import {transplantReference,transplantGuides,assessTransferContacts} from './head-transplant.js?v=H42.0';
 import {createTouchHistory} from '../Studio/touch-history.js?v=P5.3';
 import {ownNOM,ownOBJ} from '../Studio/own-export.js?v=P42.0';
 import {buildPosedGLB} from '../Studio/posed-glb.js?v=P10.2';
@@ -14,7 +16,7 @@ import {download,downloadNomad} from '../Studio/export.js?v=P6.0';
 import {GROUPS,COLORS,MAX_GUIDES,MAX_POINTS,defaultStyle,makeGuide,validateGuide,validateProject,ribbon,mirrorGuide,reRoot,smoothGuide,deformGuide,collectCards} from './cards.js?v=H19.0';
 import {defaultAppearance,validateAppearance,renderAtlas,encodeAtlas,validateImportedPixels,atlasUVs,tileFor,alphaAt,HAIR_COLOURS,ATLAS_WIDTH,ATLAS_HEIGHT} from './appearance.js?v=H4.0';
 import {buildTexturedHairGLB} from './textured-glb.js?v=H4.0';
-import {validateCardMaterials,cardMaterialFor,validateUVRect,validateCardUVRegions,pruneCardUVRegions,assignUVRegions,cardAtlasUVs,collectStyledCards,buildStyledCardGLB,buildStyledCardNOM} from './card-materials.js?v=H37.0';
+import {validateCardMaterials,cardMaterialFor,validateUVRect,validateCardUVRegions,pruneCardUVRegions,assignUVRegions,cardAtlasUVs,collectStyledCards,buildStyledCardGLB,buildStyledCardNOM} from './card-materials.js?v=H43.0';
 import {createCardUVEditor} from './card-uv-editor.js?v=H37.0';
 import {encodeHairPNG} from './png.js?v=H4.0';
 import {textureArchive} from './texture-archive.js?v=H30.0';
@@ -25,7 +27,7 @@ import {createHairStudio} from './studio-look.js?v=H19.0';
 import {multiGuideWeights,moveWeightedGuide} from './guide-multi-selection.js?v=H29.0';
 import {pairSymmetricGuides,symmetryDrivers,resampleControlValues,reflectPoint,reflectDelta,reflectedFreeEdit} from './guide-symmetry.js?v=H35.0';
 import {guideSoftWeights,moveSoftNodes} from './guide-soft-selection.js?v=H23.0';
-import {createWorkflow} from './workflow.js?v=H37.0';
+import {createWorkflow} from './workflow.js?v=H44.0';
 import {scalpSampleAreas,measureScalpCoverage,repairScalpCoverage} from './scalp-coverage.js?v=H36.0';
 import {SCALP_REGIONS,createScalpRegions,fillScalpRegion} from './scalp-regions.js?v=H39.0';
 import {settleGuides,spreadGuideContacts,measureSettleCollision,createGuideSimulation} from './guide-settle.js?v=H38.0';
@@ -41,8 +43,9 @@ import {STARTER_STYLES,buildStarterStyle} from './starter-styles.js?v=H20.0';
 import {STARTER_THUMBNAILS} from './starter-thumbnails.js?v=H20.0';
 import {createScalpBrush,validateScalpMasks,serializeScalpMasks,maskColors,applyScalpMasks,trimGrowGuide,guideArcLength} from './scalp-masks.js?v=H39.0';
 import {createHairSurface,shapeGuides,surfaceCombGuide,constrainCardEdit} from './card-shape.js?v=H19.0';
-import {bakeGroomAtlas} from './groom-atlas.js?v=H29.0';
-import {parseSirBakeGuides,MAX_SIRBAKE_BYTES} from './sirbake-guides.js?v=H29.0';
+import {bakeGroomAtlas} from './groom-atlas.js?v=H45.0';
+import {parseSirBakeGuides,MAX_SIRBAKE_BYTES} from './sirbake-guides.js?v=H41.0';
+import {createSirCardPanel} from './sirbake-card-panel.js?v=H41.0';
 import {tieGuides,braidGuides,exportGuidesPLY,parseGuidesPLY} from './special-groom.js?v=H19.0';
 import {FACIAL_STYLES,buildFacialStyle} from './facial-groom.js?v=H19.0';
 import {bridgeGuides,mirrorBridgeGuides} from './card-bridge.js?v=H19.0';
@@ -54,7 +57,7 @@ const workingLights=[new T.HemisphereLight(0xf5f1e9,0x536173,2.5)];scene.add(wor
 for(const [pos,power] of [[[3,4,5],3.2],[[-4,1,-2],2.2]]){const light=new T.DirectionalLight(0xfff4e6,power);light.position.set(...pos);scene.add(light);workingLights.push(light)}
 const headMat=new T.MeshStandardMaterial({color:0xaeb8c0,roughness:.79,side:T.DoubleSide}),cardGroup=new T.Group(),lineGroup=new T.Group(),nodeGroup=new T.Group();const strandGroup=new T.Group();scene.add(cardGroup,lineGroup,nodeGroup,strandGroup);
 const ray=new T.Raycaster(),ndc=new T.Vector2(),pointer=new Map(),touchHistory=createTouchHistory();
-let head=null,headRaw=null,ownHead=null,defaultData=null,center=new T.Vector3(),bounds=new T.Box3(),headSize=new T.Vector3(),scalpCenter=new T.Vector3(),zoomSpan=.43;
+let head=null,headRaw=null,ownHead=null,defaultData=null,referenceData=null,transplantPreview=null,center=new T.Vector3(),bounds=new T.Box3(),headSize=new T.Vector3(),scalpCenter=new T.Vector3(),zoomSpan=.43;
 let appearance=defaultAppearance(),atlasPixels=null,atlasTexture=null,atlasKey=null,atlasImported=null;
 let guides=[],hidden=[],selected=null,group='Crown',style=defaultStyle(),nextId=1,mode='view',sym=false,history=[],redo=[],gesture=null,touchNav=null,busy=false,dirty=true,wire=false,showGuides=true;
 let strandSettings={...DEFAULT_STRAND_OPTIONS},layerOverrides={},groomView='cards',shapePreview=null,groomFrame=0,strandFrame=0,strandBefore=null;
@@ -65,6 +68,7 @@ let modifierStacks={},modifierSource=false,modifierCache=null,modifierDrag=null,
 let scalpRegions=null,regionChoice="crown",regionPreview=false,workflow=null;
 let coveragePreview=false,coverageArea=null,coverageCache=null;
 let liveSimulation=null,liveGrab=null,liveTimer=0;
+let personalLibrary=null;
 let fitWholeStyle=false,scalpBrush=null,scalpMasks=null,hairSurface=null,shapeOwner='gravity',bridgeFirst=null;
 let renderSettings={...DEFAULT_RENDER_SETTINGS},renderTimer=0,renderRevision=0,renderPending=false,lastGroomView='cards';
 const groomKnobs=[['groomGravity','gravity',0],['groomStiff','stiffness',.45],['groomLift','rootLift',0],['groomX','combX',0],['groomZ','combZ',0]];
@@ -133,8 +137,15 @@ function snapshot(){return clone({guides,hidden,selected,group,style,nextId,appe
 function restore(s){({guides,hidden,selected,group,style,nextId,appearance,strandSettings,layerOverrides,fibreMaterials,cardMaterials,cardUVRegions,newCardUVRegion,modifierStacks,fitWholeStyle}=clone(s));cardMaterials=cardMaterials??{};cardUVRegions=cardUVRegions??{};newCardUVRegion=newCardUVRegion??null;modifierStacks=modifierStacks??{};modifierCache=null;scalpMasks=head?validateScalpMasks(s.scalpMasks??undefined,head.geometry.attributes.position.count):null;rebuild();sync()}
 function commit(before){cardUVRegions=pruneCardUVRegions(cardUVRegions,guides);const after=snapshot();if(before.appearance.imported===after.appearance.imported&&JSON.stringify({...before,appearance:{...before.appearance,imported:null}})===JSON.stringify({...after,appearance:{...after.appearance,imported:null}}))return false;history.push(before);if(history.length>50)history.shift();redo=[];sync();return true}
 function action(fn){if(busy||!head||shapePreview)return;const before=snapshot();try{fn();rebuild();commit(before);sync()}catch(e){restore(before);fail(e)}}
-function undo(){if(busy||gesture||shapePreview||!history.length)return;redo.push(snapshot());restore(history.pop());notify('Undo')}
-function redoIt(){if(busy||gesture||shapePreview||!redo.length)return;history.push(snapshot());restore(redo.pop());notify('Redo')}
+// Only deliberate transplantation adds a cross-reference history record.
+function referenceSnapshot(){return {reference:{data:referenceData,raw:headRaw,custom:!!ownHead},state:snapshot()}}
+function restoreReference(entry){
+ const prior=history.slice(),future=redo.slice();
+ setHead(entry.reference.data,entry.reference.raw,entry.reference.custom);
+ restore(entry.state);history=prior;redo=future;sync();
+}
+function undo(){if(busy||gesture||shapePreview||!history.length)return;const entry=history.pop();redo.push(entry.reference?referenceSnapshot():snapshot());if(entry.reference)restoreReference(entry);else restore(entry);notify('Undo')}
+function redoIt(){if(busy||gesture||shapePreview||!redo.length)return;const entry=redo.pop();history.push(entry.reference?referenceSnapshot():snapshot());if(entry.reference)restoreReference(entry);else restore(entry);notify('Redo')}
 function setMode(m){if(!head)return;if(coveragePreview)setCoveragePreview(false);if(shapePreview||groomFrame){if(m!=='view')return;finishShapePreview(false)}resetInput();softHover=null;mode=m;if(m==='view')modifierSource=false;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));$('brushRing').hidden=true;rebuild();sync();notify(({view:'Finger · orbit; two fingers · pan and zoom',draw:'Pencil · tap scalp to plant a guide, or draw a free path. Finger · orbit.',select:'Pencil · tap a card to select. Finger or background drag · orbit.',edit:'Pencil · drag a guide point. Soft selection moves nearby nodes; set Off to merge. Finger · orbit.',comb:'Pencil · comb the active group. Finger or background drag · orbit.',smooth:'Pencil · smooth guides. Finger or background drag · orbit.',mask:'Pencil · paint scalp mask. Finger · orbit.',length:'Pencil · trim or grow guides in the active group. Finger · orbit.',local:'Pencil · paint local clump, frizz or parting on guides. Finger · orbit.'})[m])}
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{setMode(b.dataset.mode);if(!shapePreview&&workflow?.stage!=='all'){if(['draw','select','edit'].includes(b.dataset.mode))workflow?.set('guides','start');else if(['comb','smooth','length'].includes(b.dataset.mode)&&workflow?.stage!=='hair')workflow?.set('guides','groom')}else if(b.dataset.mode==='length'&&!$('panel').hidden)$('brushSection').scrollIntoView({block:'start',behavior:'auto'})};
 function disposeChildren(g){for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();o.customDepthMaterial?.dispose();if(o.material?.dispose)o.material.dispose()}}
@@ -183,7 +194,7 @@ function sync(){
  $('save').disabled=!head||busy;$('export').disabled=!guides.some(visible)||busy;$('sendBody').disabled=!guides.some(visible)||busy||!!ownHead;syncOwnHead();
  const n=guides.filter(visible).reduce((a,g)=>a+g.segments*2,0);
  $('stats').textContent=guides.filter(visible).length+' visible / '+guides.length+' cards · '+n+' quads · '+(MAX_GUIDES-guides.length)+' guide slots free';
- syncAppearance();syncLayerMaterial();syncGroom();syncDetailMaps();syncMask();syncBridge();syncWorkflow();syncSoftGuide();syncModifiers();syncTilePicker();syncCardUVEditor();syncCardMaterial();
+ syncAppearance();syncLayerMaterial();syncGroom();syncDetailMaps();syncMask();syncBridge();syncWorkflow();syncSoftGuide();syncModifiers();syncTilePicker();syncCardUVEditor();syncCardMaterial();personalLibrary?.sync({canSave:!!head&&guides.length>0,blocked:busy||!!shapePreview||!!gesture});
 }
 for(const name of GROUPS){const d=document.createElement('div');d.className='group';const b=document.createElement('button');b.dataset.group=name;b.textContent=name;b.style.setProperty('--layer-color',['#e56b55','#55b8e3','#e8bd5c','#ba82e6'][GROUPS.indexOf(name)]);b.onclick=()=>{group=name;selected=null;sync();rebuild();notify(name+' · active grooming group')};const eye=document.createElement('button');eye.dataset.eye=name;eye.onclick=()=>action(()=>{if(hidden.includes(name))hidden=hidden.filter(x=>x!==name);else{hidden.push(name);if(current()?.group===name)selected=null}});d.append(b,eye);$('groups').append(d)}
 function setSelected(id){softHover=null;selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch,...(g.tile!==undefined?{tile:g.tile}:{})}}rebuild();sync()}
@@ -195,7 +206,7 @@ function setHead(data,raw,custom=false){
  const nextBrush=createScalpBrush(positions,quads,custom?tri:null),nextRegions=createScalpRegions(custom?positions:defaultData?.positions??positions,positions,{arbitrary:custom}),nextArea=scalpSampleAreas(positions,quads),nextMasks=validateScalpMasks(undefined,positions.length/3),nextSurface=createHairSurface(positions,tri);
  const nextGeo=meshGeo(positions,tri);
  if(head){scene.remove(head);head.geometry.dispose()}
- head=new T.Mesh(nextGeo,headMat);head.castShadow=false;head.receiveShadow=studio.enabled;scene.add(head);head.updateMatrixWorld(true);headRaw=raw;ownHead=custom?data:null;
+ head=new T.Mesh(nextGeo,headMat);head.castShadow=false;head.receiveShadow=studio.enabled;scene.add(head);head.updateMatrixWorld(true);headRaw=raw;ownHead=custom?data:null;referenceData=data;
  scalpBrush=nextBrush;scalpRegions=nextRegions;coverageArea=nextArea;coveragePreview=false;coverageCache=null;regionPreview=false;scalpMasks=nextMasks;hairSurface=nextSurface;if(mode==='mask'||mode==='local'||mode==='length'){mode='view';for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode==='view'))}
  bounds.setFromBufferAttribute(head.geometry.attributes.position);bounds.getCenter(center);bounds.getSize(headSize);studio.layout(bounds);
  scalpCenter.copy(center);scalpCenter.y=bounds.max.y-headSize.y*.28;scalpCenter.z=center.z-headSize.z*.10;
@@ -223,6 +234,7 @@ function syncOwnHead(){
  $('ownHeadInfo').textContent=custom?ownHead.mesh.positions.length/3+' vertices · '+ownHead.triangles.length/3+' triangles · '+(guides.length?'Clear and save the groom before realigning.':'Check Front and Side views before drawing.')+(ownHead.mesh.partialUV?' Partial UV: export aligned OBJ.':''):'';
  $('sendBody').title=custom?'Own sculpt reference has no indexed GNM correspondence. Export the head and hair together instead.':'';
  $('facialStatus').hidden=custom;
+ syncTransplant();
  $('transferSection').querySelector('p').textContent=custom?'Own head has no indexed GNM correspondence. Save aligned head and hair separately for Nomad.':'Body → HairLab / attach → Use latest hairstyle. Hair moves with the GNM head. Sends editable cards; bake the groom first to transfer its new card shape.';
 }
 $('ownHeadHeight').oninput=()=>$('ownHeadHeightOut').textContent=(+$('ownHeadHeight').value).toFixed(1)+' cm';
@@ -239,6 +251,102 @@ function realignOwnHead(key=null){
 on('ownHeadX',()=>realignOwnHead('rx'));on('ownHeadY',()=>realignOwnHead('ry'));on('ownHeadZ',()=>realignOwnHead('rz'));on('ownHeadApplySize',()=>realignOwnHead());
 on('ownHeadOBJ',()=>{if(ownHead&&!busy&&!shapePreview)try{download(ownOBJ(ownHead.mesh,ownHead.positions),'HairLab-aligned-head.obj','text/plain');notify('Aligned head OBJ saved · matches hair export coordinates.')}catch(e){fail(e)}});
 on('ownHeadNOM',()=>{if(ownHead&&!busy&&!shapePreview)try{downloadNomad(ownNOM(ownHead.mesh,ownHead.positions),'HairLab-aligned-head.nom');notify('Aligned head NOM saved · matches hair export coordinates.')}catch(e){fail(e)}});
+// H42: source reference and project stay intact until Apply. Only the
+// actual preview mesh and evaluated display guides are temporarily swapped.
+const transplantAxes=['X','Y','Z'];
+function transplantOffset(){return transplantAxes.map(axis=>+$('transplant'+axis).value/1000)}
+function syncTransplant(){
+ const running=!!transplantPreview,locked=busy||!!gesture||!!shapePreview&&!running,available=!!head&&guides.some(visible);
+ for(const id of ['transplantFile','transplantNeutral','transplantLatest','transplantHeight','transplantRX','transplantRY','transplantRZ'])$(id).disabled=locked||running||!available;
+ for(const axis of transplantAxes){$('transplant'+axis).disabled=locked||!available;$('transplant'+axis+'Out').textContent=$('transplant'+axis).value+' mm'}
+ $('transplantHeightOut').textContent=(+$('transplantHeight').value).toFixed(1)+' cm';
+ $('transplantReset').disabled=locked||!available;
+ $('transplantUpdate').disabled=locked||!running;
+ if(running)$('previewApply').disabled=!!transplantPreview.dirty;
+}
+function transplantVisualState(){return {head,mode,guideOnly,regionPreview,coveragePreview,coverageCache,scalpCenter:scalpCenter.clone(),bounds:bounds.clone(),center:center.clone(),size:headSize.clone(),fitWholeStyle,zoomSpan,camera:camera.position.clone(),zoom:camera.zoom,orbit:orbit.target.clone(),headLabel:$('headName').textContent,modifierSource}}
+function restoreTransplantVisual(v){
+ head=v.head;head.visible=true;mode=v.mode;guideOnly=v.guideOnly;regionPreview=v.regionPreview;coveragePreview=v.coveragePreview;coverageCache=v.coverageCache;bounds.copy(v.bounds);center.copy(v.center);headSize.copy(v.size);scalpCenter.copy(v.scalpCenter);fitWholeStyle=v.fitWholeStyle;zoomSpan=v.zoomSpan;camera.position.copy(v.camera);camera.zoom=v.zoom;orbit.target.copy(v.orbit);camera.lookAt(orbit.target);orbit.update();modifierSource=v.modifierSource;studio.layout(bounds);resize();$('headName').textContent=v.headLabel;$('guideOnly').setAttribute('aria-pressed',String(guideOnly));for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+}
+function checkTransplant(q,offset){
+ const result=transplantGuides(q.sourceState.state.guides,q.sourceRef,q.targetRef,{offset});
+ const stacks=q.sourceState.state.modifierStacks,derived=evaluateModifierStacks(result.guides,stacks);
+ if(Object.keys(stacks).length){
+  const sourceDerived=evaluateModifierStacks(q.sourceState.state.guides,stacks);
+  const extra=assessTransferContacts(sourceDerived,derived,q.sourceRef,q.targetRef);
+  result.report.maxExtraPenetration=Math.max(result.report.maxExtraPenetration,extra.maxExtraPenetration);
+  result.report.contactGuides=Math.max(result.report.contactGuides,extra.contactGuides);
+ }
+ // Preflight exact portable target incl. existing guide metadata and mesh.
+ const raw={...q.sourceProject,version:q.custom?3:2,head:q.raw,guides:derived};
+ if(q.custom)raw.ownHead=serializeOwnHead(q.data);else delete raw.ownHead;
+ if(Object.keys(stacks).length)raw.modifierSourceGuides=result.guides;
+ delete raw.scalpMasks;
+ if(new TextEncoder().encode(JSON.stringify(raw)).byteLength>12*1024*1024)throw Error('Transferred project would exceed 12 MiB. Reduce guide/texture or target mesh size first.');
+ return {...result,derived};
+}
+function statusTransplant(q){
+ const r=q.result.report,mm=n=>(n*1000).toFixed(1);
+ $('transplantStatus').textContent=r.count+' scalp roots matched · largest projection '+mm(r.maxProjection)+' mm · root clearance '+mm(r.maxRootOffset)+' mm'+(r.contactGuides?' · '+r.contactGuides+' guides have additional sampled scalp contact (max '+mm(r.maxExtraPenetration)+' mm). Inspect and refine.':' · no additional sampled contact above 2 mm.')+' Apply keeps guide metadata and clears source scalp masks.';
+}
+async function beginTransplant(get){
+ if(busy||gesture||shapePreview||!head||!guides.some(visible))return;
+ let q=null,sourceState=null,v=null;
+ try{
+  v=transplantVisualState();sourceState=referenceSnapshot();const sourceProject=projectObject(),sourceRef=transplantReference(head.geometry.attributes.position.array,head.geometry.index.array,hairSurface);
+  busy=true;sync();$('loading').hidden=false;$('loading').textContent='Matching hairstyle to target scalp…';$('transplantStatus').textContent='Checking actual target triangles…';
+  await new Promise(resolve=>setTimeout(resolve,35));
+  const p=await get(),custom=!!p.mesh,raw=p.raw??null,data=custom?p:raw?{positions:p.neutral,quads:p.quads}:p;
+  const tri=data.triangles??new Uint32Array(data.quads.length/4*6);
+  if(!data.triangles)for(let i=0,j=0;i<data.quads.length;i+=4,j+=6)tri.set([data.quads[i],data.quads[i+1],data.quads[i+2],data.quads[i],data.quads[i+2],data.quads[i+3]],j);
+  const targetRef=transplantReference(data.positions,tri);q={v,sourceState,sourceProject,sourceRef,targetRef,data,custom,raw,mesh:null,dirty:false};
+  q.result=checkTransplant(q,transplantOffset());
+  q.mesh=new T.Mesh(meshGeo(data.positions,tri),headMat);q.mesh.receiveShadow=studio.enabled;scene.add(q.mesh);q.mesh.updateMatrixWorld(true);
+  resetInput();cancelFibreBuild();disposeChildren(strandGroup);head.visible=false;head=q.mesh;transplantPreview=q;shapeOwner='transfer';shapePreview=q.result.derived;modifierSource=false;guideOnly=false;regionPreview=coveragePreview=false;mode='view';
+  bounds.setFromBufferAttribute(head.geometry.attributes.position);bounds.getCenter(center);bounds.getSize(headSize);scalpCenter.set(...targetRef.scalp);studio.layout(bounds);fitWholeStyle=true;frameHair(0);$('guideOnly').setAttribute('aria-pressed','false');for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode==='view'));
+  $('headName').textContent='Preview · '+(custom?data.mesh.name:raw?'Fitted GNM':'Neutral GNM');rebuild();statusTransplant(q);notify('Inspect Front and Side, adjust scalp registration if needed, then Apply or Cancel.');
+ }catch(e){
+  if(q?.mesh){cancelFibreBuild();disposeChildren(strandGroup);scene.remove(q.mesh);q.mesh.geometry.dispose();transplantPreview=null;shapePreview=null;shapeOwner='gravity';restoreTransplantVisual(v);restore(sourceState.state)}
+  $('transplantStatus').textContent=e.message||String(e);fail(e)
+ }finally{busy=false;$('loading').hidden=true;sync()}
+}
+function markTransplantShift(){
+ if(transplantPreview){transplantPreview.dirty=true;$('transplantStatus').textContent='Registration changed. Update preview before applying.'}
+ syncTransplant();
+}
+function updateTransplant(){
+ const q=transplantPreview;if(!q||busy)return;
+ try{q.result=checkTransplant(q,transplantOffset());q.dirty=false;shapePreview=q.result.derived;rebuild();statusTransplant(q)}
+ catch(e){q.dirty=true;$('transplantStatus').textContent=e.message||String(e);fail(e)}
+ sync();
+}
+function finishTransplant(apply){
+ const q=transplantPreview;if(!q||busy||apply&&q.dirty)return;
+ cancelFibreBuild();disposeChildren(strandGroup);transplantPreview=null;shapePreview=null;shapeOwner='gravity';$('previewApply').disabled=false;scene.remove(q.mesh);q.mesh.geometry.dispose();restoreTransplantVisual(q.v);
+ if(!apply){restore(q.sourceState.state);$('transplantStatus').textContent='Transfer cancelled · original groom untouched.';notify('Transfer cancelled.');return}
+ const prior=history.slice(),future=redo.slice(),state={...q.sourceState.state,guides:q.result.guides,scalpMasks:null,fitWholeStyle:true};
+ try{
+  // The new reference has new scalp topology. The source mask cannot be
+  // remapped by guessed indices; explicit Apply clears it, Undo restores it.
+  guideOnly=false;mode='view';modifierSource=false;$('guideOnly').setAttribute('aria-pressed','false');for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode==='view'));
+  setHead(q.data,q.raw,q.custom);restore(state);
+  history=[...prior,q.sourceState].slice(-50);redo=[];sync();frameHair(0);
+  $('transplantStatus').textContent='Transfer applied · '+q.result.guides.length+' guides. Undo restores the previous head and groom.';notify('Hairstyle transferred · Undo restores the source head and groom.')
+ }catch(e){
+  setHead(q.sourceState.reference.data,q.sourceState.reference.raw,q.sourceState.reference.custom);restore(q.sourceState.state);history=prior;redo=future;sync();fail(e)
+ }
+}
+$('transplantHeight').oninput=syncTransplant;
+for(const axis of transplantAxes)$('transplant'+axis).oninput=markTransplantShift;
+on('transplantReset',()=>{for(const axis of transplantAxes)$('transplant'+axis).value=0;markTransplantShift();if(transplantPreview)updateTransplant()});
+on('transplantUpdate',updateTransplant);
+on('transplantNeutral',()=>beginTransplant(loadDefault));on('transplantLatest',()=>beginTransplant(readHeadHandoff));
+$('transplantFile').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f||busy||shapePreview||gesture)return;
+ const fitted=f.name.toLowerCase().endsWith('.poseheadmesh');
+ if(f.size>(fitted?4*1024*1024:OWN_HEAD_LIMITS.bytes)){fail(Error('Transfer target file exceeds head import size limit.'));return}
+ beginTransplant(async()=>fitted?parseHeadPack(await f.text()):alignOwnHead(await importOwnFile(f),{height:+$('transplantHeight').value/100,rx:+$('transplantRX').value,ry:+$('transplantRY').value,rz:+$('transplantRZ').value}));
+};
 function screenRay(x,y){const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);camera.updateMatrixWorld();ray.setFromCamera(ndc,camera);return ray.ray}
 function normalAt(hit){if(ownHead){return V(hairSurface.closest(A(hit.point)).normal)}const n=hit.face.normal.clone().normalize();if(n.dot(hit.point.clone().sub(scalpCenter))<0)n.negate();return n}
 function screenHead(x,y){screenRay(x,y);const h=ray.intersectObject(head,false)[0];if(!h)return null;const n=normalAt(h);return {point:A(h.point.clone().addScaledVector(n,.002)),normal:A(n),faceIndex:h.faceIndex,surfacePoint:A(h.point)}}
@@ -552,10 +660,32 @@ for(const preset of STARTER_STYLES){
 }
 
 function projectObject({bakeModifiers=false}={}){return {format:'PoseLab HairLab',version:ownHead?3:2,head:headRaw,...(ownHead?{ownHead:serializeOwnHead(ownHead)}:{}),guides:evaluatedGuides(),hidden,appearance,strandSettings,...(!bakeModifiers&&Object.keys(modifierStacks).length?{modifierStacks,modifierSourceGuides:guides}:{}),...(Object.keys(layerOverrides).length?{layerOverrides}:{}),...(Object.keys(fibreMaterials).length?{fibreMaterials}:{}),...(Object.keys(cardMaterials).length?{cardMaterials}:{}),...(Object.keys(cardUVRegions).length?{cardUVRegions:pruneCardUVRegions(cardUVRegions,guides)}:{}),...(newCardUVRegion?{newCardUVRegion}:{}),groomView,renderSettings,fitWholeStyle,...(studio.settings.environment!=='off'||studio.settings.environmentStrength!==70?{studioEnvironment:{environment:studio.settings.environment,environmentStrength:studio.settings.environmentStrength}}:{}),...(scalpMasks&&serializeScalpMasks(scalpMasks)?{scalpMasks:serializeScalpMasks(scalpMasks)}:{}),bakeWidth:+$('bakeWidth').value}}
-on('sendBody',async()=>{try{if(ownHead)throw Error('Own reference heads have no verified GNM correspondence. Export the aligned head and hair for Nomad.');if(!guides.some(visible))throw Error('Show some hair cards first.');if(Object.keys(cardMaterials).length||Object.keys(cardUVRegions).length)throw Error('Body currently supports shared card materials and four atlas bands only. Save this .posehair and use textured NOM/GLB instead, or reset custom card materials/UV regions before sending.');await writeHairHandoff(JSON.stringify(projectObject({bakeModifiers:true})));notify('Editable cards sent locally. Open Body → HairLab / attach → Use latest hairstyle.')}catch(e){fail(e)}});
-on('save',()=>{if(!head)return;try{const raw=JSON.stringify(projectObject());if(new TextEncoder().encode(raw).byteLength>12*1024*1024)throw Error('Project exceeds 12 MiB. Bake or remove a modifier layer to reduce the portable source and result.');download(raw,'HairLab.posehair','application/json')}catch(e){fail(e)}});
+on('sendBody',async()=>{try{if(sirCardPanel.hasCards)throw Error('Sisir baked CARDs stay separate. Export them in Cards → Sisir or clear baked cards before sending guides to Body.');if(ownHead)throw Error('Own reference heads have no verified GNM correspondence. Export the aligned head and hair for Nomad.');if(!guides.some(visible))throw Error('Show some hair cards first.');await writeHairHandoff(JSON.stringify(projectObject({bakeModifiers:true})));notify('Editable cards sent locally. Open Body → HairLab / attach → Use latest hairstyle.')}catch(e){fail(e)}});
+function serializeHairProject(){
+ const text=JSON.stringify(projectObject());if(new TextEncoder().encode(text).byteLength>LIBRARY_LIMITS.project)throw Error('Project exceeds 12 MiB. Bake or remove a modifier layer to reduce the portable source and result.');return text;
+}
+async function prepareHairProject(text){
+ if(typeof text!=='string'||text.length>LIBRARY_LIMITS.project||new TextEncoder().encode(text).byteLength>LIBRARY_LIMITS.project)throw Error('HairLab project exceeds 12 MiB.');
+ const raw=JSON.parse(text),custom=raw.version===3;if((custom&&(raw.head!==null||!raw.ownHead))||(!custom&&raw.ownHead!==undefined))throw Error('Invalid own reference head project.');const p=validateProject(custom?{...raw,version:2}:raw),ss=validateStrandOptions(raw.strandSettings??DEFAULT_STRAND_OPTIONS),so=validateLayerStrandOverrides(raw.layerOverrides??{}),mp=readModifierProject(raw,p),fm=validateFibreMaterials(raw.fibreMaterials??{}),cm=validateCardMaterials(raw.cardMaterials??{}),uvr=validateCardUVRegions(raw.cardUVRegions??{},p.guides),nur=raw.newCardUVRegion==null?null:validateUVRect(raw.newCardUVRegion),pv=['cards','strands','hybrid','locks','render'].includes(raw.groomView)?raw.groomView:'cards',rs=validateRenderSettings(raw.renderSettings??DEFAULT_RENDER_SETTINGS),bw=Number.isFinite(raw.bakeWidth)&&raw.bakeWidth>=.5&&raw.bakeWidth<=1.5?raw.bakeWidth:1,h=custom?readOwnHead(raw.ownHead):p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false},masks=validateScalpMasks(raw.scalpMasks??undefined,(p.head?h.neutral:h.positions).length/3),env=raw.studioEnvironment??{environment:'off',environmentStrength:70};if(!['off','softbox','warm','cool'].includes(env.environment)||!Number.isFinite(env.environmentStrength)||env.environmentStrength<0||env.environmentStrength>100)throw Error('Invalid saved studio environment.');if(custom){const surface=createHairSurface(h.positions,h.triangles);if([...p.guides,...mp.source].some(g=>surface.closest(g.points[0]).distance>.012))throw Error('Saved own-head guide roots do not match the reference surface.');}if(a.imported!==null)renderAtlas(a);
+ return {raw,custom,p,ss,so,mp,fm,cm,uvr,nur,pv,rs,bw,h,a,masks,env};
+}
+function applyHairProject({raw,custom,p,ss,so,mp,fm,cm,uvr,nur,pv,rs,bw,h,a,masks,env}){
+ appearance=a;strandSettings=ss;groomView=pv;renderSettings=rs;guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');lastGroomView=pv==='render'?'cards':pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(custom)setHead(h,null,true);else if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);layerOverrides=so;fibreMaterials=fm;cardMaterials=cm;cardUVRegions=uvr;newCardUVRegion=nur;modifierStacks=mp.stacks;modifierSource=false;modifierCache=null;scalpMasks=masks;let envFallback=false;try{studio.set(env)}catch{studio.set({environment:'off',environmentStrength:70});envFallback=true}syncStudio();guides=mp.source;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;fitWholeStyle=raw.fitWholeStyle===true;if(Object.keys(mp.stacks).length)setMode('view');if(fitWholeStyle)frameHair(0);rebuild();notify(envFallback?'HairLab project reopened; studio environment unsupported, original lights used.':'HairLab project reopened with original guides and reference head.')
+}
+async function openHairProject(text,libraryName=null){
+ if(busy||shapePreview||gesture)return false;
+ if(libraryName&&guides.length&&!confirm('Open "'+libraryName+'" with its original reference head? Save your current groom first if needed.'))return false;
+ busy=true;sync();
+ try{if(typeof text!=='string')text=await text();applyHairProject(await prepareHairProject(text));return true}catch(e){if(libraryName)throw e;fail(e);return false}finally{busy=false;sync()}
+}
+on('save',()=>{if(!head)return;try{download(serializeHairProject(),'HairLab.posehair','application/json')}catch(e){fail(e)}});
 on('open',()=>$('projectFile').click());
-$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;sync();try{if(f.size>12*1024*1024)throw Error('HairLab project exceeds 12 MiB.');const raw=JSON.parse(await f.text()),custom=raw.version===3;if((custom&&(raw.head!==null||!raw.ownHead))||(!custom&&raw.ownHead!==undefined))throw Error('Invalid own reference head project.');const p=validateProject(custom?{...raw,version:2}:raw),ss=validateStrandOptions(raw.strandSettings??DEFAULT_STRAND_OPTIONS),so=validateLayerStrandOverrides(raw.layerOverrides??{}),mp=readModifierProject(raw,p),fm=validateFibreMaterials(raw.fibreMaterials??{}),cm=validateCardMaterials(raw.cardMaterials??{}),uvr=validateCardUVRegions(raw.cardUVRegions??{},p.guides),nur=raw.newCardUVRegion==null?null:validateUVRect(raw.newCardUVRegion),pv=['cards','strands','hybrid','locks','render'].includes(raw.groomView)?raw.groomView:'cards',rs=validateRenderSettings(raw.renderSettings??DEFAULT_RENDER_SETTINGS),bw=Number.isFinite(raw.bakeWidth)&&raw.bakeWidth>=.5&&raw.bakeWidth<=1.5?raw.bakeWidth:1,h=custom?readOwnHead(raw.ownHead):p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false},masks=validateScalpMasks(raw.scalpMasks??undefined,(p.head?h.neutral:h.positions).length/3),env=raw.studioEnvironment??{environment:'off',environmentStrength:70};if(!['off','softbox','warm','cool'].includes(env.environment)||!Number.isFinite(env.environmentStrength)||env.environmentStrength<0||env.environmentStrength>100)throw Error('Invalid saved studio environment.');if(custom){const surface=createHairSurface(h.positions,h.triangles);if([...p.guides,...mp.source].some(g=>surface.closest(g.points[0]).distance>.012))throw Error('Saved own-head guide roots do not match the reference surface.');}if(a.imported!==null)renderAtlas(a);appearance=a;strandSettings=ss;groomView=pv;renderSettings=rs;guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');lastGroomView=pv==='render'?'cards':pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(custom)setHead(h,null,true);else if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);layerOverrides=so;fibreMaterials=fm;cardMaterials=cm;cardUVRegions=uvr;newCardUVRegion=nur;modifierStacks=mp.stacks;modifierSource=false;modifierCache=null;scalpMasks=masks;let envFallback=false;try{studio.set(env)}catch{studio.set({environment:'off',environmentStrength:70});envFallback=true}syncStudio();guides=mp.source;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;fitWholeStyle=raw.fitWholeStyle===true;if(Object.keys(mp.stacks).length)setMode('view');if(fitWholeStyle)frameHair(0);rebuild();notify(envFallback?'HairLab project reopened; studio environment unsupported, original lights used.':'HairLab project reopened with original guides and reference head.')}catch(e){fail(e)}finally{busy=false;sync()}});
+$('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;await openHairProject(async()=>{if(f.size>LIBRARY_LIMITS.project)throw Error('HairLab project exceeds 12 MiB.');return f.text()})});
+function captureLibraryThumbnail(){
+ if(!head||renderPending||shapePreview||(sirCardPanel.hasCards&&sirCardPanel.group.visible))return null;
+ try{renderer.render(scene,camera);const thumb=document.createElement('canvas');thumb.width=224;thumb.height=160;const ctx=thumb.getContext('2d');const scale=Math.min(thumb.width/canvas.width,thumb.height/canvas.height),w=canvas.width*scale,h=canvas.height*scale;ctx.fillStyle='#2b323b';ctx.fillRect(0,0,thumb.width,thumb.height);ctx.drawImage(canvas,(thumb.width-w)/2,(thumb.height-h)/2,w,h);const data=thumb.toDataURL('image/jpeg',.72);return data.length<=LIBRARY_LIMITS.thumbnail?data:null}catch{return null}
+}
+personalLibrary=createPersonalLibrary({currentProject:()=>{if(busy||shapePreview||gesture||!guides.length)throw Error('Finish the current edit before saving a hairstyle.');return serializeHairProject()},validateProject:prepareHairProject,openProject:openHairProject,saveFile:download,captureThumbnail:captureLibraryThumbnail});
 on('export',()=>{try{ensureAtlas();const pixels=atlasPixels.slice(),mask=hairCutoutPixels(pixels,appearance.cutoff);$('exportAtlasPreview').getContext('2d').putImageData(new ImageData(pixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);let visible=0;for(let i=3;i<pixels.length;i+=4){pixels[i]=mask[i];if(mask[i])visible++}$('exportCutoutPreview').getContext('2d').putImageData(new ImageData(pixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);$('exportLookInfo').textContent='1024 × 512 atlas · '+Math.round(appearance.cutoff*100)+'% cutoff · '+Math.round(visible/(ATLAS_WIDTH*ATLAS_HEIGHT)*100)+'% of atlas pixels retained.'+(Object.keys(cardMaterials).length?' Shared source preview only; local tint/cutoff/roughness applied on textured export.':'');$('fibreBakeDiameter').value=renderSettings.diameter;syncFibreBake();$('exportDialog').showModal()}catch(e){fail(e)}});on('closeExport',()=>$('exportDialog').close());on('exportDoneTop',()=>$('exportDialog').close());for(const [id,target] of [['exportJumpCards','exportCardsHeading'],['exportJumpLocks','exportLocksHeading'],['exportJumpFibres','exportFibresHeading']])on(id,()=>$(target).scrollIntoView({block:'start',behavior:'auto'}));
 function fibreBakeOptions(){return {quality:$('fibreBakeQuality').value,diameter:+$('fibreBakeDiameter').value,segments:+$('fibreBakeSegments').value,budget:+$('fibreBakeBudget').value,appearance:$('fibreBakeColour').checked?appearance:null,layerMaterials:$('fibreBakeColour').checked?fibreMaterials:{},rootBlend:renderSettings.rootBlend,coverage:renderSettings.coverage,hidden,compact:true}}
 function syncFibreBake(){
@@ -708,9 +838,9 @@ function syncGroom(){
  $('groomScope').querySelector('[value=selected]').disabled=!current()||!visible(current());
  if($('groomScope').value==='selected'&&!current())$('groomScope').value='all';
  workflow?.setLocked(preview||busy);
- const owner=shapeOwner==='live'?'settleSection':localPreview?'localSection':cardPreview?'cardShapeSection':'groomShapeSection';
+ const owner=shapeOwner==='transfer'?'headSection':shapeOwner==='live'?'settleSection':localPreview?'localSection':cardPreview?'cardShapeSection':'groomShapeSection';
  for(const section of $('panel').querySelectorAll(':scope > section')){
-  const locked=preview&&section.id!==owner&&section.id!=='strandSection'&&!section.querySelector('#studioTools');
+  const locked=preview&&section.id!==owner&&(shapeOwner==='transfer'||section.id!=='strandSection'&&!section.querySelector('#studioTools'));
   // Keep summaries and scroll navigation usable while the geometry transaction is pending.
   for(const child of section.children){
    if(child.tagName==='DETAILS'){for(const content of child.children)if(content.tagName!=='SUMMARY')content.inert=locked}
@@ -718,7 +848,7 @@ function syncGroom(){
   }
  }
  $('previewActions').hidden=!preview;
- $('previewOwner').textContent=shapeOwner==='live'?'Interactive gravity preview':localPreview?'Local styling preview':cardPreview?'Card shaping preview':'Gravity & groom preview';
+ $('previewOwner').textContent=shapeOwner==='transfer'?'Head transfer · inspect Front and Side':shapeOwner==='live'?'Interactive gravity preview':localPreview?'Local styling preview':cardPreview?'Card shaping preview':'Gravity & groom preview';
  for(const b of $('modes').querySelectorAll('button'))b.disabled=preview&&b.dataset.mode!=='view';
  $('mirrorDraw').disabled=preview||busy||!head;
  for(const id of ['save','open','export','sendBody','undo','redo'])if(preview)$(id).disabled=true;
@@ -740,7 +870,8 @@ function queueGroomShape(){
  if(!groomFrame)groomFrame=requestAnimationFrame(()=>{groomFrame=0;try{updateGroomShape()}catch(e){shapePreview=null;rebuild();sync();fail(e)}})
 }
 function finishShapePreview(apply){
- if(shapeOwner==='live')finishLiveSimulation(apply);
+ if(shapeOwner==='transfer')finishTransplant(apply);
+ else if(shapeOwner==='live')finishLiveSimulation(apply);
  else if(shapeOwner==='card')finishCardShape(apply);
  else if(shapeOwner==='local')finishLocalStyle(apply);
  else finishGroomShape(apply);
@@ -836,9 +967,9 @@ function refreshGroomView(){
  }catch(e){cardGroup.visible=true;$('strandCount').textContent='Preview unavailable';fail(e)}
  layoutGroomStudio();
 }
-function setGroomView(view){if(coveragePreview)setCoveragePreview(false);if(liveSimulation){notify('Apply or Cancel interactive gravity first.');return}if(guideOnly){guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false')}if(view==='render'&&groomView!=='render')lastGroomView=groomView;groomView=view;if(view!=='cards'&&wire){wire=false;$('wire').setAttribute('aria-pressed','false');rebuild()}else refreshGroomView();if(studio.enabled)renderer.shadowMap.needsUpdate=true;syncGroom();syncWorkflow();dirty=true;notify(view==='strands'?'Actual individual guide-following strands.':view==='hybrid'?'Textured cards plus individual strands.':view==='locks'?'Closed solid sculpt locks · guides remain editable.':view==='render'?'Building dense fibre preview…':'Editable textured cards.')}
+function setGroomView(view){if(transplantPreview){notify('Apply or Cancel head transfer before changing the render mode.');return}if(coveragePreview)setCoveragePreview(false);if(liveSimulation){notify('Apply or Cancel interactive gravity first.');return}if(guideOnly){guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false')}if(view==='render'&&groomView!=='render')lastGroomView=groomView;groomView=view;if(view!=='cards'&&wire){wire=false;$('wire').setAttribute('aria-pressed','false');rebuild()}else refreshGroomView();if(studio.enabled)renderer.shadowMap.needsUpdate=true;syncGroom();syncWorkflow();dirty=true;notify(view==='strands'?'Actual individual guide-following strands.':view==='hybrid'?'Textured cards plus individual strands.':view==='locks'?'Closed solid sculpt locks · guides remain editable.':view==='render'?'Building dense fibre preview…':'Editable textured cards.')}
 $('groomView').onchange=()=>setGroomView($('groomView').value);on('strandToggle',()=>setGroomView(groomView==='strands'||groomView==='hybrid'?'cards':'strands'));
-on('renderToggle',()=>{if(liveSimulation){notify('Apply or Cancel interactive gravity first.');return}if(guideOnly&&groomView==='render'){guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');rebuild();return}if(groomView==='render'){setGroomView(lastGroomView);return}setGroomView('render');if(!$('panel').hidden&&workflow?.stage==='all'){$('studioTools').open=true;$('fibreSettings').scrollIntoView({block:'start',behavior:'auto'})}});
+on('renderToggle',()=>{if(transplantPreview){notify('Apply or Cancel head transfer first.');return}if(liveSimulation){notify('Apply or Cancel interactive gravity first.');return}if(guideOnly&&groomView==='render'){guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');rebuild();return}if(groomView==='render'){setGroomView(lastGroomView);return}setGroomView('render');if(!$('panel').hidden&&workflow?.stage==='all'){$('studioTools').open=true;$('fibreSettings').scrollIntoView({block:'start',behavior:'auto'})}});
 $('fibreAutoLOD').onchange=()=>{if(busy||shapePreview||gesture){syncFibreControls();return}autoFibreLOD=$('fibreAutoLOD').checked;fibreLOD.reset();cancelProfile('Detail mode changed. Measure again.');if(groomView==='render')refreshGroomView();syncFibreControls()};
 $('fibreQuality').onchange=()=>{fibreLOD.reset();renderSettings=validateRenderSettings({...renderSettings,quality:$('fibreQuality').value});if(groomView==='render')refreshGroomView();else setGroomView('render');syncFibreControls()};
 for(const [id,key] of [['fibreDiameter','diameter'],['fibreGloss','gloss'],['fibreAmbient','ambient'],['fibreRootBlend','rootBlend'],['fibreScatter','scatter'],['fibreContact','contact']])$(id).oninput=()=>{renderSettings=validateRenderSettings({...renderSettings,[key]:+$(id).value});refreshFibreUniforms();syncFibreControls()};
@@ -918,13 +1049,13 @@ for(const id of ['cardTipLock','cardCollision','cardShapeScope'])$(id).onchange=
 on('cardShapePreview',updateCardShape);on('cardShapeCancel',()=>finishCardShape(false));on('cardShapeApply',()=>finishCardShape(true));
 // H12: bake actual generated strand paths to the existing native RGBA atlas.
 $('atlasFibreWidth').oninput=()=>$('atlasFibreWidthOut').textContent=(+$('atlasFibreWidth').value).toFixed(1)+' px';
-on('bakeAtlas',()=>appearanceAction(()=>{if(Object.keys(cardUVRegions).length)throw Error('Return custom UV regions to bands before generating a four-band groom atlas.');const source=evaluatedGuides(),result=bakeGroomAtlas(source,generateStrands(source,effectiveStrands()),appearance,{width:+$('atlasFibreWidth').value});appearance=result.appearance;appearance.preview=true;notify('Baked actual groom colour / opacity atlas · Undo restores original texture.');$('groomAtlasStatus').textContent='Groom-specific RGBA atlas baked. Export NOM or GLB to use the actual map.'}));
+on('bakeAtlas',()=>appearanceAction(()=>{const source=evaluatedGuides(),result=bakeGroomAtlas(source,generateStrands(source,effectiveStrands()),appearance,{width:+$('atlasFibreWidth').value,regions:cardUVRegions});appearance=result.appearance;appearance.preview=true;notify('Baked actual groom colour / opacity atlas · Undo restores original texture.');$('groomAtlasStatus').textContent='Groom-specific RGBA atlas baked. Export NOM or GLB to use the actual map.'}));
 // Auxiliary maps are intentionally transient, only valid for the last matching
 // guide/strand/colour bake; never imply native NOM contains these extra maps.
 function currentAtlasStrands(){return typeof effectiveStrands==='function'?effectiveStrands():strandSettings}
 function detailMapsValid(){
  const b=detailMapBake,source=evaluatedGuides();
- return b&&!Object.keys(cardUVRegions).length&&b.guides.length===source.length&&b.guides.every((g,i)=>g===source[i])&&
+ return b&&b.regions===JSON.stringify(cardUVRegions)&&b.guides.length===source.length&&b.guides.every((g,i)=>g===source[i])&&
   b.strands===JSON.stringify(currentAtlasStrands())&&b.width===+$('atlasFibreWidth').value&&b.imported===appearance.imported;
 }
 function syncDetailMaps(){
@@ -942,10 +1073,9 @@ function viewDetailMap(){
 $('detailMapKind').onchange=viewDetailMap;
 $('atlasFibreWidth').addEventListener('input',syncDetailMaps);
 on('bakeDetailMaps',()=>appearanceAction(()=>{
- if(Object.keys(cardUVRegions).length)throw Error('Return custom UV regions to bands before baking matching four-band detail maps.');
  const opts=currentAtlasStrands(),width=+$('atlasFibreWidth').value,source=evaluatedGuides(),
-  r=bakeGroomAtlas(source,generateStrands(source,opts),appearance,{width,detailMaps:true});
- appearance=r.appearance;detailMapBake={maps:r.maps,guides:source.slice(),strands:JSON.stringify(opts),width,imported:appearance.imported};
+  r=bakeGroomAtlas(source,generateStrands(source,opts),appearance,{width,detailMaps:true,regions:cardUVRegions});
+ appearance=r.appearance;detailMapBake={maps:r.maps,guides:source.slice(),strands:JSON.stringify(opts),width,regions:JSON.stringify(cardUVRegions),imported:appearance.imported};
  $('detailMapStatus').textContent='Baked matching shared UV maps from '+r.stats.projectedPaths+' paths. Save all six PNGs together as ZIP, or save a selected map. Auxiliary maps are not embedded in NOM/GLB.';
  $('groomAtlasStatus').textContent='Colour / opacity atlas and auxiliary detail maps baked. Undo restores previous colour atlas.';
  notify('Actual groom detail maps baked · preview or save PNGs.');viewDetailMap();
@@ -1076,7 +1206,7 @@ function syncCoverage(){
  $('coverageInspect').disabled=!head||busy||!!shapePreview;
  const source=guides.some(g=>visible(g)&&($('coverageSource').value!=='layer'||g.group===group));
  $('coverageRepair').disabled=!head||busy||!!shapePreview||guides.length>=MAX_GUIDES||!source;
- if(!head||!scalpRegions||!coverageArea||!scalpMasks||!open)return;
+ if(transplantPreview||!head||!scalpRegions||!coverageArea||!scalpMasks||!open)return;
  const m=coverageMeasure();$('coverageRepair').disabled||=!m.samples||!m.unsupported;
  $('coverageStatus').textContent=m.samples?m.percent.toFixed(1)+'% supported at '+$('coverageReach').value+' mm · '+m.unsupported+' unsupported samples · '+(MAX_GUIDES-guides.length)+' slots free.'+(!source?' Plant or show a source guide first.':guides.length>=MAX_GUIDES?' Guide limit reached.':''):'No allowed scalp samples. Choose another region or paint density High inside the scalp.';
 }
@@ -1301,6 +1431,11 @@ on('modifierCompare',()=>{
  const wasSource=editingModifierSource();if(mode!=='view')setMode('view');
  modifierSource=!wasSource;rebuild();sync();notify(modifierSource?'Source comparison · exports still include modifiers.':'Evaluated guide modifier preview.')
 });
+const sirCardPanel=createSirCardPanel({scene,redraw:()=>{dirty=true},canUse:()=>!!head&&!busy&&!gesture&&!shapePreview,frame:box=>{
+ const c=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),direction=camera.position.clone().sub(orbit.target).normalize();
+ zoomSpan=Math.max(.04,size.y,Math.hypot(size.x,size.z)/Math.max(.7,viewport.clientWidth/viewport.clientHeight))*1.2;camera.zoom=1;
+ camera.position.copy(c).addScaledVector(direction,.9+Math.max(0,size.length()-.5));orbit.target.copy(c);camera.lookAt(c);orbit.update();resize();
+}});
 workflow=createWorkflow({onChange:(stage,page,previous)=>{
  $('panel').hidden=false;$('panelToggle').setAttribute('aria-pressed','true');
  if(head&&stage!==previous&&stage!=='guides'&&stage!=='all'&&guideOnly&&!shapePreview){guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');rebuild()}

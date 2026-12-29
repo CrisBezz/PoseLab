@@ -47,6 +47,11 @@ jobs:
       - run: node scripts/test-hair-live-contact.mjs
       - run: node scripts/test-hair-own-head.mjs
       - run: node scripts/test-hair-fibre-lod.mjs
+      - run: node scripts/test-hair-sirbake-cards.mjs
+      - run: node scripts/test-hair-transplant.mjs
+      - run: node scripts/test-hair-body-cards.mjs
+      - run: node scripts/test-hair-personal-library.mjs
+      - run: node scripts/test-hair-custom-atlas.mjs
       - run: node scripts/test-hair-viewport-profile.mjs
       - run: node scripts/test-hair-settle.mjs
       - run: POSEL_HAIR_NOM_FIXTURE=/tmp/h4-hair-native.nom node scripts/test-hair-nom.mjs
@@ -93,6 +98,13 @@ jobs:
           POSEL_HAIR_CONTACT_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-live-contact.py
           POSEL_HAIR_OWN_HEAD_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-own-head.py
           POSEL_HAIR_LOD_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-fibre-lod.py
+          POSEL_SIR_CARDS_URL=http://127.0.0.1:8765/HairLab/ POSEL_SIR_CARDS_NOM=/tmp/h41.nom POSEL_SIR_CARDS_GLB=/tmp/h41.glb python scripts/smoke-hair-sirbake-cards.py
+          python scripts/check-hair-sirbake-cards.py /tmp/nom_file.py /tmp/h41.nom /tmp/h41.glb
+          POSEL_HAIR_TRANSPLANT_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-transplant.py
+          POSEL_H43_BASE=http://127.0.0.1:8765/ POSEL_H43_DIR=/tmp/h43-body-smoke python scripts/smoke-hair-body-cards.py
+          python scripts/check-hair-body-cards.py /tmp/nom_file.py /tmp/h43-body-smoke
+          POSEL_HAIR_LIBRARY_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-personal-library.py
+          POSEL_HAIR_CUSTOM_ATLAS_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-custom-atlas.py
           POSEL_HAIR_ARTIST_BUNDLE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-artist-bundle.py
           POSEL_HAIR_LAYERS_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-layers.py
           POSEL_HAIR_MAPS_URL="http://127.0.0.1:8765/HairLab/?tools=all" python scripts/smoke-hair-detail-maps.py

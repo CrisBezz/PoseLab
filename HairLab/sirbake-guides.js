@@ -1,7 +1,7 @@
 // Original reader of the published Sisir v1 GUID interchange contract.
 // https://github.com/Rick-Barber/Sisir-Plugins/blob/main/src/SirBakeFormat.h
 // https://github.com/Rick-Barber/Sisir-Plugins/blob/main/tools/sirbake_reader.py
-// Guide-only, not a .sir loader. No asset paths are opened.
+// Shared bake-envelope reader and GUID importer, not a .sir loader. No asset paths are opened.
 import {GROUPS,MAX_GUIDES,MAX_POINTS,defaultStyle,makeGuide} from './cards.js?v=H19.0';
 export const MAX_SIRBAKE_BYTES=64*1024*1024;
 const table=Uint32Array.from({length:256},(_,i)=>{let x=i;for(let j=0;j<8;j++)x=x&1?(x>>>1)^0xedb88320:x>>>1;return x>>>0});
@@ -9,15 +9,14 @@ export function sirBakeCRC(bytes){let c=0xffffffff;for(const x of bytes)c=(c>>>8
 const align=n=>Math.ceil(n/8)*8;
 const xyz=p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=10);
 const err=s=>{throw Error(s)};
-export function parseSirBakeGuides(buffer,{projectRoot,group='Crown',firstId=1,style=defaultStyle(),available=MAX_GUIDES}={}){
+export function readSirBakeChunks(buffer){
  const bytes=buffer instanceof Uint8Array?buffer:new Uint8Array(buffer);
  if(bytes.length<32||bytes.length>MAX_SIRBAKE_BYTES||String.fromCharCode(...bytes.subarray(0,8))!=='SIRBAKE\0')err('Not a supported Sisir bake (64 MiB maximum).');
- if(typeof projectRoot!=='function'||!GROUPS.includes(group)||!Number.isSafeInteger(firstId)||firstId<1||firstId>Number.MAX_SAFE_INTEGER-MAX_GUIDES||!Number.isInteger(available)||available<0||available>MAX_GUIDES)err('Invalid target scalp or guide capacity.');
  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
- if(v.getUint32(8,true)!==1)err('Unsupported Sisir bake version; v1 guide chunks only.');
+ if(v.getUint32(8,true)!==1)err('Unsupported Sisir bake version; v1 only.');
  const count=v.getUint32(12,true);if(!count||count>4096)err('Invalid Sisir bake chunk count.');
- let offset=32,meta=null,others=0;
- const chunks=new Map();
+ let offset=32,meta=null;
+ const chunks=[];
  for(let i=0;i<count;i++){
   if(offset+24>bytes.length)err('Truncated Sisir bake chunk header.');
   const tag=String.fromCharCode(...bytes.subarray(offset,offset+4)),index=v.getUint32(offset+4,true),flags=v.getUint32(offset+8,true),crc=v.getUint32(offset+12,true);
@@ -31,14 +30,23 @@ export function parseSirBakeGuides(buffer,{projectRoot,group='Crown',firstId=1,s
   if(tag==='META'){
    if(meta||size>1024*1024)err('Invalid Sisir bake metadata.');
    try{meta=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(payload))}catch{err('Invalid Sisir bake metadata.')}
-   if(!meta||typeof meta!=='object'||Array.isArray(meta)||meta.formatVersion!==1||meta.units!=='m'||meta.upAxis!=='y'||!Array.isArray(meta.guideLayers))err('Expected Sisir v1 metadata with metres and Y up.');
-  }else if(tag==='GUID'){
-   if(flags!==0||chunks.has(index)||size<8)err('Invalid or duplicate Sisir guide chunk.');
-   chunks.set(index,payload);
-  }else others++;
+   if(!meta||typeof meta!=='object'||Array.isArray(meta)||meta.formatVersion!==1||meta.units!=='m'||meta.upAxis!=='y')err('Expected Sisir v1 metadata with metres and Y up.');
+  }else chunks.push({tag,index,flags,payload});
   offset+=align(size);
  }
  if(offset!==bytes.length||!meta)err('Invalid trailing bytes or missing metadata.');
+ return {meta,chunks};
+}
+export function parseSirBakeGuides(buffer,{projectRoot,group='Crown',firstId=1,style=defaultStyle(),available=MAX_GUIDES}={}){
+ if(typeof projectRoot!=='function'||!GROUPS.includes(group)||!Number.isSafeInteger(firstId)||firstId<1||firstId>Number.MAX_SAFE_INTEGER-MAX_GUIDES||!Number.isInteger(available)||available<0||available>MAX_GUIDES)err('Invalid target scalp or guide capacity.');
+ const source=readSirBakeChunks(buffer),meta=source.meta,chunks=new Map();let others=0;
+ if(!Array.isArray(meta.guideLayers))err('Expected Sisir v1 metadata with metres and Y up.');
+ for(const {tag,index,flags,payload} of source.chunks){
+  if(tag==='GUID'){
+   if(flags!==0||chunks.has(index)||payload.length<8)err('Invalid or duplicate Sisir guide chunk.');
+   chunks.set(index,payload);
+  }else others++;
+ }
  const layers=new Map();
  for(const layer of meta.guideLayers){
   if(!layer||typeof layer.name!=='string'||typeof layer.visible!=='boolean'||!Number.isInteger(layer.curves)||layer.curves<0||!Number.isInteger(layer.chunk)||layer.chunk< -1||layer.curves&&layer.chunk<0)err('Invalid Sisir guide layer metadata.');
