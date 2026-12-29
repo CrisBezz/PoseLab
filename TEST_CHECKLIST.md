@@ -1,4 +1,11 @@
+# HairLab H30.0 · colourful dense exports and texture pack
+- [ ] Load a dense hairstyle (e.g. tight coils), Export → Fibres. Choose Fine, 32 sections, 2.2M quad cap; check requested/exported counts (up to 16,384 fibres, 2,129,920 quads) and estimated file sizes. Save groom first; test smaller caps first on iPad. A larger export may exceed device memory even if Nomad can accept the geometry.
+- [ ] With Bake hair colour on, choose a contrasting base and highlight in Render → Colour and export NOM and GLB. Inspect hair colour/root variation in Nomad/viewer, not a baked studio-lit pixel match. Turn off for neutral geometry. Vary diameter and cap; original groom, card/lock exports and Undo remain unchanged.
+- [ ] Cards → Texture → Bake colour + detail maps → Save all texture maps · ZIP. Open ZIP in Files; six matching PNGs (atlas, opacity, cutout, depth, normal, occlusion) are included. Existing individual downloads work; after changing the guide/strand/atlas width, rebake to enable the matching ZIP.
+- [ ] Repeat H29 multi-guide, Pencil and retained fibre render tests. Report actual iPad max export and import result; cloud validation does not prove device memory.
+
 # HairLab H29.0 · H24–H29 bundled acceptance
+Cris confirmed iPad PASS 29 Dec 15:23 AEST.
 - [ ] Export → Bake fibres: vary quality, diameter and path detail; note actual counts and budget. Import real tapered NOM in Nomad, GLB in another viewer. Separate closed tubes, no texture; original guide project unchanged. Existing textured cards and solid locks still export.
 - [ ] Guides → Edit nodes → Soft selection: Active layer or All visible, radius + falloff. Select a free node and drag the group. All roots stay anchored; finger orbit; one Undo/Redo. Selected guide/Off retain previous edit and merge behaviour. Pencil strokes and menu interaction should not select browser text or bring up viewport callouts; native pickers/inputs still work.
 - [ ] Hair → Strands → Active layer: vary Crown curl and Back density separately; global defaults inherit except explicit overrides; reset layer; save/reopen, Undo. Check render and fibre export.

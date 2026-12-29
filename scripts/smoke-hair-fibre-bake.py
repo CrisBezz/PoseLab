@@ -24,8 +24,12 @@ with sync_playwright() as p:
  if os.environ.get('POSEL_FIBRE_NOM_FIXTURE'):
   __import__('pathlib').Path(os.environ['POSEL_FIBRE_NOM_FIXTURE']).write_bytes(raw)
  mesh=nom_info(raw);assert mesh['count_vertex']==48*84 and mesh['count_face']==48*82 and mesh['count_uv']==0
+ assert mesh['colors']['type']=='u8rgbm' and mesh['colors']['count']==mesh['count_vertex']
+ page.locator('#fibreBakeBudget').select_option('2200000');assert 'estimated NOM' in page.locator('#fibreBakeInfo').inner_text()
+ page.locator('#fibreBakeColour').uncheck();assert 'colors' not in nom_info(dl('fibreNOM'))
+ page.locator('#fibreBakeColour').check()
  page.locator('#fibreBakeQuality').select_option('studio')
- bigger=glb_info(dl('fibreGLB'));assert sum(bigger['accessors'][f['indices']]['count'] for f in bigger['meshes'][0]['primitives'])==96*82*6
+ bigger=glb_info(dl('fibreGLB'));assert all('COLOR_0' in f['attributes'] for f in bigger['meshes'][0]['primitives']);assert sum(bigger['accessors'][f['indices']]['count'] for f in bigger['meshes'][0]['primitives'])==96*82*6
  page.locator('#fibreBakeQuality').select_option('draft');page.locator('#fibreBakeDiameter').fill('0.84')
  thick=dl('fibreNOM');assert thick!=raw and nom_info(thick)['count_vertex']==mesh['count_vertex']
  page.locator('#closeExport').tap()

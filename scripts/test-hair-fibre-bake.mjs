@@ -3,6 +3,8 @@ import {Vector3} from '../Studio/vendor/three.module.js';
 import {makeGuide} from '../HairLab/cards.js';
 import {generateRenderStrands} from '../HairLab/strands.js';
 import {bakeFibres,fibreBakePlan,FIBRE_FACE_BUDGET} from '../HairLab/fibre-bake.js';
+import {buildFibreNOM,buildFibreGLB,fibreExportBudget} from '../HairLab/fibre-export.js';
+import {defaultAppearance} from '../HairLab/appearance.js';
 import {ownNOM} from '../Studio/own-export.js';
 import {buildPosedGLB} from '../Studio/posed-glb.js';
 const a=makeGuide(1,'Crown',[[.02,1.7,.02],[.03,1.75,.06],[.02,1.70,.12]],[0,1,0]),b=makeGuide(2,'Sides',[[.07,1.7,.02],[.08,1.74,.06],[.08,1.70,.12]],[1,0,0]);
@@ -41,3 +43,36 @@ assert(dense.positions.every(Number.isFinite)&&dense.faceIndices.every(i=>i<dens
 const native=ownNOM(dense,dense.positions),binary=buildPosedGLB(dense,dense.positions);
 assert.equal(binary.vertexCount,dense.plan.vertices);assert.equal(binary.triangleCount,dense.plan.faces*2);
 console.log('PASS actual GNM coils dense bake',groom.length,'guides',dense.plan.count,'fibres',dense.plan.faces,'quads, NOM',native.length,'bytes, GLB',binary.bytes.length,'bytes');
+
+// H30 maximum cap with actual GNM scalp, all 16k paths at 32 sections.
+const appearance=defaultAppearance();
+const fullPlan=fibreBakePlan(groom,starter.strandSettings,{quality:'fine',segments:32,budget:2200000});
+assert.equal(fullPlan.count,16384);assert.equal(fullPlan.faces,2129920);assert(!fullPlan.limited);
+for(const budget of [360000,1000000,1800000,2200000]){
+ const p=fibreBakePlan(groom,starter.strandSettings,{quality:'fine',segments:32,budget});assert(p.faces<=budget);
+ const estimated=fibreExportBudget(p,true);assert(estimated.glb<128*1024*1024&&estimated.nom<128*1024*1024);
+}
+assert.throws(()=>fibreBakePlan(groom,starter.strandSettings,{budget:999999999}),/Invalid/);
+const colored=bakeFibres(source,opts,{...config,appearance,rootBlend:0,compact:true});
+const compactPlain=bakeFibres(source,opts,{...config,compact:true});assert.deepEqual(colored.positions,compactPlain.positions);assert.deepEqual(colored.faceIndices,compactPlain.faceIndices);assert.equal(colored.colors.length,m.plan.vertices*4);
+const expected=new T.Color(appearance.base).lerp(new T.Color(appearance.highlight),(.07+.55*Math.round(strands.find(s=>s.group===colored.groups[0]).colorFactor*255)/255)*appearance.highlightStrength);
+for(let i=0;i<3;i++){const k=['r','g','b'][i];assert.equal(colored.colors[i],Math.round(expected[k]*.48*255));assert.equal(colored.colors[(84-4)*4+i],Math.round(expected[k]*255));}
+const colourNom=buildFibreNOM(colored,{roughness:appearance.roughness}),colourGLB=buildFibreGLB(colored,{roughness:appearance.roughness});
+function parseNOM(raw){const dv=new DataView(raw.buffer);return {j:JSON.parse(new TextDecoder().decode(raw.subarray(72,72+Number(dv.getBigUint64(32,true))))),at:Number(dv.getBigUint64(40,true))};}
+function parseGLB(raw){const dv=new DataView(raw.buffer),n=dv.getUint32(12,true);return {j:JSON.parse(new TextDecoder().decode(raw.subarray(20,20+n))),at:28+n};}
+const np=parseNOM(colourNom),gp=parseGLB(colourGLB.bytes),rgbm=np.j.meshes[0].colors;
+assert.equal(rgbm.type,'u8rgbm');assert.equal(rgbm.count,colored.plan.vertices);assert.deepEqual(colourNom.subarray(np.at+rgbm.offset,np.at+rgbm.offset+rgbm.length),colored.colors);
+assert.deepEqual(np.j.materials[0].color,[1,1,1]);assert.equal(np.j.materials[0].roughness,appearance.roughness);
+for(let i=0;i<gp.j.meshes[0].primitives.length;i++){const f=gp.j.meshes[0].primitives[i],ca=gp.j.accessors[f.attributes.COLOR_0],cv=gp.j.bufferViews[ca.bufferView],count=colored.groupStarts[i+1]-colored.groupStarts[i];
+ assert(ca.normalized&&ca.componentType===5121&&ca.type==='VEC4');assert.equal(ca.count,count);
+ assert.deepEqual(colourGLB.bytes.subarray(gp.at+cv.byteOffset,gp.at+cv.byteOffset+cv.byteLength),colored.colors.subarray(colored.groupStarts[i]*4,colored.groupStarts[i+1]*4));
+ const ia=gp.j.accessors[f.indices],iv=gp.j.bufferViews[ia.bufferView],ix=new Uint32Array(colourGLB.bytes.buffer,gp.at+iv.byteOffset,ia.count);assert(ix.every(index=>index<count));
+}
+assert.deepEqual(gp.j.materials[0].pbrMetallicRoughness.baseColorFactor,[1,1,1,1]);
+const plainMesh=bakeFibres(source,opts,{...config,compact:true});assert.equal(parseNOM(buildFibreNOM(plainMesh)).j.meshes[0].colors,undefined);assert.equal(parseGLB(buildFibreGLB(plainMesh).bytes).j.meshes[0].primitives[0].attributes.COLOR_0,undefined);
+const full=bakeFibres(groom,starter.strandSettings,{quality:'fine',segments:32,budget:2200000,diameter:.24,coverage:.7,headGeometry:geo,appearance,compact:true});
+assert.equal(full.plan.count,16384);assert.equal(full.plan.faces,2129920);assert(full.plan.anchored>full.plan.count*.95);assert(full.positions.every(Number.isFinite));assert(full.colors.every((x,i)=>i%4!==3||x===255));
+const fullNOM=buildFibreNOM(full),fullGLB=buildFibreGLB(full);assert.equal(fullGLB.vertexCount,2162688);assert.equal(fullGLB.triangleCount,4259840);
+assert(fullGLB.bytes.length<128*1024*1024&&fullNOM.length<128*1024*1024);
+if(process.env.POSEL_FIBRE_FULL_NOM_FIXTURE)fs.writeFileSync(process.env.POSEL_FIBRE_FULL_NOM_FIXTURE,fullNOM);
+console.log('PASS full actual GNM maximum coloured bake',full.plan.count,'fibres',full.plan.faces,'quads',fullGLB.vertexCount,'verts; NOM',fullNOM.length,'bytes; GLB',fullGLB.bytes.length,'bytes');

@@ -11,6 +11,7 @@ import {GROUPS,COLORS,MAX_GUIDES,MAX_POINTS,defaultStyle,makeGuide,validateGuide
 import {defaultAppearance,validateAppearance,renderAtlas,encodeAtlas,validateImportedPixels,atlasUVs,tileFor,alphaAt,HAIR_COLOURS,ATLAS_WIDTH,ATLAS_HEIGHT} from './appearance.js?v=H4.0';
 import {buildTexturedHairGLB} from './textured-glb.js?v=H4.0';
 import {encodeHairPNG} from './png.js?v=H4.0';
+import {textureArchive} from './texture-archive.js?v=H30.0';
 import {texturedHairNOM,hairCutoutPixels} from '../Studio/hair-nom.js?v=H4.0';
 import {writeHairHandoff} from '../Studio/hair-handoff.js?v=H19.0';
 import {createHairStudio} from './studio-look.js?v=H19.0';
@@ -21,7 +22,8 @@ import {SCALP_REGIONS,createScalpRegions,fillScalpRegion} from './scalp-regions.
 import {settleGuides,spreadGuideContacts,measureSettleCollision} from './guide-settle.js?v=H29.0';
 import {shapeGroom} from './groom-shape.js?v=H7.0';
 import {generateStrands,validateStrandOptions,validateLayerStrandOverrides,DEFAULT_STRAND_OPTIONS,MAX_STRANDS} from './strands.js?v=H29.0';
-import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H29.0';
+import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H30.0';
+import {buildFibreNOM,buildFibreGLB,fibreExportBudget} from './fibre-export.js?v=H30.0';
 import {bakeCards,bakeLocks} from './groom-bake.js?v=H19.0';
 import {makeStrandPreview,updateStrandLight} from './strand-preview.js?v=H7.0';
 import {makeFibreRender,updateFibreRender,DEFAULT_RENDER_SETTINGS,validateRenderSettings} from './fibre-render.js?v=H29.0';
@@ -46,7 +48,7 @@ let head=null,headRaw=null,defaultData=null,center=new T.Vector3(),bounds=new T.
 let appearance=defaultAppearance(),atlasPixels=null,atlasTexture=null,atlasKey=null,atlasImported=null;
 let guides=[],hidden=[],selected=null,group='Crown',style=defaultStyle(),nextId=1,mode='view',sym=false,history=[],redo=[],gesture=null,touchNav=null,busy=false,dirty=true,wire=false,showGuides=true;
 let strandSettings={...DEFAULT_STRAND_OPTIONS},layerOverrides={},groomView='cards',shapePreview=null,groomFrame=0,strandFrame=0,strandBefore=null;
-let guideOnly=false,softHover=null,detailMapBake=null;
+let guideOnly=false,softHover=null,detailMapBake=null,detailBundlePending=false;
 let scalpRegions=null,regionChoice="crown",regionPreview=false,workflow=null;
 let fitWholeStyle=false,scalpBrush=null,scalpMasks=null,hairSurface=null,shapeOwner='gravity',bridgeFirst=null;
 let renderSettings={...DEFAULT_RENDER_SETTINGS},renderTimer=0,renderRevision=0,renderPending=false,lastGroomView='cards';
@@ -442,23 +444,28 @@ on('save',()=>{if(!head)return;download(JSON.stringify(projectObject()),'HairLab
 on('open',()=>$('projectFile').click());
 $('projectFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;sync();try{if(f.size>12*1024*1024)throw Error('HairLab project exceeds 12 MiB.');const raw=JSON.parse(await f.text()),p=validateProject(raw),ss=validateStrandOptions(raw.strandSettings??DEFAULT_STRAND_OPTIONS),so=validateLayerStrandOverrides(raw.layerOverrides??{}),pv=['cards','strands','hybrid','locks','render'].includes(raw.groomView)?raw.groomView:'cards',rs=validateRenderSettings(raw.renderSettings??DEFAULT_RENDER_SETTINGS),bw=Number.isFinite(raw.bakeWidth)&&raw.bakeWidth>=.5&&raw.bakeWidth<=1.5?raw.bakeWidth:1,h=p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false},masks=validateScalpMasks(raw.scalpMasks??undefined,(p.head?h.neutral:h.positions).length/3),env=raw.studioEnvironment??{environment:'off',environmentStrength:70};if(!['off','softbox','warm','cool'].includes(env.environment)||!Number.isFinite(env.environmentStrength)||env.environmentStrength<0||env.environmentStrength>100)throw Error('Invalid saved studio environment.');if(a.imported!==null)renderAtlas(a);appearance=a;strandSettings=ss;groomView=pv;renderSettings=rs;guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');lastGroomView=pv==='render'?'cards':pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);layerOverrides=so;scalpMasks=masks;let envFallback=false;try{studio.set(env)}catch{studio.set({environment:'off',environmentStrength:70});envFallback=true}syncStudio();guides=p.guides;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;fitWholeStyle=raw.fitWholeStyle===true;if(fitWholeStyle)frameHair(0);rebuild();notify(envFallback?'HairLab project reopened; studio environment unsupported, original lights used.':'HairLab project reopened with original guides and reference head.')}catch(e){fail(e)}finally{busy=false;sync()}});
 on('export',()=>{try{ensureAtlas();const pixels=atlasPixels.slice(),mask=hairCutoutPixels(pixels,appearance.cutoff);$('exportAtlasPreview').getContext('2d').putImageData(new ImageData(pixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);let visible=0;for(let i=3;i<pixels.length;i+=4){pixels[i]=mask[i];if(mask[i])visible++}$('exportCutoutPreview').getContext('2d').putImageData(new ImageData(pixels,ATLAS_WIDTH,ATLAS_HEIGHT),0,0);$('exportLookInfo').textContent='1024 × 512 atlas · '+Math.round(appearance.cutoff*100)+'% cutoff · '+Math.round(visible/(ATLAS_WIDTH*ATLAS_HEIGHT)*100)+'% of atlas pixels retained.';$('fibreBakeDiameter').value=renderSettings.diameter;syncFibreBake();$('exportDialog').showModal()}catch(e){fail(e)}});on('closeExport',()=>$('exportDialog').close());on('exportDoneTop',()=>$('exportDialog').close());for(const [id,target] of [['exportJumpCards','exportCardsHeading'],['exportJumpLocks','exportLocksHeading'],['exportJumpFibres','exportFibresHeading']])on(id,()=>$(target).scrollIntoView({block:'start',behavior:'auto'}));
-function fibreBakeOptions(){return {quality:$('fibreBakeQuality').value,diameter:+$('fibreBakeDiameter').value,segments:+$('fibreBakeSegments').value,coverage:renderSettings.coverage,hidden}}
+function fibreBakeOptions(){return {quality:$('fibreBakeQuality').value,diameter:+$('fibreBakeDiameter').value,segments:+$('fibreBakeSegments').value,budget:+$('fibreBakeBudget').value,appearance:$('fibreBakeColour').checked?appearance:null,rootBlend:renderSettings.rootBlend,coverage:renderSettings.coverage,hidden,compact:true}}
 function syncFibreBake(){
  const opts=fibreBakeOptions(),plan=fibreBakePlan(guides.filter(visible),effectiveStrands(),opts);
  $('fibreBakeDiameterOut').textContent=opts.diameter.toFixed(2)+' mm';
- $('fibreBakeInfo').textContent=plan.count.toLocaleString()+' fibres · '+plan.faces.toLocaleString()+' quads · '+plan.vertices.toLocaleString()+' vertices'+(plan.limited?' · safety budget applied (evenly distributed).':'');
+ const bytes=fibreExportBudget(plan,!!opts.appearance),mb=n=>(n/1048576).toFixed(1)+' MiB';
+ $('fibreBakeInfo').textContent=plan.count.toLocaleString()+' / '+plan.requested.toLocaleString()+' fibres · '+plan.faces.toLocaleString()+' quads · '+plan.vertices.toLocaleString()+' vertices'+(plan.limited?' · quad cap applied (evenly distributed).':'')+' · estimated NOM '+mb(bytes.nom)+' / GLB '+mb(bytes.glb)+'.'+(plan.faces>1000000?' High-memory export; actual device capacity varies. Save your groom first.':'');
  $('fibreNOM').disabled=$('fibreGLB').disabled=!plan.count;
 }
-for(const id of ['fibreBakeQuality','fibreBakeDiameter','fibreBakeSegments'])$(id).addEventListener('input',syncFibreBake);
+for(const id of ['fibreBakeQuality','fibreBakeDiameter','fibreBakeSegments','fibreBakeBudget','fibreBakeColour'])$(id).addEventListener('input',syncFibreBake);
 async function doExport(type){
  if(busy||shapePreview)return;
  try{
   if(type==='atlasPNG'||type==='maskPNG'){ensureAtlas();let pixels=atlasPixels.slice();if(type==='maskPNG')for(let i=0;i<pixels.length;i+=4){const a=pixels[i+3];pixels[i]=pixels[i+1]=pixels[i+2]=a;pixels[i+3]=255}download(await encodeHairPNG(pixels),type==='atlasPNG'?'HairLab-atlas.png':'HairLab-opacity.png','image/png');notify('Exported 1024 × 512 '+(type==='atlasPNG'?'RGBA hair atlas.':'opacity mask.'));return}
   if(type==='fibreNOM'||type==='fibreGLB'){
-   const m=bakeFibres(guides,effectiveStrands(),{...fibreBakeOptions(),headGeometry:head.geometry});
-   if(type==='fibreNOM')downloadNomad(ownNOM(m,m.positions),'HairLab-baked-fibres.nom');
-   else download(buildPosedGLB(m,m.positions).bytes,'HairLab-baked-fibres.glb','model/gltf-binary');
-   notify('Baked '+m.plan.count.toLocaleString()+' solid fibres · '+m.plan.faces.toLocaleString()+' quads.');return;
+   const opts=fibreBakeOptions();busy=true;sync();$('fibreNOM').disabled=$('fibreGLB').disabled=true;$('fibreBakeInfo').textContent='Baking fibres… large exports can take a moment.';
+   try{
+    await new Promise(resolve=>setTimeout(resolve,50));
+    const m=bakeFibres(guides,effectiveStrands(),{...opts,headGeometry:head.geometry});
+    if(type==='fibreNOM')downloadNomad(buildFibreNOM(m,{roughness:m.colors?appearance.roughness:.6}),'HairLab-baked-fibres.nom');
+    else download(buildFibreGLB(m,{roughness:m.colors?appearance.roughness:.78}).bytes,'HairLab-baked-fibres.glb','model/gltf-binary');
+    notify('Baked '+m.plan.count.toLocaleString()+' solid fibres · '+m.plan.faces.toLocaleString()+' quads'+(m.colors?' · vertex colour.':'.'));
+   }finally{busy=false;sync();syncFibreBake()}return;
   }
   if(['lockNOM','lockOBJ','lockGLB'].includes(type)){
    const m=lockMesh(guides);if(type==='lockNOM')downloadNomad(ownNOM(m,m.positions),'HairLab-sculpt-locks.nom');else if(type==='lockOBJ')download(ownOBJ(m,m.positions),'HairLab-sculpt-locks.obj','text/plain');else download(buildPosedGLB(m,m.positions).bytes,'HairLab-sculpt-locks.glb','model/gltf-binary');notify('Exported '+m.faceGroups.length+' closed-lock quad faces · separate sculptable locks.');return;
@@ -739,6 +746,7 @@ function syncDetailMaps(){
  const ok=detailMapsValid();
  $('bakeDetailMaps').disabled=busy||!!shapePreview||!guides.length;
  $('detailMapResult').hidden=!ok;
+ $('downloadDetailBundle').disabled=!ok||busy||!!shapePreview||detailBundlePending;
  if(detailMapBake&&!ok)$('detailMapStatus').textContent='Groom, texture or width changed. Rebake to produce matching auxiliary maps.';
 }
 function viewDetailMap(){
@@ -752,13 +760,30 @@ on('bakeDetailMaps',()=>appearanceAction(()=>{
  const opts=currentAtlasStrands(),width=+$('atlasFibreWidth').value,
   r=bakeGroomAtlas(guides,generateStrands(guides,opts),appearance,{width,detailMaps:true});
  appearance=r.appearance;detailMapBake={maps:r.maps,guides:guides.slice(),strands:JSON.stringify(opts),width,imported:appearance.imported};
- $('detailMapStatus').textContent='Baked matching shared UV maps from '+r.stats.projectedPaths+' paths. Export colour/opacity as usual, and save each auxiliary PNG separately. Not embedded in NOM/GLB.';
+ $('detailMapStatus').textContent='Baked matching shared UV maps from '+r.stats.projectedPaths+' paths. Save all six PNGs together as ZIP, or save a selected map. Auxiliary maps are not embedded in NOM/GLB.';
  $('groomAtlasStatus').textContent='Colour / opacity atlas and auxiliary detail maps baked. Undo restores previous colour atlas.';
  notify('Actual groom detail maps baked · preview or save PNGs.');viewDetailMap();
 }));
 on('downloadDetailMap',async()=>{
  if(!detailMapsValid()){syncDetailMaps();return;}
  try{const kind=$('detailMapKind').value;download(await encodeHairPNG(detailMapBake.maps[kind]),'HairLab-'+kind+'.png','image/png');notify('Exported '+kind+' map PNG.')}catch(e){fail(e)}
+});
+// All maps are exported from one validated snapshot. PNGs are already
+// compressed, so STORE them in a ZIP without re-compression or external code.
+on('downloadDetailBundle',async()=>{
+ if(!detailMapsValid()||detailBundlePending||busy||shapePreview){syncDetailMaps();return;}
+ detailBundlePending=true;syncDetailMaps();
+ try{
+  const bake=detailMapBake,cutoff=appearance.cutoff;ensureAtlas();
+  const colour=atlasPixels.slice(),opacity=colour.slice();
+  const cutout=hairCutoutPixels(colour,cutoff);
+  for(let i=0;i<opacity.length;i+=4){const a=opacity[i+3];opacity[i]=opacity[i+1]=opacity[i+2]=a;opacity[i+3]=255;}
+  const images=[['atlas',colour],['opacity',opacity],['cutout',cutout],['depth',bake.maps.depth],['normal',bake.maps.normal],['occlusion',bake.maps.occlusion]],entries=[];
+  for(const [kind,pixels] of images)entries.push({name:'HairLab-'+kind+'.png',bytes:await encodeHairPNG(pixels)});
+  if(bake!==detailMapBake||!detailMapsValid()||cutoff!==appearance.cutoff||busy||shapePreview)throw Error('Texture or groom changed during export. Rebake if needed and retry.');
+  download(textureArchive(entries),'HairLab-texture-maps.zip','application/zip');
+  notify('Exported all six matching texture maps in one ZIP.');
+ }catch(e){fail(e)}finally{detailBundlePending=false;syncDetailMaps();}
 });
 // H14: operate on the actual active group and preserve every source ID/root.
 for(const [id,format] of [['tiePos',v=>Math.round(v*100)+'%'],['tieTight',v=>Math.round(v*100)+'%'],['braidTurns',v=>v],['braidRadius',v=>Math.round(v*1000)+' mm']])$(id).oninput=()=>$(id+'Out').textContent=format(+$(id).value);
