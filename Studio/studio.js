@@ -33,7 +33,7 @@ import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,fini
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P60.0';
 import {fitRenderedProportions,PROPORTION_VERTEX_LIMIT,PROPORTION_TRIANGLE_LIMIT} from './own-proportions.js?v=P60.0';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P62.0';
+import {setupOffline} from './offline-ui.js?v=P63.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -46,7 +46,7 @@ import {checkedBytes} from './performance-detector.js?v=P3.0';
 import {vectorAt,quatAt,axisAngle,getFrame,applyPreset,chainFor,solveIK,newState,serialize,deserialize} from './pose.js?v=P51.0';
 import {positionTarget,movePelvisTarget,moveFreeposeTarget,seatFeetOnGround,moveGroundedTarget} from './freepose.js?v=P51.0';
 import {makePose,blendPose,applyHandPreset} from './pose-library.js?v=P11.0';
-import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P43.0';
+import {buildPoseLibrary,buildPoseBlendPanel} from './pose-library-ui.js?v=P63.0';
 import {pairedJoint,mirrorJointRotation,mirroredIK,mirroredLegEditBlocked} from './pose-symmetry.js?v=P10.0';
 import {buildGNMAtlas,sourceUVCharts,uvBounds,drawUVLayout} from './uv-atlas.js?v=P5.1';
 import {objBytes,nomBytes,download,downloadNomad,openNomad} from './export.js?v=P6.0';
@@ -1436,7 +1436,7 @@ function setupWorkspace(){
  $('profileCollect').onchange=()=>{deviceProfile.enable($('profileCollect').checked);refreshProfile()};
  button('profileViewport',()=>{if(ownBusy||captureSession||poseBlendSession||projectOpening){say('Finish the current operation before measuring.');return}releaseViewport();$('workspaceDialog').close();deviceProfile.start(profileContext())});
  button('profileCancel',()=>deviceProfile.cancel());button('profileClear',()=>{deviceProfile.clear();refreshProfile()});
- button('profileSave',()=>download(JSON.stringify({...deviceProfile.report(),release:'P62.0'},null,2),'PoseLab-performance.json','application/json'));
+ button('profileSave',()=>download(JSON.stringify({...deviceProfile.report(),release:'P63.0'},null,2),'PoseLab-performance.json','application/json'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)deviceProfile.cancel('Viewport test interrupted by backgrounding.')});
  window.addEventListener('pagehide',()=>deviceProfile.cancel());
  renderer.domElement.addEventListener('webglcontextlost',()=>deviceProfile.cancel('Graphics interrupted. Reload before measuring.'));

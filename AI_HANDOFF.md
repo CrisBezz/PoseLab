@@ -1,3 +1,7 @@
+# PoseLab P63.0 · expanded artist pose library
+- Cris requested more seated, cross-legged, kneeling and yoga poses on 30 Dec. All 18 existing starters preserved exactly; 18 original additions (36 total) use the genuine GNM rig, explicit ankle targets and anatomical knee planes, wrist IK and neutral floor alignment. Chair poses need an external seat; complex shapes may need manual contact correction, not a collision solver. Browse starter poses, search or page, select then Apply/Blend/Copy. Retains physique and expression; no Head/HairLab/BoxLab changes.
+- Sealed offline release P63.0. Cloud visual and functional checks, iPad acceptance pending.
+
 # PoseLab P62.0 · shared exact scanlines and release acceptance
 - Cris sent actual P61 iPad report Dec 29 22:02 AEST: 59.918 FPS, p95 18ms, 2124×1646 pixels, 74,000 triangles/67 calls, startup 3521ms, calibrated four-view match 10017ms (one sample), NOM preparation 15ms (one sample). Device report is not a full functional PASS.
 - P62 shares per-vertex normalization, triangle/row intersection tests and interval scan across all front/side/angled views. Same original multiply/divide, segment union, 40 rows and full GNM topology. Exact baseline scanlines across actual presets/stances/camera angles/subsets; controlled exact full-fit result equality. Cloud Node with concurrent regression 18.4→15.1s (18% faster); 200 shared four-view projections 3.76→2.97s and 4.00→2.57s. No claim of the same physical iPad gain until measured. No renderer/native/Rust change.

@@ -25,6 +25,7 @@
 - HairLab development pauses after H50 by user direction. Remaining full continuous per-fibre/card physics, proprietary Sisir native project and unsupported advanced baked materials are out of scope unless a specific artist need. See [actual Sisir audit](docs/hairlab-sisir-audit.md). Return to PoseLab Match Physique and measured iPad performance; P60 body benchmark remains separate.
 
 # PoseLab roadmap — wide packages
+- P63.0: user-requested 18 additional original artist starters (chair/floor sitting, cross-legged, kneeling and yoga); preserve P62 performance and accepted workflows. Physical acceptance pending; otherwise frozen.
 - P62.0: measured iPad 59.9 FPS and 10.017s calibrated four-view fit; exact shared scanlines optimization. Controlled full solve identical, 18% local wall-time improvement; actual iPad comparison pending. Final consolidated acceptance, fix actual issues only, freeze PoseLab then BoxLab.
 - P61.0 measured device performance baseline: opt-in actual rendered viewport, startup-to-ready and existing real operations (body updates, fit, save/open, NOM preparation), private portable numeric report and sealed offline. No geometry/accuracy change. Physical baseline received 29 Dec 22:02 AEST; see P62.
 - **Final PoseLab stage:** use real reference photos/turnaround sheets and existing P54–P60 controls for consolidated device acceptance; P62 address evidence-based bottlenecks and artist-fit reliability only, then freeze and return to BoxLab. Level 4 remains gated. No blind rewrite.

@@ -1,4 +1,4 @@
-import {STARTER_POSES} from './starter-poses.js?v=P43.0';
+import {STARTER_POSES} from './starter-poses.js?v=P63.0';
 import {openPoseGallery} from './pose-gallery.js?v=P11.1';
 import {POSE_REGIONS} from './pose-compose.js?v=P10.0';
 import {makePose,poseJSON,parsePose,readPoseLibrary,savePoseLibrary,MAX_POSES,HAND_PRESETS,poseArchive,parsePoseArchive,mergePoseArchive,MAX_POSE_ARCHIVE} from './pose-library.js?v=P11.0';

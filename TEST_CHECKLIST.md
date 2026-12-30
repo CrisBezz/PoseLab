@@ -1,3 +1,6 @@
+# PoseLab P63.0 · artist starter poses
+- [ ] Body Studio → Pose → Browse starter poses: 36 visual presets, search Cross-legged / Kneeling / Yoga; select and Apply or Blend. Check chair crossed legs, meditation and tree balance. Undo/Redo, edit individual joints, and confirm shape/expression remain unchanged. Optional prepare P63 offline.
+
 # PoseLab P62.0 · final performance and artist acceptance (iPad / Nomad)
 - [ ] Repeat the same four-view reference fit as P61 (10.017s from the supplied report) with the same pose, focus and camera settings. Workspace → Device performance collection, Save performance report. Compare the fit preview and coverage. Fit output must remain unchanged at identical starting parameters; timing varies with cache and device state.
 - [ ] Choose a real turnaround or artist sculpt, calibrate and fit. Check 3D preview strength, apply, pose, expressive head attachment and HairLab hairstyle transfer. Save and reopen the complete character. Cancel/Undo/Redo must restore the prior state.

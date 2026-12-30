@@ -19,12 +19,23 @@ with sync_playwright() as p:
  if os.environ.get('STARTER_SCREENSHOTS'):g.screenshot(path='/tmp/starter-first.png')
  imgs=g.locator('canvas').evaluate_all('(xs)=>xs.map(c=>c.toDataURL())')
  assert len(set(imgs))==6
- for i in range(2):
+ for i in range(5):
   g.get_by_role('button',name='Next').click();assert g.locator('.pose-card').count()==6
   g.locator('canvas').nth(5).wait_for(timeout=60000)
   if os.environ.get('STARTER_SCREENSHOTS'):g.screenshot(path=f'/tmp/starter-expanded-{i}.png')
   imgs+=g.locator('canvas').evaluate_all('(xs)=>xs.map(c=>c.toDataURL())')
- assert len(set(imgs))==18 and g.get_by_role('button',name='Next').is_disabled()
+ assert len(set(imgs))==36 and g.get_by_role('button',name='Next').is_disabled()
+ g.get_by_label('Search poses').fill('Cross-legged')
+ assert g.locator('.pose-card').count()==2
+ g.get_by_role('button',name='Choose Cross-legged easy sit').click()
+ assert save()==initial
+ btn('Apply saved pose');cross=save();assert cross['translation'][1]<-.5 and cross['identity']==initial['identity'] and cross['expression']==initial['expression']
+ page.locator('#undo').click();assert save()==initial
+ group();btn('Browse starter poses')
+ g.get_by_label('Search poses').fill('Yoga');assert g.locator('.pose-card').count()==6
+ g.get_by_role('button',name='Choose Yoga tree balance').click();btn('Apply saved pose');tree=save();assert tree['rotations']!=cross['rotations']
+ page.locator('#undo').click();assert save()==initial
+ group();btn('Browse starter poses')
  g.get_by_label('Search poses').fill('Leaping stride')
  g.get_by_role('button',name='Choose Leaping stride').click();assert save()==initial
  btn('Apply saved pose');leap=save();assert leap['rotations']!=initial['rotations'] and leap['identity']==initial['identity'] and leap['expression']==initial['expression']
@@ -32,7 +43,7 @@ with sync_playwright() as p:
  page.locator('#redo').click();assert save()==leap
  page.locator('#undo').click();assert save()==initial
  group();btn('Browse starter poses')
- g.get_by_label('Search poses').fill('seated');g.get_by_role('button',name='Choose Seated').click()
+ g.get_by_label('Search poses').fill('seated');g.get_by_role('button',name='Choose Seated',exact=True).click()
  assert save()==initial and page.get_by_role('button',name='Rename selected').is_disabled() and page.get_by_role('button',name='Delete pose').is_disabled()
  assert page.get_by_role('button',name='Backup all poses').is_disabled()
  btn('Apply saved pose');seated=save();assert seated['rotations']!=initial['rotations'] and seated['translation'][1]<-.15 and seated['identity']==initial['identity']
@@ -47,5 +58,5 @@ with sync_playwright() as p:
  page.get_by_label('Pose region').select_option('rightArm');btn('Apply saved pose');partial=save();assert partial['rotations'][:24]==initial['rotations'][:24] and partial['rotations'][96:]==initial['rotations'][96:]
  page.locator('#undo').click();assert save()==initial
  assert not errors,errors
- print('P11.1: 18 distinct real starter thumbnails, pagination/search, non-mutating selection, Apply/Undo, Blend/Cancel, immutable starter, copy and backup, region apply.')
+ print('P63: 36 distinct real starter thumbnails, pagination/search, non-mutating selection, Apply/Undo, Blend/Cancel, immutable starter, copy and backup, region apply.')
  b.close()
