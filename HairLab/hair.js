@@ -30,9 +30,10 @@ import {createGuideLockSelection,selectStrokeSamples,scopedPairs} from './guide-
 import {pairSymmetricGuides,symmetryDrivers,resampleControlValues,reflectPoint,reflectDelta,reflectedFreeEdit} from './guide-symmetry.js?v=H35.0';
 import {guideSoftWeights,moveSoftNodes} from './guide-soft-selection.js?v=H23.0';
 import {createWorkflow} from './workflow.js?v=H51.0';
-import {STYLE_ZONES,defaultComposition,createStyleComposer,createComposerRay} from './make-style.js?v=H51.0';
-import {installHairOffline} from './hair-offline.js?v=H51.0';
+import {STYLE_ZONES,STYLE_COMBINATIONS,defaultComposition,validateSavedComposition,createStyleComposer,createComposerRay} from './make-style.js?v=H52.0';
+import {installHairOffline} from './hair-offline.js?v=H52.0';
 import {ZONE_THUMBNAILS} from './make-style-thumbnails.js?v=H51.0';
+import {COMBINATION_THUMBNAILS} from './make-style-combo-thumbnails.js?v=H52.0';
 import {scalpSampleAreas,measureScalpCoverage,repairScalpCoverage} from './scalp-coverage.js?v=H36.0';
 import {SCALP_REGIONS,createScalpRegions,fillScalpRegion} from './scalp-regions.js?v=H39.0';
 import {settleGuides,spreadGuideContacts,measureSettleCollision,createGuideSimulation} from './guide-settle.js?v=H38.0';
@@ -75,7 +76,7 @@ const lockGuideView=()=>guideOnly||lockSelection.isolated;
 const lockBrushTarget=g=>visible(g)&&(lockSelection.enabled?lockSelection.has(g.id):g.group===group);
 let modifierStacks={},modifierSource=false,modifierCache=null,modifierDrag=null,modifierFrame=0;
 let scalpRegions=null,regionChoice="crown",regionPreview=false,workflow=null;
-let composeSession=null,composeTimer=0,composeCache=null;
+let composeSession=null,composeTimer=0,composeCache=null,lastComposition=null;
 let coveragePreview=false,coverageArea=null,coverageCache=null;
 let liveSimulation=null,liveGrab=null,liveTimer=0;
 let personalLibrary=null,finishPanelReady=false;
@@ -143,8 +144,8 @@ $('cardTileScope').onchange=syncTilePicker;
 $('cardTilePreview').onclick=()=>{if(busy||shapePreview)return;setGroomView('cards')};
 function visible(g){return !hidden.includes(g.group)}
 function current(){return guides.find(g=>g.id===selected)}
-function snapshot(){return clone({guides,hidden,selected,group,style,nextId,appearance,strandSettings,layerOverrides,fibreMaterials,cardMaterials,cardUVRegions,newCardUVRegion,modifierStacks,fitWholeStyle,scalpMasks:scalpMasks?serializeScalpMasks(scalpMasks):null})}
-function restore(s){({guides,hidden,selected,group,style,nextId,appearance,strandSettings,layerOverrides,fibreMaterials,cardMaterials,cardUVRegions,newCardUVRegion,modifierStacks,fitWholeStyle}=clone(s));cardMaterials=cardMaterials??{};cardUVRegions=cardUVRegions??{};newCardUVRegion=newCardUVRegion??null;modifierStacks=modifierStacks??{};modifierCache=null;scalpMasks=head?validateScalpMasks(s.scalpMasks??undefined,head.geometry.attributes.position.count):null;rebuild();sync()}
+function snapshot(){return clone({guides,hidden,selected,group,style,nextId,appearance,strandSettings,layerOverrides,fibreMaterials,cardMaterials,cardUVRegions,newCardUVRegion,modifierStacks,fitWholeStyle,lastComposition,scalpMasks:scalpMasks?serializeScalpMasks(scalpMasks):null})}
+function restore(s){({guides,hidden,selected,group,style,nextId,appearance,strandSettings,layerOverrides,fibreMaterials,cardMaterials,cardUVRegions,newCardUVRegion,modifierStacks,fitWholeStyle,lastComposition}=clone(s));lastComposition=lastComposition??null;cardMaterials=cardMaterials??{};cardUVRegions=cardUVRegions??{};newCardUVRegion=newCardUVRegion??null;modifierStacks=modifierStacks??{};modifierCache=null;scalpMasks=head?validateScalpMasks(s.scalpMasks??undefined,head.geometry.attributes.position.count):null;rebuild();sync()}
 function commit(before){cardUVRegions=pruneCardUVRegions(cardUVRegions,guides);const after=snapshot();if(before.appearance.imported===after.appearance.imported&&JSON.stringify({...before,appearance:{...before.appearance,imported:null}})===JSON.stringify({...after,appearance:{...after.appearance,imported:null}}))return false;history.push(before);if(history.length>50)history.shift();redo=[];sync();return true}
 function action(fn){if(busy||!head||shapePreview)return;const before=snapshot();try{fn();rebuild();commit(before);sync()}catch(e){restore(before);fail(e)}}
 // Only deliberate transplantation adds a cross-reference history record.
@@ -212,7 +213,7 @@ function sync(){
 for(const name of GROUPS){const d=document.createElement('div');d.className='group';const b=document.createElement('button');b.dataset.group=name;b.textContent=name;b.style.setProperty('--layer-color',['#e56b55','#55b8e3','#e8bd5c','#ba82e6'][GROUPS.indexOf(name)]);b.onclick=()=>{group=name;selected=null;sync();rebuild();notify(name+' · active grooming group')};const eye=document.createElement('button');eye.dataset.eye=name;eye.onclick=()=>action(()=>{if(hidden.includes(name))hidden=hidden.filter(x=>x!==name);else{hidden.push(name);if(current()?.group===name)selected=null}});d.append(b,eye);$('groups').append(d)}
 function setSelected(id){softHover=null;selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch,...(g.tile!==undefined?{tile:g.tile}:{})}}rebuild();sync()}
 function setHead(data,raw,custom=false){
- composeCache=null;lockSelection.end();fitWholeStyle=false;shapePreview=null;shapeOwner='gravity';bridgeFirst=null;resetGroomKnobs();
+ composeCache=null;lastComposition=null;lockSelection.end();fitWholeStyle=false;shapePreview=null;shapeOwner='gravity';bridgeFirst=null;resetGroomKnobs();
  const {positions,quads}=data,tri=data.triangles??new Uint32Array(quads.length/4*6);
  if(!data.triangles)for(let i=0,j=0;i<quads.length;i+=4,j+=6)tri.set([quads[i],quads[i+1],quads[i+2],quads[i],quads[i+2],quads[i+3]],j);
  // Create all indexed geometry owners before removing the previous head.
@@ -730,7 +731,7 @@ for(const preset of STARTER_STYLES){
  const label=document.createElement('span');label.textContent=preset.label;button.append(label);button.onclick=()=>selectArtistStarter(preset.id);$('artistStyles').append(button);
 }
 
-function projectObject({bakeModifiers=false}={}){return {format:'PoseLab HairLab',version:ownHead?3:2,head:headRaw,...(ownHead?{ownHead:serializeOwnHead(ownHead)}:{}),guides:evaluatedGuides(),hidden,appearance,strandSettings,...(!bakeModifiers&&Object.keys(modifierStacks).length?{modifierStacks,modifierSourceGuides:guides}:{}),...(Object.keys(layerOverrides).length?{layerOverrides}:{}),...(Object.keys(fibreMaterials).length?{fibreMaterials}:{}),...(Object.keys(cardMaterials).length?{cardMaterials}:{}),...(Object.keys(cardUVRegions).length?{cardUVRegions:pruneCardUVRegions(cardUVRegions,guides)}:{}),...(newCardUVRegion?{newCardUVRegion}:{}),groomView,renderSettings,fitWholeStyle,...(studio.settings.environment!=='off'||studio.settings.environmentStrength!==70?{studioEnvironment:{environment:studio.settings.environment,environmentStrength:studio.settings.environmentStrength}}:{}),...(scalpMasks&&serializeScalpMasks(scalpMasks)?{scalpMasks:serializeScalpMasks(scalpMasks)}:{}),bakeWidth:+$('bakeWidth').value}}
+function projectObject({bakeModifiers=false}={}){return {format:'PoseLab HairLab',version:ownHead?3:2,head:headRaw,...(ownHead?{ownHead:serializeOwnHead(ownHead)}:{}),guides:evaluatedGuides(),hidden,appearance,strandSettings,...(!bakeModifiers&&Object.keys(modifierStacks).length?{modifierStacks,modifierSourceGuides:guides}:{}),...(Object.keys(layerOverrides).length?{layerOverrides}:{}),...(Object.keys(fibreMaterials).length?{fibreMaterials}:{}),...(Object.keys(cardMaterials).length?{cardMaterials}:{}),...(Object.keys(cardUVRegions).length?{cardUVRegions:pruneCardUVRegions(cardUVRegions,guides)}:{}),...(newCardUVRegion?{newCardUVRegion}:{}),groomView,renderSettings,fitWholeStyle,...(!bakeModifiers&&lastComposition?{makeStyleRecipe:lastComposition}:{}),...(studio.settings.environment!=='off'||studio.settings.environmentStrength!==70?{studioEnvironment:{environment:studio.settings.environment,environmentStrength:studio.settings.environmentStrength}}:{}),...(scalpMasks&&serializeScalpMasks(scalpMasks)?{scalpMasks:serializeScalpMasks(scalpMasks)}:{}),bakeWidth:+$('bakeWidth').value}}
 on('sendBody',async()=>{const status=$('finishTransferStatus');status.hidden=false;status.textContent='Preparing editable cards…';try{if(sirCardPanel.hasCards)throw Error('Sisir baked CARDs stay separate. Export them in Cards → Sisir or clear baked cards before sending guides to Body.');if(ownHead)throw Error('Own reference heads have no verified GNM correspondence. Export the aligned head and hair for Nomad.');if(!guides.some(visible))throw Error('Show some hair cards first.');await writeHairHandoff(JSON.stringify(projectObject({bakeModifiers:true})));status.textContent='Sent locally. Open Body Studio and use the latest hairstyle. Send again after further edits.';notify('Editable cards sent locally. Open Body → HairLab / attach → Use latest hairstyle.')}catch(e){status.textContent='Not sent: '+(e?.message||String(e));fail(e)}});
 function serializeHairProject(){
  const text=JSON.stringify(projectObject());if(new TextEncoder().encode(text).byteLength>LIBRARY_LIMITS.project)throw Error('Project exceeds 12 MiB. Bake or remove a modifier layer to reduce the portable source and result.');return text;
@@ -738,10 +739,11 @@ function serializeHairProject(){
 async function prepareHairProject(text){
  if(typeof text!=='string'||text.length>LIBRARY_LIMITS.project||new TextEncoder().encode(text).byteLength>LIBRARY_LIMITS.project)throw Error('HairLab project exceeds 12 MiB.');
  const raw=JSON.parse(text),custom=raw.version===3;if((custom&&(raw.head!==null||!raw.ownHead))||(!custom&&raw.ownHead!==undefined))throw Error('Invalid own reference head project.');const p=validateProject(custom?{...raw,version:2}:raw),ss=validateStrandOptions(raw.strandSettings??DEFAULT_STRAND_OPTIONS),so=validateLayerStrandOverrides(raw.layerOverrides??{}),mp=readModifierProject(raw,p),fm=validateFibreMaterials(raw.fibreMaterials??{}),cm=validateCardMaterials(raw.cardMaterials??{}),uvr=validateCardUVRegions(raw.cardUVRegions??{},p.guides),nur=raw.newCardUVRegion==null?null:validateUVRect(raw.newCardUVRegion),pv=['cards','strands','hybrid','locks','render'].includes(raw.groomView)?raw.groomView:'cards',rs=validateRenderSettings(raw.renderSettings??DEFAULT_RENDER_SETTINGS),bw=Number.isFinite(raw.bakeWidth)&&raw.bakeWidth>=.5&&raw.bakeWidth<=1.5?raw.bakeWidth:1,h=custom?readOwnHead(raw.ownHead):p.head?await parseHeadPack(p.head):await loadDefault(),a=p.appearance||{...defaultAppearance(),preview:false},masks=validateScalpMasks(raw.scalpMasks??undefined,(p.head?h.neutral:h.positions).length/3),env=raw.studioEnvironment??{environment:'off',environmentStrength:70};if(!['off','softbox','warm','cool'].includes(env.environment)||!Number.isFinite(env.environmentStrength)||env.environmentStrength<0||env.environmentStrength>100)throw Error('Invalid saved studio environment.');if(custom){const surface=createHairSurface(h.positions,h.triangles);if([...p.guides,...mp.source].some(g=>surface.closest(g.points[0]).distance>.012))throw Error('Saved own-head guide roots do not match the reference surface.');}if(a.imported!==null)renderAtlas(a);
- return {raw,custom,p,ss,so,mp,fm,cm,uvr,nur,pv,rs,bw,h,a,masks,env};
+ const recipe=raw.makeStyleRecipe===undefined?null:validateSavedComposition(raw.makeStyleRecipe);
+ return {raw,custom,p,ss,so,mp,fm,cm,uvr,nur,pv,rs,bw,h,a,masks,env,recipe};
 }
-function applyHairProject({raw,custom,p,ss,so,mp,fm,cm,uvr,nur,pv,rs,bw,h,a,masks,env}){
- appearance=a;strandSettings=ss;groomView=pv;renderSettings=rs;guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');lastGroomView=pv==='render'?'cards':pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(custom)setHead(h,null,true);else if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);layerOverrides=so;fibreMaterials=fm;cardMaterials=cm;cardUVRegions=uvr;newCardUVRegion=nur;modifierStacks=mp.stacks;modifierSource=false;modifierCache=null;scalpMasks=masks;let envFallback=false;try{studio.set(env)}catch{studio.set({environment:'off',environmentStrength:70});envFallback=true}syncStudio();guides=mp.source;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;fitWholeStyle=raw.fitWholeStyle===true;if(Object.keys(mp.stacks).length)setMode('view');if(fitWholeStyle)frameHair(0);rebuild();notify(envFallback?'HairLab project reopened; studio environment unsupported, original lights used.':'HairLab project reopened with original guides and reference head.')
+function applyHairProject({raw,custom,p,ss,so,mp,fm,cm,uvr,nur,pv,rs,bw,h,a,masks,env,recipe}){
+ appearance=a;strandSettings=ss;groomView=pv;renderSettings=rs;guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');lastGroomView=pv==='render'?'cards':pv;$('bakeWidth').value=bw;$('bakeWidthOut').textContent=Math.round(bw*100)+'%';if(custom)setHead(h,null,true);else if(p.head)setHead({positions:h.neutral,quads:h.quads},p.head);else setHead(h,null);layerOverrides=so;fibreMaterials=fm;cardMaterials=cm;cardUVRegions=uvr;newCardUVRegion=nur;modifierStacks=mp.stacks;modifierSource=false;modifierCache=null;scalpMasks=masks;let envFallback=false;try{studio.set(env)}catch{studio.set({environment:'off',environmentStrength:70});envFallback=true}syncStudio();guides=mp.source;lastComposition=recipe;hidden=p.hidden;nextId=Math.max(0,...guides.map(g=>g.id))+1;selected=null;fitWholeStyle=raw.fitWholeStyle===true;if(Object.keys(mp.stacks).length)setMode('view');if(fitWholeStyle)frameHair(0);rebuild();notify(envFallback?'HairLab project reopened; studio environment unsupported, original lights used.':'HairLab project reopened with original guides and reference head.')
 }
 async function openHairProject(text,libraryName=null){
  if(busy||shapePreview||gesture)return false;
@@ -1578,9 +1580,12 @@ workflow=createWorkflow({onChange:(stage,page,previous)=>{
 }});
 
 // A single geometry preview transaction; all existing render/export/undo owners
-// remain authoritative. Draft settings are intentionally not project metadata.
+// remain authoritative. Only an explicitly applied recipe becomes project metadata.
 function syncCompose(){
  const q=composeSession;$('composeStart').disabled=!head||busy||!!shapePreview||!!gesture;$('composeStart').hidden=!!q;
+ $('composeEdit').hidden=!!q||!lastComposition;$('composeEdit').disabled=$('composeStart').disabled;
+ $('composeRecipeHelp').hidden=!!q||!lastComposition;$('composeCombinations').hidden=!!q;
+ for(const b of $('composeCombinations').querySelectorAll('button'))b.disabled=$('composeStart').disabled;
  $('composeEditor').hidden=!q;if(!q)return;
  const r=q.recipe[q.zone],label=STYLE_ZONES.find(z=>z.id===q.zone);
  for(const b of $('composeZones').children){const z=STYLE_ZONES.find(z=>z.id===b.dataset.zone);b.setAttribute('aria-pressed',String(z.id===q.zone));b.querySelector('small').textContent=z.choices.find(c=>c.id===q.recipe[z.id].choice).label;}
@@ -1614,7 +1619,7 @@ function queueComposition(){
  if(!composeSession)return;if(composeTimer)clearTimeout(composeTimer);
  $('composeStatus').textContent='Updating hairstyle…';composeTimer=setTimeout(buildComposition,70);syncCompose();
 }
-on('composeStart',()=>{
+function beginComposition(saved=null){
  if(!head||busy||gesture||shapePreview)return;
  const before=snapshot(),visual={guideOnly,groomView,wire,regionPreview,fitWholeStyle};
  lockSelection.end();setMode('view');guideOnly=false;wire=false;regionPreview=false;coveragePreview=false;groomView='render';fitWholeStyle=true;modifierSource=false;
@@ -1622,8 +1627,11 @@ on('composeStart',()=>{
  // Source project remains in the saved transaction snapshot, not in the preview.
  hidden=[];selected=null;layerOverrides={};fibreMaterials={};cardMaterials={};cardUVRegions={};newCardUVRegion=null;modifierStacks={};modifierCache=null;
  strandSettings=validateStrandOptions({...DEFAULT_STRAND_OPTIONS,density:28});shapeOwner='compose';shapePreview=[];
- composeSession={before,visual,recipe:defaultComposition(),zone:'fringe',blend:.65,framed:false};paintComposeCards();rebuild();sync();queueComposition();
-});
+ composeSession={before,visual,recipe:saved?clone(saved.recipe):defaultComposition(),zone:'fringe',blend:saved?.blend??.65,framed:false};paintComposeCards();rebuild();sync();queueComposition();
+}
+on('composeStart',()=>beginComposition());
+on('composeEdit',()=>{if(lastComposition)beginComposition(lastComposition)});
+for(const preset of STYLE_COMBINATIONS){const b=document.createElement('button');b.type='button';b.className='artist-preset';b.dataset.combination=preset.id;const img=document.createElement('img');img.alt='';img.src=COMBINATION_THUMBNAILS[preset.id];b.append(img);const label=document.createElement('span');label.textContent=preset.label;b.append(label);b.onclick=()=>beginComposition(preset);$('composeCombinationCards').append(b)}
 for(const [id,key] of [['composeLength','length'],['composeVolume','volume'],['composeCurl','curl'],['composeBlend','blend']])$(id).oninput=()=>{
  const q=composeSession;if(!q)return;const value=+$(id).value;$(id+'Out').textContent=Math.round(value*100)+'%';if(key==='blend')q.blend=value;else q.recipe[q.zone][key]=value;queueComposition()
 };
@@ -1634,7 +1642,7 @@ function finishComposition(apply){
  if(apply&&(composeTimer||!shapePreview?.length))return;
  clearTimeout(composeTimer);composeTimer=0;const next=shapePreview;composeSession=null;shapePreview=null;shapeOwner='gravity';
  $('previewApply').disabled=false;
- if(apply){guides=next;hidden=[];selected=null;group='Crown';style=defaultStyle();nextId=Math.max(...guides.map(g=>g.id))+1;scalpMasks=validateScalpMasks(undefined,head.geometry.attributes.position.count);fitWholeStyle=true;rebuild();commit(q.before);sync();notify('Make-a-Style applied · all guides editable. Undo restores your original groom.')}
+ if(apply){lastComposition=validateSavedComposition({version:1,recipe:q.recipe,blend:q.blend});guides=next;hidden=[];selected=null;group='Crown';style=defaultStyle();nextId=Math.max(...guides.map(g=>g.id))+1;scalpMasks=validateScalpMasks(undefined,head.geometry.attributes.position.count);fitWholeStyle=true;rebuild();commit(q.before);sync();notify('Make-a-Style applied · all guides editable. Undo restores your original groom.')}
  else{({guideOnly,groomView,wire,regionPreview,fitWholeStyle}=q.visual);$('guideOnly').setAttribute('aria-pressed',String(guideOnly));$('wire').setAttribute('aria-pressed',String(wire));restore(q.before);notify('Composition cancelled · original hairstyle restored.')}
 }
 installHairOffline({button:$('hairPrepareOffline'),status:$('hairOfflineStatus')});

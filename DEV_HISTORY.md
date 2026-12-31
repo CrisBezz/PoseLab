@@ -480,4 +480,7 @@
 
 ## 2026-12-31 — HairLab H51.0 standalone Make-a-Style
 - User elected zone-based procedural composer before Auto Groom. 26 actual isolated zone render thumbnails, common 408 scalp roots, existing starter curves, independent length/volume/curl/side and blend. BVH exact ray proof and actual GNM geometry, 1 Undo transaction, existing exports.
-- Independent HairLab-only offline seal (84 local assets, 2.65 MB) and actual mobile cold launch. Existing H50 scratch-to-NOM and contextual workflow regressions passed; Body/Head unchanged; user device PASS pending.
+- Independent HairLab-only offline seal (84 local assets, 2.65 MB) and actual mobile cold launch. Existing H50 scratch-to-NOM and contextual workflow regressions passed; Body/Head unchanged; Cris H51 iPad PASS 31 Dec 12:34 AEST.
+
+## 2026-12-31 — HairLab H52.0 reusable Make-a-Style recipes
+- H51 user iPad PASS 12:34 AEST. Add six curated actual-render combinations and optional bounded versioned .posehair recipe metadata; never reconstruct authored geometry on Open. Edit last applied recipe preview warns about replacement; exact Cancel/Undo retains guide geometry and metadata. Body handoff unchanged. Numeric roots/26 zone choices/six combinations, actual mobile mixed styles/exact prior guide and recipe state/file reopen/malformed refusal/gallery/cold offline all passed. Independent pinned Nomad Link 27,180 verts /17,416 quads /27,180 UVs, both textures. H52 seal 85 assets; Body P63 regression and seal unchanged. Physical acceptance pending.

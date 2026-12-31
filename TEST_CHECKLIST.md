@@ -1,7 +1,12 @@
-# HairLab H51.0 · Make-a-Style acceptance
+# HairLab H52.0 · reusable Make-a-Style recipes
+- [ ] Guides → Make → Start a combination. Try Paris bob, Undercut quiff, Long curtains, Coiled top, Asymmetric sweep and Sleek ponytail. Preview, select a zone, refine sliders, Apply.
+- [ ] Edit last applied recipe; original sliders and zone choices remain. After manual grooming re-edit and Cancel to keep those edits. Apply a revised recipe, then Undo to restore the groom and prior recipe.
+- [ ] Save .posehair, reopen and confirm guide edits persist and last recipe can still be edited. Optionally save in My hairstyles. Prepare offline HairLab H52.0, reopen offline and try a saved recipe. iPad acceptance pending.
+
+# HairLab H51.0 · Make-a-Style acceptance (Cris iPad PASS 31 Dec 12:34 AEST)
 - [ ] Guides → Make → Compose hairstyle. Pick a fringe, crown, different left/right sides and back. Preview live; drag length, volume and extra curl, change blend, orbit. Try Shaved on one side, Copy to other side.
 - [ ] Cancel preserves original hairstyle. Apply makes real editable guides; Undo/Redo restores the pre/post composition. Groom, Save/Open and export native NOM normally.
-- [ ] Optional Prepare offline HairLab; once Prepared H51.0, reopen in airplane mode and compose/export. No AI or subscription. iPad acceptance pending.
+- [ ] Optional Prepare offline HairLab; once Prepared H51.0, reopen in airplane mode and compose/export. No AI or subscription.
 
 # PoseLab P63.0 · artist starter poses
 - [ ] Body Studio → Pose → Browse starter poses: 36 visual presets, search Cross-legged / Kneeling / Yoga; select and Apply or Blend. Check chair crossed legs, meditation and tree balance. Undo/Redo, edit individual joints, and confirm shape/expression remain unchanged. Optional prepare P63 offline.

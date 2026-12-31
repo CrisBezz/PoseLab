@@ -5,7 +5,7 @@ import * as T from '../Studio/vendor/three.module.js';
 import {validateGuide,collectCards,validateProject} from '../Studio/hair-cards.js';
 import {defaultAppearance} from '../Studio/hair-appearance.js';
 import {generateStrands,validateStrandOptions} from '../HairLab/strands.js';
-import {createStyleComposer,defaultComposition,STYLE_ZONES,createComposerRay} from '../HairLab/make-style.js';
+import {createStyleComposer,defaultComposition,STYLE_ZONES,STYLE_COMBINATIONS,validateCompositionRecipe,validateSavedComposition,createComposerRay} from '../HairLab/make-style.js';
 import {createHairSurface} from '../HairLab/card-shape.js';
 import {TriangleNearest} from '../Studio/own-rig.js';
 
@@ -47,3 +47,21 @@ const strands=generateStrands(shaved,validateStrandOptions({density:24}));assert
 assert.throws(()=>engine.build({...recipe,left:{choice:'bad'}},.6));
 for(const zone of STYLE_ZONES){for(const c of zone.choices){const r=defaultComposition();r[zone.id].choice=c.id;const result=engine.build(r,.65);assert(result.length>0&&result.length<=720);assert(result.every(g=>g.points.length>=2));}}
 console.log('PASS H51 actual GNM, deterministic fixed scalp roots, independent left/right, blend, shaved regions, all 26 choices, editable UV quads and generated strands.');
+
+// H52: portable recipe is bounded metadata; all starters are genuine, unique editor recipes.
+const unique=new Set();
+for(const combo of STYLE_COMBINATIONS){
+ const saved=validateSavedComposition({version:1,recipe:combo.recipe,blend:combo.blend});
+ assert.deepEqual(saved,JSON.parse(JSON.stringify(saved)));
+ const result=engine.build(saved.recipe,saved.blend);
+ assert.deepEqual(result,engine.build(combo.recipe,combo.blend));
+ for(const g of result){validateGuide(g);assert.deepEqual(g.points[0],byId.get(g.id).points[0])}
+ unique.add(JSON.stringify(result));
+}
+assert.equal(unique.size,6);
+const metadata={version:1,recipe:defaultComposition(),blend:.65};
+for(const invalid of [null,{}, {...metadata,version:2},{...metadata,blend:-1},{...metadata,blend:Infinity},{...metadata,recipe:{...recipe,left:{choice:'shaved',length:2,volume:0,curl:0}}}]){
+ assert.throws(()=>validateSavedComposition(invalid));
+}
+assert.deepEqual(validateCompositionRecipe({...recipe,fringe:{...recipe.fringe,source:'arbitrary',custom:'discard'}}),recipe);
+console.log('PASS H52 six distinct genuine recipes, stable roots, deterministic regeneration and strict portable metadata validation.');

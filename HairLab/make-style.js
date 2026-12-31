@@ -20,14 +20,29 @@ export const defaultComposition=()=>Object.fromEntries(STYLE_ZONES.map(z=>[z.id,
 const V=a=>new T.Vector3(...a),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const groupOf=z=>z==='left'||z==='right'?'Sides':z==='fringe'?'Fringe':z==='back'?'Back':'Crown';
 function zoneOf(g,c){return g.group==='Sides'?(g.points[0][0]>c[0]?'left':'right'):g.group.toLowerCase()}
-function validRecipe(recipe){
+export function validateCompositionRecipe(recipe){
  const out={};
  for(const z of STYLE_ZONES){const r=recipe?.[z.id],choice=z.choices.find(c=>c.id===r?.choice);
   if(!choice||!Number.isFinite(r.length)||r.length<.35||r.length>1.5||!Number.isFinite(r.volume)||r.volume<-.5||r.volume>1||!Number.isFinite(r.curl)||r.curl<0||r.curl>1)throw Error('Invalid '+z.label+' settings.');
-  out[z.id]={...r,source:choice.source};
+  out[z.id]={choice:r.choice,length:r.length,volume:r.volume,curl:r.curl};
  }
  return out;
 }
+// Optional portable recipe metadata. It never owns or evaluates saved guides.
+export function validateSavedComposition(data){
+ if(!data||data.version!==1||!Number.isFinite(data.blend)||data.blend<0||data.blend>1)throw Error('Invalid saved Make-a-Style recipe.');
+ return {version:1,recipe:validateCompositionRecipe(data.recipe),blend:data.blend};
+}
+const combo=(id,label,choices,parameters={},blend=.65)=>({id,label,recipe:Object.fromEntries(STYLE_ZONES.map((z,i)=>[z.id,{choice:choices[i],length:1,volume:0,curl:0,...parameters[z.id]}])),blend});
+const both=p=>({left:p,right:p});
+export const STYLE_COMBINATIONS=Object.freeze([
+ combo('paris','Paris bob',['blunt','parted','bob','bob','bob'],{fringe:{length:.85},...both({length:1.1}),back:{length:.95}}),
+ combo('quiff-cut','Undercut quiff',['quiff','raised','shaved','shaved','tapered'],{fringe:{volume:.55},crown:{volume:.45},back:{length:.65}},.45),
+ combo('curtain-long','Long curtains',['curtain','long','long','long','flowing'],{...both({length:1.2}),back:{length:1.15},crown:{length:1.15}}),
+ combo('coiled-top','Coiled top',['swept','curly','cropped','cropped','tapered'],{fringe:{length:.75,volume:.3,curl:.85},crown:{volume:.65,curl:.35},...both({length:.65}),back:{length:.6}},.75),
+ combo('side-shave','Asymmetric sweep',['swept','parted','long','shaved','waves'],{left:{length:1.3,curl:.1},crown:{volume:.2},back:{length:.8}},.45),
+ combo('sleek-tail','Sleek ponytail',['none','flat','tucked','tucked','tail'],{back:{length:1.2},crown:{volume:-.15}},.8)
+].map(s=>Object.freeze(s)));
 const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
 function samplePath(g,amount){
  const v=g.points.map(V),dist=[0];for(let j=1;j<v.length;j++)dist.push(dist.at(-1)+v[j].distanceTo(v[j-1]));
@@ -84,7 +99,7 @@ export function createStyleComposer({scalpRay,scale=1,center,surface=null}={}){
   const guide=reRoot(best,root.id,root.points[0],root.normal);transported.set(key,guide);return guide;
  }
  function build(recipe,blend=.65){
-  const r=validRecipe(recipe);if(!Number.isFinite(blend)||blend<0||blend>1)throw Error('Invalid zone blending.');
+  const clean=validateCompositionRecipe(recipe),r=Object.fromEntries(STYLE_ZONES.map(z=>[z.id,{...clean[z.id],source:z.choices.find(c=>c.id===clean[z.id].choice).source}]));if(!Number.isFinite(blend)||blend<0||blend>1)throw Error('Invalid zone blending.');
   const result=[];
   for(let index=0;index<roots.length;index++){
    const {root,zone,neighbor,distance}=roots[index],a=r[zone];if(!a.source)continue;

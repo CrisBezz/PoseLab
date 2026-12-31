@@ -175,3 +175,8 @@ body:not([data-workflow-page=finish]) #finishOpenBody{display:none}
 #composeEditor input[type=range]{width:100%}
 #composeSummary{line-height:1.4;overflow-wrap:anywhere}
 #hairPrepareOffline{margin-top:12px}
+
+/* Whole-style recipe starters reuse the compact visual gallery. */
+#composeCombinationCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#composeCombinationCards .artist-preset span{font-size:10px;padding:3px 2px 0}
+#composeCombinationCards .artist-preset img{aspect-ratio:1.35;object-fit:cover}
