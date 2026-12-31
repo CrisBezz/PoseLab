@@ -1,3 +1,8 @@
+# HairLab H51.0 · Make-a-Style acceptance
+- [ ] Guides → Make → Compose hairstyle. Pick a fringe, crown, different left/right sides and back. Preview live; drag length, volume and extra curl, change blend, orbit. Try Shaved on one side, Copy to other side.
+- [ ] Cancel preserves original hairstyle. Apply makes real editable guides; Undo/Redo restores the pre/post composition. Groom, Save/Open and export native NOM normally.
+- [ ] Optional Prepare offline HairLab; once Prepared H51.0, reopen in airplane mode and compose/export. No AI or subscription. iPad acceptance pending.
+
 # PoseLab P63.0 · artist starter poses
 - [ ] Body Studio → Pose → Browse starter poses: 36 visual presets, search Cross-legged / Kneeling / Yoga; select and Apply or Blend. Check chair crossed legs, meditation and tree balance. Undo/Redo, edit individual joints, and confirm shape/expression remain unchanged. Optional prepare P63 offline.
 

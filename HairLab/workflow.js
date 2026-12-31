@@ -18,6 +18,7 @@ export function createWorkflow({onChange=()=>{}}={}){
  ['start','Start',['regionSection','guideEditSection'],'Choose a scalp region. Plant or draw a few guides with Pencil.'],
  ['groom','Groom',['brushSection'],'Comb, smooth and trim the active layer. The root stays attached.'],
  ['settle','Gravity',['settleSection','groomShapeSection'],'Let guides settle under gravity, or use the existing static shaping controls.'],
+ ['compose','Make',['makeStyleSection'],'Choose each hair zone and preview the whole hairstyle. Apply to groom the editable result.'],
  ['library','Library',['headSection','personalLibrarySection','styleSection'],'Choose a head, save or reopen your own hairstyle, or use an editable starter.'],
  ['extras','Extras',['guideExtrasSection','specialSection'],'Bridge nearby guides, create ties, braids or facial hair.']]},
  hair:{label:'02 · Populate and refine hair',pages:[

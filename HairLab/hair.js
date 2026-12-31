@@ -29,7 +29,10 @@ import {multiGuideWeights,moveWeightedGuide} from './guide-multi-selection.js?v=
 import {createGuideLockSelection,selectStrokeSamples,scopedPairs} from './guide-lock-selection.js?v=H47.0';
 import {pairSymmetricGuides,symmetryDrivers,resampleControlValues,reflectPoint,reflectDelta,reflectedFreeEdit} from './guide-symmetry.js?v=H35.0';
 import {guideSoftWeights,moveSoftNodes} from './guide-soft-selection.js?v=H23.0';
-import {createWorkflow} from './workflow.js?v=H50.0';
+import {createWorkflow} from './workflow.js?v=H51.0';
+import {STYLE_ZONES,defaultComposition,createStyleComposer,createComposerRay} from './make-style.js?v=H51.0';
+import {installHairOffline} from './hair-offline.js?v=H51.0';
+import {ZONE_THUMBNAILS} from './make-style-thumbnails.js?v=H51.0';
 import {scalpSampleAreas,measureScalpCoverage,repairScalpCoverage} from './scalp-coverage.js?v=H36.0';
 import {SCALP_REGIONS,createScalpRegions,fillScalpRegion} from './scalp-regions.js?v=H39.0';
 import {settleGuides,spreadGuideContacts,measureSettleCollision,createGuideSimulation} from './guide-settle.js?v=H38.0';
@@ -72,6 +75,7 @@ const lockGuideView=()=>guideOnly||lockSelection.isolated;
 const lockBrushTarget=g=>visible(g)&&(lockSelection.enabled?lockSelection.has(g.id):g.group===group);
 let modifierStacks={},modifierSource=false,modifierCache=null,modifierDrag=null,modifierFrame=0;
 let scalpRegions=null,regionChoice="crown",regionPreview=false,workflow=null;
+let composeSession=null,composeTimer=0,composeCache=null;
 let coveragePreview=false,coverageArea=null,coverageCache=null;
 let liveSimulation=null,liveGrab=null,liveTimer=0;
 let personalLibrary=null,finishPanelReady=false;
@@ -196,18 +200,19 @@ function sync(){
  $('selectedGuideLength').disabled=!g||busy;const cm=g?guideArcLength(g)*100:0;$('selectedGuideLength').max=String(Math.max(150,Math.ceil(cm)));if(!selectedLengthBefore)$('selectedGuideLength').value=String(cm);$('selectedGuideLengthOut').textContent=g?cm.toFixed(1)+' cm'+(lockSelection.enabled?' · scale set':''):'Select a guide';
  const name=workflow?.stage==='all'?'card':'guide';$('selection').textContent=g?'Selected '+name+' '+g.id+' · '+g.group:'No '+name+' selected · new '+name+' settings';
  for(const key of ['width','taper','twist','segments','arch']){const v=s[key];$(key).value=v;$(key+'Out').textContent=key==='width'?(v*100).toFixed(1)+' cm':key==='twist'?Math.round(v)+'°':key==='segments'?String(v):Math.round(v*100)+'%'}
- for(const b of document.querySelectorAll('[data-group]')){b.setAttribute('aria-pressed',String(b.dataset.group===group));b.dataset.count=String(guides.filter(g=>g.group===b.dataset.group).length)}for(const b of document.querySelectorAll('[data-eye]')){const vis=!hidden.includes(b.dataset.eye);b.setAttribute('aria-pressed',String(vis));b.textContent=vis?'◉':'○';b.setAttribute('aria-label',(vis?'Hide ':'Show ')+b.dataset.eye)}
+ const countGuides=shapeOwner==='compose'&&shapePreview?shapePreview:guides;
+ for(const b of document.querySelectorAll('[data-group]')){b.setAttribute('aria-pressed',String(b.dataset.group===group));b.dataset.count=String(countGuides.filter(g=>g.group===b.dataset.group).length)}for(const b of document.querySelectorAll('[data-eye]')){const vis=!hidden.includes(b.dataset.eye);b.setAttribute('aria-pressed',String(vis));b.textContent=vis?'◉':'○';b.setAttribute('aria-label',(vis?'Hide ':'Show ')+b.dataset.eye)}
  $('undo').disabled=!history.length||busy;$('redo').disabled=!redo.length||busy;
  for(const id of ['delete','duplicate','mirror','distribute'])$(id).disabled=!g||busy;
  $('save').disabled=!head||busy;$('export').disabled=!guides.some(visible)||busy;$('sendBody').disabled=!guides.some(visible)||busy||!!ownHead;syncOwnHead();
- const n=guides.filter(visible).reduce((a,g)=>a+g.segments*2,0);
- $('stats').textContent=guides.filter(visible).length+' visible / '+guides.length+' cards · '+n+' quads · '+(MAX_GUIDES-guides.length)+' guide slots free';
- syncAppearance();syncLayerMaterial();syncGroom();syncDetailMaps();syncMask();syncBridge();syncWorkflow();syncSoftGuide();syncModifiers();syncTilePicker();syncCardUVEditor();syncCardMaterial();personalLibrary?.sync({canSave:!!head&&guides.length>0,blocked:busy||!!shapePreview||!!gesture});
+ const n=countGuides.filter(visible).reduce((a,g)=>a+g.segments*2,0);
+ $('stats').textContent=composeSession?countGuides.length+' preview guides · '+n+' quads · Apply to edit':guides.filter(visible).length+' visible / '+guides.length+' cards · '+n+' quads · '+(MAX_GUIDES-guides.length)+' guide slots free';
+ syncAppearance();syncLayerMaterial();syncGroom();syncCompose();syncDetailMaps();syncMask();syncBridge();syncWorkflow();syncSoftGuide();syncModifiers();syncTilePicker();syncCardUVEditor();syncCardMaterial();personalLibrary?.sync({canSave:!!head&&guides.length>0,blocked:busy||!!shapePreview||!!gesture});
 }
 for(const name of GROUPS){const d=document.createElement('div');d.className='group';const b=document.createElement('button');b.dataset.group=name;b.textContent=name;b.style.setProperty('--layer-color',['#e56b55','#55b8e3','#e8bd5c','#ba82e6'][GROUPS.indexOf(name)]);b.onclick=()=>{group=name;selected=null;sync();rebuild();notify(name+' · active grooming group')};const eye=document.createElement('button');eye.dataset.eye=name;eye.onclick=()=>action(()=>{if(hidden.includes(name))hidden=hidden.filter(x=>x!==name);else{hidden.push(name);if(current()?.group===name)selected=null}});d.append(b,eye);$('groups').append(d)}
 function setSelected(id){softHover=null;selected=id;const g=current();if(g){group=g.group;style={width:g.width,taper:g.taper,twist:g.twist,segments:g.segments,arch:g.arch,...(g.tile!==undefined?{tile:g.tile}:{})}}rebuild();sync()}
 function setHead(data,raw,custom=false){
- lockSelection.end();fitWholeStyle=false;shapePreview=null;shapeOwner='gravity';bridgeFirst=null;resetGroomKnobs();
+ composeCache=null;lockSelection.end();fitWholeStyle=false;shapePreview=null;shapeOwner='gravity';bridgeFirst=null;resetGroomKnobs();
  const {positions,quads}=data,tri=data.triangles??new Uint32Array(quads.length/4*6);
  if(!data.triangles)for(let i=0,j=0;i<quads.length;i+=4,j+=6)tri.set([quads[i],quads[i+1],quads[i+2],quads[i],quads[i+2],quads[i+3]],j);
  // Create all indexed geometry owners before removing the previous head.
@@ -221,7 +226,7 @@ function setHead(data,raw,custom=false){
  $('headName').textContent=custom?'Own head · '+data.mesh.name:raw?'Fitted GNM Head · neutral photo identity':'GNM Body v4 · original neutral head';if(custom){$('ownHeadHeight').value=String(headSize.y*100);$('ownHeadHeightOut').textContent=(headSize.y*100).toFixed(1)+' cm';}guides=[];hidden=[];selected=null;nextId=1;layerOverrides={};fibreMaterials={};cardMaterials={};cardUVRegions={};newCardUVRegion=null;modifierStacks={};modifierSource=false;modifierCache=null;history=[];redo=[];frame(0);rebuild();sync()
 }
 async function loadDefault(){if(defaultData)return defaultData;const r=await fetch('./gnm-head.bin.gz?v=H2.0');if(!r.ok)throw Error('GNM head unavailable.');const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const hex=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');if(hex!=='bd5a59b5cdf2fc376e7881d4508bf044745b9881a9b33f7af65d55680f61b71e'||b.byteLength!==17821*12+17662*8)throw Error('Invalid original GNM head.');defaultData={positions:new Float32Array(b,0,17821*3),quads:new Uint16Array(b,17821*12,17662*4)};return defaultData}
-function frame(a=0){if(!head)return;if(fitWholeStyle&&guides.length){frameHair(a);return}zoomSpan=Math.max(headSize.y,headSize.x/Math.max(.7,viewport.clientWidth/viewport.clientHeight)) *1.3;camera.zoom=1;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*.9,0,Math.cos(a)*.9));orbit.target.copy(center);camera.lookAt(center);orbit.update();resize()}
+function frame(a=0){if(!head)return;if(shapeOwner==='compose'&&shapePreview||fitWholeStyle&&guides.length){frameHair(a);return}zoomSpan=Math.max(headSize.y,headSize.x/Math.max(.7,viewport.clientWidth/viewport.clientHeight)) *1.3;camera.zoom=1;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*.9,0,Math.cos(a)*.9));orbit.target.copy(center);camera.lookAt(center);orbit.update();resize()}
 function frameHair(a=null){
  if(!head)return;const box=bounds.clone(),shown=shownGuides().filter(visible);
  for(const g of shown)for(const point of g.points){const p=V(point),pad=g.width*.58;box.expandByPoint(p.clone().addScalar(pad));box.expandByPoint(p.clone().addScalar(-pad))}
@@ -904,7 +909,7 @@ function syncGroom(){
  $('groomScope').querySelector('[value=selected]').disabled=!current()||!visible(current());
  if($('groomScope').value==='selected'&&!current())$('groomScope').value='all';
  workflow?.setLocked(preview||busy);
- const owner=shapeOwner==='transfer'?'headSection':shapeOwner==='live'?'settleSection':localPreview?'localSection':cardPreview?'cardShapeSection':'groomShapeSection';
+ const owner=shapeOwner==='compose'?'makeStyleSection':shapeOwner==='transfer'?'headSection':shapeOwner==='live'?'settleSection':localPreview?'localSection':cardPreview?'cardShapeSection':'groomShapeSection';
  for(const section of $('panel').querySelectorAll(':scope > section')){
   const locked=preview&&section.id!==owner&&(shapeOwner==='transfer'||section.id!=='strandSection'&&!section.querySelector('#studioTools'));
   // Keep summaries and scroll navigation usable while the geometry transaction is pending.
@@ -914,7 +919,7 @@ function syncGroom(){
   }
  }
  $('previewActions').hidden=!preview;
- $('previewOwner').textContent=shapeOwner==='transfer'?'Head transfer · inspect Front and Side':shapeOwner==='live'?'Interactive gravity preview':localPreview?'Local styling preview':cardPreview?'Card shaping preview':'Gravity & groom preview';
+ $('previewOwner').textContent=shapeOwner==='compose'?'Make-a-Style · replace on Apply':shapeOwner==='transfer'?'Head transfer · inspect Front and Side':shapeOwner==='live'?'Interactive gravity preview':localPreview?'Local styling preview':cardPreview?'Card shaping preview':'Gravity & groom preview';
  for(const b of $('modes').querySelectorAll('button'))b.disabled=preview&&b.dataset.mode!=='view';
  $('mirrorDraw').disabled=preview||busy||!head;
  for(const id of ['save','open','export','sendBody','undo','redo'])if(preview)$(id).disabled=true;
@@ -936,7 +941,8 @@ function queueGroomShape(){
  if(!groomFrame)groomFrame=requestAnimationFrame(()=>{groomFrame=0;try{updateGroomShape()}catch(e){shapePreview=null;rebuild();sync();fail(e)}})
 }
 function finishShapePreview(apply){
- if(shapeOwner==='transfer')finishTransplant(apply);
+ if(shapeOwner==='compose')finishComposition(apply);
+ else if(shapeOwner==='transfer')finishTransplant(apply);
  else if(shapeOwner==='live')finishLiveSimulation(apply);
  else if(shapeOwner==='card')finishCardShape(apply);
  else if(shapeOwner==='local')finishLocalStyle(apply);
@@ -1560,6 +1566,7 @@ on('finishSave',()=>{if(!$('finishSave').disabled)$('save').click()});
 on('finishExport',()=>{if(!$('finishExport').disabled)$('export').click()});
 workflow=createWorkflow({onChange:(stage,page,previous)=>{
  $('panel').hidden=false;$('panelToggle').setAttribute('aria-pressed','true');
+ if(composeSession&&(stage!=='guides'||page!=='compose')&&stage!=='all')finishComposition(false);
  if(head&&lockSelection.enabled&&stage!=='all'&&(stage!=='guides'||!['start','groom'].includes(page))){lockSelection.end();rebuild();sync()}
  if(head&&stage!==previous&&stage!=='guides'&&stage!=='all'&&guideOnly&&!shapePreview){guideOnly=false;$('guideOnly').setAttribute('aria-pressed','false');rebuild()}
  if(head&&stage!==previous&&stage!=='all'&&stage!=='guides'&&!shapePreview)setMode(stage==='cards'?'select':'view');
@@ -1569,4 +1576,67 @@ workflow=createWorkflow({onChange:(stage,page,previous)=>{
  if(head&&mode==='mask'&&stage!=='hair'&&stage!=='all'&&!shapePreview)setMode('view');
  syncWorkflow();
 }});
+
+// A single geometry preview transaction; all existing render/export/undo owners
+// remain authoritative. Draft settings are intentionally not project metadata.
+function syncCompose(){
+ const q=composeSession;$('composeStart').disabled=!head||busy||!!shapePreview||!!gesture;$('composeStart').hidden=!!q;
+ $('composeEditor').hidden=!q;if(!q)return;
+ const r=q.recipe[q.zone],label=STYLE_ZONES.find(z=>z.id===q.zone);
+ for(const b of $('composeZones').children){const z=STYLE_ZONES.find(z=>z.id===b.dataset.zone);b.setAttribute('aria-pressed',String(z.id===q.zone));b.querySelector('small').textContent=z.choices.find(c=>c.id===q.recipe[z.id].choice).label;}
+ $('composeSummary').textContent=label.label+' · '+label.choices.find(c=>c.id===r.choice).label;
+ for(const b of $('composeCards').children)b.setAttribute('aria-pressed',String(b.dataset.choice===r.choice));
+ $('composeCopySide').hidden=!['left','right'].includes(q.zone);
+ $('previewApply').disabled=busy||!!composeTimer||!shapePreview?.length;
+}
+function paintComposeCards(){
+ const q=composeSession;if(!q)return;const zone=STYLE_ZONES.find(z=>z.id===q.zone),r=q.recipe[q.zone],box=$('composeCards');box.replaceChildren();
+ for(const choice of zone.choices){const b=document.createElement('button');b.type='button';b.className='artist-preset';b.dataset.choice=choice.id;
+  const img=document.createElement('img');img.alt=zone.label+' · '+choice.label;img.src=ZONE_THUMBNAILS[zone.id][choice.id];b.append(img);
+  const label=document.createElement('span');label.textContent=choice.label;b.append(label);
+  b.onclick=()=>{if(!composeSession||busy)return;r.choice=choice.id;queueComposition();syncCompose()};box.append(b)
+ }
+ for(const [id,k] of [['composeLength','length'],['composeVolume','volume'],['composeCurl','curl']]){$(id).value=String(r[k]);$(id+'Out').textContent=Math.round(r[k]*100)+'%'}
+ $('composeBlend').value=String(q.blend);$('composeBlendOut').textContent=Math.round(q.blend*100)+'%';syncCompose();
+}
+for(const z of STYLE_ZONES){const b=document.createElement('button');b.type='button';b.dataset.zone=z.id;b.textContent=z.label;b.append(document.createElement('small'));b.onclick=()=>{if(!composeSession||busy)return;composeSession.zone=z.id;paintComposeCards()};$('composeZones').append(b)}
+function buildComposition(){
+ const q=composeSession;if(!q)return;composeTimer=0;
+ try{
+  if(!composeCache||composeCache.head!==head){composeCache={head:null,engine:createStyleComposer({center:A(scalpCenter),scale:headSize.y/.345,surface:hairSurface,scalpRay:createComposerRay(head.geometry.attributes.position.array,head.geometry.index.array,A(scalpCenter),{surface:ownHead?hairSurface:null})})};composeCache.head=head}
+  const result=composeCache.engine.build(q.recipe,q.blend);
+  if(!result.length)throw Error('Choose at least one populated hair zone.');
+  shapePreview=result;rebuild();if(!q.framed){frameHair(Math.PI/12);q.framed=true}
+  $('composeStatus').textContent=result.length+' editable guides · live preview. Tiles show the actual selected zone on a neutral head.';sync();
+ }catch(e){$('composeStatus').textContent=e.message;finishComposition(false);fail(e)}
+}
+function queueComposition(){
+ if(!composeSession)return;if(composeTimer)clearTimeout(composeTimer);
+ $('composeStatus').textContent='Updating hairstyle…';composeTimer=setTimeout(buildComposition,70);syncCompose();
+}
+on('composeStart',()=>{
+ if(!head||busy||gesture||shapePreview)return;
+ const before=snapshot(),visual={guideOnly,groomView,wire,regionPreview,fitWholeStyle};
+ lockSelection.end();setMode('view');guideOnly=false;wire=false;regionPreview=false;coveragePreview=false;groomView='render';fitWholeStyle=true;modifierSource=false;
+ $('guideOnly').setAttribute('aria-pressed','false');$('wire').setAttribute('aria-pressed','false');
+ // Source project remains in the saved transaction snapshot, not in the preview.
+ hidden=[];selected=null;layerOverrides={};fibreMaterials={};cardMaterials={};cardUVRegions={};newCardUVRegion=null;modifierStacks={};modifierCache=null;
+ strandSettings=validateStrandOptions({...DEFAULT_STRAND_OPTIONS,density:28});shapeOwner='compose';shapePreview=[];
+ composeSession={before,visual,recipe:defaultComposition(),zone:'fringe',blend:.65,framed:false};paintComposeCards();rebuild();sync();queueComposition();
+});
+for(const [id,key] of [['composeLength','length'],['composeVolume','volume'],['composeCurl','curl'],['composeBlend','blend']])$(id).oninput=()=>{
+ const q=composeSession;if(!q)return;const value=+$(id).value;$(id+'Out').textContent=Math.round(value*100)+'%';if(key==='blend')q.blend=value;else q.recipe[q.zone][key]=value;queueComposition()
+};
+on('composeCopySide',()=>{const q=composeSession;if(!q||!['left','right'].includes(q.zone))return;q.recipe[q.zone==='left'?'right':'left']={...q.recipe[q.zone]};queueComposition();syncCompose()});
+on('composeReset',()=>{if(!composeSession)return;composeSession.recipe=defaultComposition();composeSession.blend=.65;paintComposeCards();queueComposition()});
+function finishComposition(apply){
+ const q=composeSession;if(!q)return;
+ if(apply&&(composeTimer||!shapePreview?.length))return;
+ clearTimeout(composeTimer);composeTimer=0;const next=shapePreview;composeSession=null;shapePreview=null;shapeOwner='gravity';
+ $('previewApply').disabled=false;
+ if(apply){guides=next;hidden=[];selected=null;group='Crown';style=defaultStyle();nextId=Math.max(...guides.map(g=>g.id))+1;scalpMasks=validateScalpMasks(undefined,head.geometry.attributes.position.count);fitWholeStyle=true;rebuild();commit(q.before);sync();notify('Make-a-Style applied · all guides editable. Undo restores your original groom.')}
+ else{({guideOnly,groomView,wire,regionPreview,fitWholeStyle}=q.visual);$('guideOnly').setAttribute('aria-pressed',String(guideOnly));$('wire').setAttribute('aria-pressed',String(wire));restore(q.before);notify('Composition cancelled · original hairstyle restored.')}
+}
+installHairOffline({button:$('hairPrepareOffline'),status:$('hairOfflineStatus')});
+
 sync();await switchHead(loadDefault,workflow.stage==='all');if(workflow.stage!=='all'){groomView='render';regionPreview=true;guideOnly=true;$('guideOnly').setAttribute('aria-pressed','true');setMode('draw');notify('Ready · choose a region, then Pencil tap to plant a guide.');}

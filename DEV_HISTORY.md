@@ -477,3 +477,7 @@
 ## 2026-12-30 — P63.0 artist pose expansion
 - 18 added original starter poses, including chair sit and crossed legs, floor sit and raised knees, easy sit, meditation, butterfly, kneeling, prayer, staff, boat, warrior II, tree, low lunge and child. Existing 18 unchanged. Generated via real GNM bone-aligned knee pitch/hip swing and twist, ankle and wrist placement; no new runtime solver or asset dependencies. Neutral ground alignment is an editable starter, not a collision solver. Updated sealed cache.
 - Actual browser gallery 36 distinct render thumbnails, search and apply/Undo of cross-legged and yoga, existing copy/backup/blend and region behavior. Device acceptance pending.
+
+## 2026-12-31 — HairLab H51.0 standalone Make-a-Style
+- User elected zone-based procedural composer before Auto Groom. 26 actual isolated zone render thumbnails, common 408 scalp roots, existing starter curves, independent length/volume/curl/side and blend. BVH exact ray proof and actual GNM geometry, 1 Undo transaction, existing exports.
+- Independent HairLab-only offline seal (84 local assets, 2.65 MB) and actual mobile cold launch. Existing H50 scratch-to-NOM and contextual workflow regressions passed; Body/Head unchanged; user device PASS pending.

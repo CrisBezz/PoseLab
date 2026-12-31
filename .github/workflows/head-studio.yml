@@ -25,6 +25,8 @@ jobs:
       - run: node scripts/test-hair-bake.mjs
       - run: node scripts/test-hair-fibre.mjs
       - run: node scripts/test-hair-starters.mjs
+      - run: node scripts/test-hair-make-style.mjs
+      - run: python scripts/prepare-hair-offline.py --check
       - run: node scripts/test-hair-scalp-masks.mjs
       - run: node scripts/test-hair-card-shape.mjs
       - run: node scripts/test-hair-groom-atlas.mjs
@@ -84,6 +86,7 @@ jobs:
       - run: |
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke-hair-workflow.py
+          python scripts/smoke-hair-make-style.py
           export POSEL_HAIR_URL="http://127.0.0.1:8765/HairLab/?tools=all"
           python scripts/smoke-hair-guide-edit.py
           python scripts/smoke-hair-guide-multi.py
