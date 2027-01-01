@@ -31,7 +31,7 @@ import {pairSymmetricGuides,symmetryDrivers,resampleControlValues,reflectPoint,r
 import {guideSoftWeights,moveSoftNodes} from './guide-soft-selection.js?v=H23.0';
 import {createWorkflow} from './workflow.js?v=H51.0';
 import {STYLE_ZONES,STYLE_COMBINATIONS,defaultComposition,validateSavedComposition,createStyleComposer,createComposerRay} from './make-style.js?v=H52.0';
-import {installHairOffline} from './hair-offline.js?v=H53.0';
+import {installHairOffline} from './hair-offline.js?v=H53.1';
 import {ZONE_THUMBNAILS} from './make-style-thumbnails.js?v=H51.0';
 import {COMBINATION_THUMBNAILS} from './make-style-combo-thumbnails.js?v=H52.0';
 import {scalpSampleAreas,measureScalpCoverage,repairScalpCoverage} from './scalp-coverage.js?v=H36.0';
@@ -40,8 +40,8 @@ import {settleGuides,spreadGuideContacts,measureSettleCollision,createGuideSimul
 import {precisionDrape,PRECISION_DRAPE_LIMITS} from './precision-drape.js?v=H46.0';
 import {shapeGroom} from './groom-shape.js?v=H7.0';
 import {generateStrands,validateStrandOptions,validateLayerStrandOverrides,DEFAULT_STRAND_OPTIONS,MAX_STRANDS} from './strands.js?v=H29.0';
-import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.0';
-import {buildLiveFibreNOM,liveTubePlan} from './live-fibre-tubes.js?v=H53.0';
+import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.1';
+import {buildLiveFibreNOM,liveTubePlan} from './live-fibre-tubes.js?v=H53.1';
 import {buildFibreNOM,buildFibreGLB,fibreExportBudget} from './fibre-export.js?v=H31.0';
 import {bakeCards,bakeLocks} from './groom-bake.js?v=H19.0';
 import {makeStrandPreview,updateStrandLight} from './strand-preview.js?v=H7.0';

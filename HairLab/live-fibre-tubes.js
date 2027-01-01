@@ -2,8 +2,8 @@
 // not the camera-facing preview. Nomad requires a polygon cache even for live
 // primitives. This is the verified MeshUtilz/BoxLab 6×12 donor topology and schema.
 import * as T from '../Studio/vendor/three.module.js';
-import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.0';
-import {TUBE_DONOR} from './live-tube-donor.js?v=H53.0';
+import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.1';
+import {TUBE_DONOR} from './live-tube-donor.js?v=H53.1';
 
 export const LIVE_TUBE_CAPS=[128,256,512,1024,2048];
 const SECTION=12,SIDES=4,RING=SIDES*(SECTION+1),MAX_BYTES=32*1024*1024;

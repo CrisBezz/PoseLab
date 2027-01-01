@@ -32,6 +32,8 @@ function selectedStrands(strands,count){
  const byGuide=new Map();
  for(const s of strands){if(!byGuide.has(s.guideId))byGuide.set(s.guideId,[]);byGuide.get(s.guideId).push(s);}
  // Stable round-robin allocation ensures no visible guide/group is starved.
+ const ordered=[...byGuide.values()];
+ if(count<ordered.length)return Array.from({length:count},(_,i)=>ordered[Math.floor((i+.5)*ordered.length/count)][0]);
  const out=[];for(let i=0;out.length<count;i++)for(const group of byGuide.values()){if(i<group.length)out.push(group[i]);if(out.length===count)break;}
  return out;
 }

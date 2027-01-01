@@ -86,7 +86,7 @@ with sync_playwright() as p:
  assert combo['makeStyleRecipe']['recipe']['crown']['choice']=='raised'
  page.locator('#undo').click();assert save('combo-undo')==new
  page.locator('#redo').click();assert save('combo-redo')==combo
- page.locator('#hairPrepareOffline').click();page.wait_for_function("document.querySelector('#hairOfflineStatus').textContent.includes('Prepared H53.0')",timeout=120000)
+ page.locator('#hairPrepareOffline').click();page.wait_for_function("document.querySelector('#hairOfflineStatus').textContent.includes('Prepared H53.1')",timeout=120000)
  cold=c.new_page();cold.on('pageerror',lambda e:errors.append(str(e)));c.set_offline(True);cold.goto(url);cold.wait_for_selector('#loading',state='hidden',timeout=90000)
  cold.locator('[data-page=compose]').click();cold.locator('#composeStart').click()
  cold.wait_for_function("document.querySelector('#composeStatus').textContent.includes('editable guides')",timeout=120000)

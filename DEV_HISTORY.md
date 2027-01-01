@@ -1,4 +1,4 @@
-## 2027-01-01 — H53.0 live tapered Nomad Tube export
+## 2027-01-01 — H53.1 live tapered Nomad Tube export
 - Reuse verified BoxLab/MeshUtilz native 6×12 donor, one mesh and scene node per fibre; variable exact baked radius and actual sampled curve controls; independent tint/roughness. Explicit object cap through 2,048, fair selection, no loss of source guides. 2,048 GNM coils generated 20,417,940 bytes. Browser touch download/diameter/non-destructive and independent pinned reader validation passed; physical Nomad editing and speed pending. High-density baked export intact.
 
 # PoseLab development history

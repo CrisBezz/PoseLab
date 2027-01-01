@@ -36,4 +36,8 @@ const starter=STARTER_STYLES.find(s=>s.id==='coils'),groom=buildStarterStyle(sta
 const dense=buildLiveFibreNOM(groom,starter.strandSettings,{...config,quality:'fine',headGeometry:geo},2048);
 assert.equal(dense.count,2048);assert(dense.limited);assert.equal(read(dense.bytes).j.scene.length,2048);
 console.log('PASS actual GNM coils',dense.count,'live tubes',dense.bytes.length,'bytes');
-if(process.env.LIVE_TUBE_FIXTURE)fs.writeFileSync(process.env.LIVE_TUBE_FIXTURE,buildLiveFibreNOM(groom,starter.strandSettings,{...config,quality:'draft',headGeometry:geo},128).bytes);
+const trial=buildLiveFibreNOM(groom,starter.strandSettings,{...config,quality:'draft',headGeometry:geo},128);
+const groups=new Set(read(trial.bytes).j.scene.map(n=>n.name.split(' fibre ')[0]));
+assert.deepEqual(groups,new Set(groom.map(g=>g.group)),'trial sample distributed across all visible scalp regions');
+console.log('PASS 128-object trial across entire groom', [...groups]);
+if(process.env.LIVE_TUBE_FIXTURE)fs.writeFileSync(process.env.LIVE_TUBE_FIXTURE,trial.bytes);
