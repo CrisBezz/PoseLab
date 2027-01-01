@@ -1,3 +1,6 @@
+# H53 live Tube milestone
+Native per-fibre tube beta implemented, using BoxLab live Tube donor and physical taper. Physical Nomad import and edit acceptance first; profile native object count before raising cap. Keep baked fibres as full-density geometry workflow. No other HairLab, PoseLab or BoxLab changes.
+
 # HairLab separate track
 - H1–H2.0 bundled: editable scalp-rooted quad ribbons on original GNM/fitted head, touch grooming, symmetry, root distribution, three editable starter styles, groups, portable project and opaque geometry export. Cris confirmed iPad PASS 28 Dec 18:24 AEST.
 - H3.0: original deterministic four-variant RGBA strand atlas, optional imported transparent PNG, material palettes and live cutout; exact textured GLB including PNG and per-card atlas UV, native geometry fallback. Independent Blender verified actual alpha cutoff and textured materials. Cris confirmed H3 iPad PASS 28 Dec 18:58 AEST, requested native NOM texture maps.

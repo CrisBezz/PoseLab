@@ -12,11 +12,11 @@ const DEFAULT_BUDGET=360000;
 const SIDES=4;
 const V=p=>new T.Vector3(...p);
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
-export function fibreBakePlan(guides,strandSettings,{quality='draft',diameter=.42,segments=12,budget=DEFAULT_BUDGET}={}){
+export function fibreBakePlan(guides,strandSettings,{quality='draft',diameter=.42,segments=12,budget=DEFAULT_BUDGET,strandCap=16384}={}){
  const o=validateStrandOptions(strandSettings),overrides=validateLayerStrandOverrides(strandSettings.layerOverrides??{}),guideCount=Array.isArray(guides)?guides.length:guides;
- if(!Number.isInteger(guideCount)||guideCount<0||guideCount>720||!Object.hasOwn(LEVEL,quality)||!Number.isFinite(diameter)||diameter<.06||diameter>2||!Number.isInteger(segments)||segments<8||segments>32||!FIBRE_BUDGETS.includes(budget))throw Error('Invalid fibre bake settings.');
+ if(!Number.isInteger(guideCount)||guideCount<0||guideCount>720||!Object.hasOwn(LEVEL,quality)||!Number.isFinite(diameter)||diameter<.06||diameter>2||!Number.isInteger(segments)||segments<8||segments>32||!FIBRE_BUDGETS.includes(budget)||!Number.isInteger(strandCap)||strandCap<1||strandCap>16384)throw Error('Invalid fibre bake settings.');
  const [mult,cap]=LEVEL[quality],requested=Math.min(cap,(Array.isArray(guides)?guides.reduce((n,g)=>n+(overrides[g.group]?.density??o.density),0):guideCount*o.density)*mult);
- const facesPer=SIDES*segments+2,count=Math.min(requested,Math.floor(budget/facesPer));
+ const facesPer=SIDES*segments+2,count=Math.min(requested,strandCap,Math.floor(budget/facesPer));
  return {requested,count,budget,segments,diameter,quality,faces:count*facesPer,vertices:count*SIDES*(segments+1),limited:count<requested};
 }
 function sample(points,segments){
@@ -35,8 +35,8 @@ function selectedStrands(strands,count){
  const out=[];for(let i=0;out.length<count;i++)for(const group of byGuide.values()){if(i<group.length)out.push(group[i]);if(out.length===count)break;}
  return out;
 }
-export function bakeFibres(guides,strandSettings,{quality='draft',diameter=.42,segments=12,coverage=.7,hidden=[],headGeometry=null,budget=DEFAULT_BUDGET,appearance=null,rootBlend=.72,compact=false,layerMaterials={}}={}){
- const source=guides.filter(g=>!hidden.includes(g.group)),plan=fibreBakePlan(source,strandSettings,{quality,diameter,segments,budget});
+export function bakeFibres(guides,strandSettings,{quality='draft',diameter=.42,segments=12,coverage=.7,hidden=[],headGeometry=null,budget=DEFAULT_BUDGET,appearance=null,rootBlend=.72,compact=false,layerMaterials={},strandCap=16384}={}){
+ const source=guides.filter(g=>!hidden.includes(g.group)),plan=fibreBakePlan(source,strandSettings,{quality,diameter,segments,budget,strandCap});
  if(!plan.count)throw Error('Show at least one hair guide before baking fibres.');
  const strands=selectedStrands(generateRenderStrands(source,strandSettings,quality,coverage),plan.count);
  const anchored=anchorRenderRoots(strands,source,headGeometry);

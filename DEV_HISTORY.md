@@ -1,3 +1,6 @@
+## 2027-01-01 — H53.0 live tapered Nomad Tube export
+- Reuse verified BoxLab/MeshUtilz native 6×12 donor, one mesh and scene node per fibre; variable exact baked radius and actual sampled curve controls; independent tint/roughness. Explicit object cap through 2,048, fair selection, no loss of source guides. 2,048 GNM coils generated 20,417,940 bytes. Browser touch download/diameter/non-destructive and independent pinned reader validation passed; physical Nomad editing and speed pending. High-density baked export intact.
+
 # PoseLab development history
 ## 2026-12-25 — P1 Character & Posing Studio
 - Added separate static Studio with pinned authentic Google model and full canonical topology, dedicated FK/IK, touch orbit, studio lights, quad wire/grid, presets, shape/detail, history, save/open and OBJ/NOM.

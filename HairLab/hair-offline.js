@@ -1,5 +1,5 @@
 // Optional independent HairLab offline cache. Never touches Body/Head caches.
-const RELEASE='H52.0',CACHE='poselab-hairlab-'+RELEASE;
+const RELEASE='H53.0',CACHE='poselab-hairlab-'+RELEASE;
 export function installHairOffline({button,status}){
  if(!('serviceWorker' in navigator)||!('caches' in window)){button.disabled=true;status.textContent='Offline installation is unavailable in this browser. Composition works locally while this page is open.';return}
  const prepared=async()=>{const names=await caches.keys();if(!names.includes(CACHE))return false;const c=await caches.open(CACHE);return !!await c.match(new URL('./',location.href))};

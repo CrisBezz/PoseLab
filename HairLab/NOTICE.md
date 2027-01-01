@@ -11,3 +11,5 @@ H8 dense fibre preview uses original camera-facing tapered ribbon shader, actual
 H9 preset guide geometry and thumbnail gallery are original HairLab-generated shapes and actual canonical GNM studio render captures; no third-party hairstyle images or models are included.
 
 H41 static baked CARD reader uses the published public v1 interchange contract and card colour/cutoff/roughness conventions at Rick-Barber/Sisir-Plugins commit 9175a83 (MIT; https://github.com/Rick-Barber/Sisir-Plugins/blob/9175a83/docs/HOW_IT_WORKS.md). Original independent parser, export, viewer and generated reference-contract sample. No proprietary Sisir assets, native .sir generation or proprietary shading.
+
+H53 live Tube export reuses the user-owned BoxLab 1517 verified 6×12 native Tube donor (CrisBezz/BoxLab commit 26ef096dba7c0f57d3ee1d512d15b363babcb494, src/templates/live-nomad/tube-6x12.nom, original MeshUtilz). Exact cached topology and config are retained; variable radii/centrelines derive from the existing HairLab physical fibre bake.

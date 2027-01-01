@@ -1,3 +1,6 @@
+# H53 live Tube iPad acceptance
+- HairLab Export → Fibres → Live Nomad Tubes beta: choose 128 for first test. Export through Files to Nomad; verify individually editable native Tubes, curve and radius controls, pointed ends and correct dimensions. Edit one path/control radius, verify other fibres unchanged and tip stays tapered. Try 512/1,024 only once the small file works; 2,048 cap is not a physical device capacity claim. Existing baked NOM/GLB remains high-density option. Preserve hairstyle Save/Open.
+
 # HairLab H52.0 · reusable Make-a-Style recipes
 - [ ] Guides → Make → Start a combination. Try Paris bob, Undercut quiff, Long curtains, Coiled top, Asymmetric sweep and Sleek ponytail. Preview, select a zone, refine sliders, Apply.
 - [ ] Edit last applied recipe; original sliders and zone choices remain. After manual grooming re-edit and Cancel to keep those edits. Apply a revised recipe, then Undo to restore the groom and prior recipe.

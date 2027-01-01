@@ -40,6 +40,7 @@ jobs:
       - run: node scripts/test-hair-guide-soft.mjs
       - run: node scripts/test-hair-guide-multi.mjs
       - run: node scripts/test-hair-fibre-bake.mjs
+      - run: LIVE_TUBE_FIXTURE=/tmp/h53-tubes.nom node scripts/test-hair-live-tubes.mjs
       - run: node scripts/test-hair-fibre-materials.mjs
       - run: node scripts/test-hair-modifier-stack.mjs
       - run: node scripts/test-hair-card-tiles.mjs
@@ -92,6 +93,9 @@ jobs:
           python scripts/smoke-hair-guide-multi.py
           POSEL_FIBRE_NOM_FIXTURE=/tmp/h29-fibres.nom POSEL_FIBRE_BAKE_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-fibre-bake.py
           python scripts/check-hair-fibres.py /tmp/nom_file.py /tmp/h29-fibres.nom
+          POSEL_FIBRE_BAKE_URL=http://127.0.0.1:8765/HairLab/ LIVE_TUBE_BROWSER_FIXTURE=/tmp/h53-browser.nom python scripts/smoke-hair-live-tubes.py
+          python scripts/check-hair-live-tubes.py /tmp/nom_file.py /tmp/h53-tubes.nom
+          python scripts/check-hair-live-tubes.py /tmp/nom_file.py /tmp/h53-browser.nom
           POSEL_HAIR_MATERIALS_URL=http://127.0.0.1:8765/HairLab/ POSEL_FIBRE_MATERIAL_NOM=/tmp/h31-material.nom python scripts/smoke-hair-fibre-materials.py
           python scripts/check-hair-fibre-materials.py /tmp/nom_file.py /tmp/h31-material.nom
           POSEL_HAIR_MODIFIER_URL=http://127.0.0.1:8765/HairLab/ python scripts/smoke-hair-modifier-stack.py
