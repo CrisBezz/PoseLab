@@ -31,7 +31,7 @@ import {pairSymmetricGuides,symmetryDrivers,resampleControlValues,reflectPoint,r
 import {guideSoftWeights,moveSoftNodes} from './guide-soft-selection.js?v=H23.0';
 import {createWorkflow} from './workflow.js?v=H51.0';
 import {STYLE_ZONES,STYLE_COMBINATIONS,defaultComposition,validateSavedComposition,createStyleComposer,createComposerRay} from './make-style.js?v=H52.0';
-import {installHairOffline} from './hair-offline.js?v=H53.1';
+import {installHairOffline} from './hair-offline.js?v=H53.2';
 import {ZONE_THUMBNAILS} from './make-style-thumbnails.js?v=H51.0';
 import {COMBINATION_THUMBNAILS} from './make-style-combo-thumbnails.js?v=H52.0';
 import {scalpSampleAreas,measureScalpCoverage,repairScalpCoverage} from './scalp-coverage.js?v=H36.0';
@@ -40,8 +40,8 @@ import {settleGuides,spreadGuideContacts,measureSettleCollision,createGuideSimul
 import {precisionDrape,PRECISION_DRAPE_LIMITS} from './precision-drape.js?v=H46.0';
 import {shapeGroom} from './groom-shape.js?v=H7.0';
 import {generateStrands,validateStrandOptions,validateLayerStrandOverrides,DEFAULT_STRAND_OPTIONS,MAX_STRANDS} from './strands.js?v=H29.0';
-import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.1';
-import {buildLiveFibreNOM,liveTubePlan} from './live-fibre-tubes.js?v=H53.1';
+import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.2';
+import {buildLiveFibreNOM,liveTubePlan} from './live-fibre-tubes.js?v=H53.2';
 import {buildFibreNOM,buildFibreGLB,fibreExportBudget} from './fibre-export.js?v=H31.0';
 import {bakeCards,bakeLocks} from './groom-bake.js?v=H19.0';
 import {makeStrandPreview,updateStrandLight} from './strand-preview.js?v=H7.0';
@@ -769,7 +769,7 @@ function syncFibreBake(){
  $('fibreBakeInfo').textContent=plan.count.toLocaleString()+' / '+plan.requested.toLocaleString()+' fibres · '+plan.faces.toLocaleString()+' quads · '+plan.vertices.toLocaleString()+' vertices'+(plan.limited?' · quad cap applied (evenly distributed).':'')+' · estimated NOM '+mb(bytes.nom)+' / GLB '+mb(bytes.glb)+'.'+(plan.faces>1000000?' High-memory export; actual device capacity varies. Save your groom first.':'');
  $('fibreNOM').disabled=$('fibreGLB').disabled=!plan.count;
  const live=liveTubePlan(evaluatedGuides().filter(visible),effectiveStrands(),opts,+$('liveTubeCap').value);
- $('liveTubeInfo').textContent=live.count.toLocaleString()+' / '+live.requested.toLocaleString()+' independent native Tubes'+(live.limited?' · object cap applied (evenly distributed across guides).':' · all requested fibres.')+' · 13 editable radius/curve controls each.';
+ $('liveTubeInfo').textContent=live.count.toLocaleString()+' / '+live.requested.toLocaleString()+' independent native Tubes · grouped by hair region'+(live.limited?' · object cap applied (evenly distributed across guides).':' · all requested fibres.')+' · 13 editable radius/curve controls each · grouped by region.';
  $('liveTubeNOM').disabled=!live.count;
 }
 for(const id of ['fibreBakeQuality','fibreBakeDiameter','fibreBakeSegments','fibreBakeBudget','fibreBakeColour','liveTubeCap'])$(id).addEventListener('input',syncFibreBake);
@@ -783,7 +783,7 @@ async function doExport(type){
     await new Promise(resolve=>setTimeout(resolve,50));
     const r=buildLiveFibreNOM(evaluatedGuides(),effectiveStrands(),{...opts,headGeometry:head.geometry},cap);
     downloadNomad(r.bytes,'HairLab-live-tapered-tubes.nom');
-    notify('Exported '+r.count.toLocaleString()+' live Nomad Tubes'+(r.limited?' (object cap applied).':'.'));
+    notify('Exported '+r.count.toLocaleString()+' live Nomad Tubes in '+r.groupCount+' region group'+(r.groupCount===1?'':'s')+(r.limited?' (object cap applied).':'.'));
    }finally{busy=false;sync();syncFibreBake()}return;
   }
   if(type==='fibreNOM'||type==='fibreGLB'){

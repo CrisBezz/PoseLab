@@ -1,3 +1,6 @@
+## 2027-01-01 — H53.2 native Tube groups
+- H53.1 iPad/Nomad PASS per Cris at 19:33 AEST. Region scene groups use BoxLab group-node format; children retain unique Tube meshes, original matrices, radius arrays, materials, and fair sampling. Hidden/empty regions omitted. Tests cover grouped hierarchy, actual GNM 128/2048 exports, independent reader and real mobile download. Device group acceptance pending.
+
 ## 2027-01-01 — H53.1 live tapered Nomad Tube export
 - Reuse verified BoxLab/MeshUtilz native 6×12 donor, one mesh and scene node per fibre; variable exact baked radius and actual sampled curve controls; independent tint/roughness. Explicit object cap through 2,048, fair selection, no loss of source guides. 2,048 GNM coils generated 20,417,940 bytes. Browser touch download/diameter/non-destructive and independent pinned reader validation passed; physical Nomad editing and speed pending. High-density baked export intact.
 

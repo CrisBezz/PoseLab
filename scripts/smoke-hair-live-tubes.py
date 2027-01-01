@@ -19,9 +19,11 @@ with sync_playwright() as p:
  assert '48 / 48' in page.locator('#liveTubeInfo').inner_text()
  raw=dl('liveTubeNOM')
  j=json.loads(raw[72:72+struct.unpack_from('<Q',raw,32)[0]])
- assert len(j['scene'])==len(j['meshes'])==48
+ assert len(j['scene'])==1 and len(j['scene'][0]['children'])==len(j['meshes'])==48
+ assert j['scene'][0]['group']==0 and 'mesh' not in j['scene'][0]
+ assert all(n['name'].startswith(j['scene'][0]['name']+' fibre ') for n in j['scene'][0]['children'])
  assert all(m['mesh_type']=='tube' and len(m['config_tube']['radiuses'])==13 and m['config_tube']['radiuses'][-1]<.12*m['config_tube']['radiuses'][0] for m in j['meshes'])
- assert [n['mesh'] for n in j['scene']]==list(range(48))
+ assert [n['mesh'] for n in j['scene'][0]['children']]==list(range(48))
  page.locator('#fibreBakeDiameter').fill('0.84');wide=dl('liveTubeNOM')
  w=json.loads(wide[72:72+struct.unpack_from('<Q',wide,32)[0]])
  assert abs(w['meshes'][0]['config_tube']['radiuses'][0]/j['meshes'][0]['config_tube']['radiuses'][0]-2)<.01

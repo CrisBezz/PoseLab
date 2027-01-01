@@ -1,3 +1,6 @@
+# H53.2 grouped Tube acceptance
+- Export a multi-region style at 128 live Tubes; open in Nomad. Confirm Fringe/Sides/Crown/Back groups only where exported, expand/collapse, hide/select group and edit a single child Tube without validating it. Confirm no movement, no taper change, existing baked export and unchanged saved groom. H53.1 live Tube test PASS 1 Jan 19:33 AEST.
+
 # H53 live Tube iPad acceptance
 - HairLab Export → Fibres → Live Nomad Tubes beta: choose 128 for first test. Export through Files to Nomad; verify individually editable native Tubes, curve and radius controls, pointed ends and correct dimensions. Edit one path/control radius, verify other fibres unchanged and tip stays tapered. Try 512/1,024 only once the small file works; 2,048 cap is not a physical device capacity claim. Existing baked NOM/GLB remains high-density option. Preserve hairstyle Save/Open.
 

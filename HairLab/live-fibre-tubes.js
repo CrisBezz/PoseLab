@@ -2,8 +2,8 @@
 // not the camera-facing preview. Nomad requires a polygon cache even for live
 // primitives. This is the verified MeshUtilz/BoxLab 6×12 donor topology and schema.
 import * as T from '../Studio/vendor/three.module.js';
-import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.1';
-import {TUBE_DONOR} from './live-tube-donor.js?v=H53.1';
+import {bakeFibres,fibreBakePlan} from './fibre-bake.js?v=H53.2';
+import {TUBE_DONOR} from './live-tube-donor.js?v=H53.2';
 
 export const LIVE_TUBE_CAPS=[128,256,512,1024,2048];
 const SECTION=12,SIDES=4,RING=SIDES*(SECTION+1),MAX_BYTES=32*1024*1024;
@@ -15,7 +15,7 @@ export function liveTubePlan(guides,settings,options,cap){
 export function buildLiveFibreNOM(guides,settings,options={},cap=512){
  liveTubePlan(guides.filter(g=>!(options.hidden??[]).includes(g.group)),settings,options,cap);
  const m=bakeFibres(guides,settings,{...options,segments:SECTION,strandCap:cap,compact:false});
- const {mesh:template,arrays,material}=TUBE_DONOR,parts=[],meshes=[],scene=[],materials=[],materialMap=new Map();
+ const {mesh:template,arrays,material}=TUBE_DONOR,parts=[],meshes=[],regionNodes=new Map(),materials=[],materialMap=new Map();
  let offset=0;
  function field(data,type,channels){
   const raw=new Uint8Array(data.buffer,data.byteOffset,data.byteLength),entry={count:data.length/channels,type,offset,length:raw.length,lz4:false,only_zeros:false};
@@ -54,12 +54,17 @@ export function buildLiveFibreNOM(guides,settings,options={},cap=512){
   Object.assign(native.config_tube.curve,{points,sharps:points.map(()=>0),normal0:frames[0].axis.toArray(),closed:false});
   meshes.push(native);
   const matrix=ID.slice();matrix.splice(12,3,...root.toArray());
-  scene.push({name:groupName+' fibre '+(k+1),mesh:k,matrix,selected:k===0,selected_main:k===0,children:[],visible:true});
+  if(!regionNodes.has(groupName))regionNodes.set(groupName,[]);
+  regionNodes.get(groupName).push({name:groupName+' fibre '+(k+1),mesh:k,matrix,selected:false,selected_main:false,children:[],visible:true});
  }
+ // Native scene groups use the same group-node schema as BoxLab's accepted
+ // assembly exporter. No mesh or transform on the parent: child placement,
+ // unique live Tube recipes, and material indices remain exactly unchanged.
+ const scene=m.groups.filter(name=>regionNodes.has(name)).map((name,i)=>({name,group:i,selected:i===0,selected_main:i===0,children:regionNodes.get(name),visible:true,node_collapse:true,lock:false}));
  const project={meshes,materials,scene,settings:{camera_pivot:lo.map((v,i)=>(v+hi[i])/2),camera_rotation:[0,0,0,1],camera_translation:[0,0,1.5*Math.hypot(...lo.map((v,i)=>hi[i]-v))]}};
  const json=enc.encode(JSON.stringify(project)),binAt=align4(72+json.length),size=binAt+offset;
  if(size>MAX_BYTES)throw Error('Live Tube export exceeds 32 MiB. Select fewer independent objects.');
  const bytes=new Uint8Array(size),h=new DataView(bytes.buffer);
  bytes.set(enc.encode('Nomad Sculpt'));h.setUint32(12,7,true);[size,72,json.length,binAt,offset,0,0].forEach((n,i)=>h.setBigUint64(16+i*8,BigInt(n),true));bytes.set(json,72);bytes.fill(32,72+json.length,binAt);for(const [at,data] of parts)bytes.set(data,binAt+at);
- return {bytes,count:m.plan.count,requested:m.plan.requested,limited:m.plan.limited};
+ return {bytes,count:m.plan.count,requested:m.plan.requested,limited:m.plan.limited,groupCount:scene.length};
 }

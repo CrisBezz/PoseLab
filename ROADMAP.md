@@ -1,3 +1,6 @@
+# H53.2 grouped live Tubes
+- H53.1 iPad PASS 1 Jan 19:33 AEST. H53.2 region grouping requested; preserve native editability and taper. Verify group view on actual Nomad; no cap increase without device evidence. Return to BoxLab polish when requested.
+
 # H53 live Tube milestone
 Native per-fibre tube beta implemented, using BoxLab live Tube donor and physical taper. Physical Nomad import and edit acceptance first; profile native object count before raising cap. Keep baked fibres as full-density geometry workflow. No other HairLab, PoseLab or BoxLab changes.
 
