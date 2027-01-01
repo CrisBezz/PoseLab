@@ -1,0 +1,53 @@
+import {createEngine} from './engine.js?v=C1.0';
+import {garmentPattern,patternWithSettings,GARMENTS} from './pattern.js?v=C1.0';
+import {checkedBody,bodyOffset,importedAvatar,translatePositions,validateResult,meshFromResult} from './geometry.js?v=C1.0';
+import {penetrationReport} from './diagnostics.js?v=C1.0';
+// Pure functions also used by the numeric regression; the only simulation is
+// the pinned MIT Muslin core, no JavaScript substitute or synthetic cloth.
+export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
+ if(!GARMENTS[kind])throw Error('Unknown garment.');
+ if(![45,35,25].includes(settings.spacing)||![80,140,220].includes(settings.steps))throw Error('Invalid drape quality.');
+ checkedBody(positions,indices);checkedBody(neutral,indices);
+ const pattern=patternWithSettings(base,settings),offset=bodyOffset(positions,neutral),avatar=importedAvatar(positions,indices,offset);
+ e.loadPattern(JSON.stringify(pattern));const issues=e.validation();
+ if(issues.length)throw Error('Pattern: '+issues.slice(0,3).map(x=>x.message).join('; '));
+ const started=performance.now();
+ const r=e.simulate({template:kind==='skirt'?'ensemble':'tshirt',avatar:true,steps:settings.steps,spacingMm:settings.spacing,iterations:12,substeps:1,fabric:settings.fabric,selfCollision:true,importedAvatar:avatar,frames:true,frameStride:Math.ceil(settings.steps/20)});
+ const solveMs=performance.now()-started;validateResult(r);
+ if(r.avatarMesh?.source!=='imported'||r.avatarMesh.positions.length!==positions.length||r.avatarMesh.indices.length!==indices.length)throw Error('Simulation did not use the selected GNM collider.');
+ for(let i=0;i<positions.length;i++)if(r.avatarMesh.positions[i]!==Math.fround(positions[i]-offset[i%3]))throw Error('Collider coordinates unexpectedly changed.');
+ for(let i=0;i<indices.length;i++)if(r.avatarMesh.indices[i]!==indices[i])throw Error('Collider topology unexpectedly changed.');
+ const frames=r.frames.filter(f=>f.positions?.length===r.positions.length&&f.positions.every(Number.isFinite));
+ if(frames.length!==r.frames.length||!frames.length||frames.length>23)throw Error('Invalid solver timeline.');
+ const self=e.collisionOverlay({frame:frames.length-1}).overlay;
+ const diagnostic=penetrationReport(positions,indices,translatePositions(r.positions,offset),r.triangleIndices);
+ const mesh=meshFromResult(r,offset,GARMENTS[kind]);
+ const frameList=frames.map(f=>({step:f.step,positions:translatePositions(f.positions,offset)}));
+ // The last rendered result and exports use the authoritative final positions,
+ // regardless of whether the requested solver stride landed on that exact step.
+ if(frameList.at(-1).step!==r.steps)frameList.push({step:r.steps,positions:mesh.positions.slice()});
+ else frameList[frameList.length-1]={step:r.steps,positions:mesh.positions.slice()};
+ return {mesh,frames:frameList,summary:r.summary,diagnostic,selfContacts:self.contact_pairs,selfDepthMm:self.max_depth_mm??Math.max(0,...(self.contacts||[]).map(c=>c.depth_mm)),solveMs,colliderVertices:r.avatarMesh.vertices,colliderTriangles:r.avatarMesh.triangles,pattern,offset,sourceVersion:r.coreVersion};
+}
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
+ let enginePromise;const engine=()=>enginePromise??=createEngine();
+ self.onmessage=async e=>{
+  const {id,method,payload}=e.data;
+  try{
+   const core=await engine();
+   if(method==='init'){
+    const patterns=Object.fromEntries(Object.keys(GARMENTS).map(k=>[k,garmentPattern(core,k)]));
+    self.postMessage({id,ok:true,patterns,fabrics:core.fabrics(),coreVersion:core.version});return;
+   }
+   if(method==='validate'){
+    core.loadPattern(JSON.stringify(payload));const issues=core.validation();
+    if(issues.length)throw Error('Pattern: '+issues.slice(0,3).map(x=>x.message).join('; '));
+    self.postMessage({id,ok:true,validated:true});return;
+   }
+   if(method!=='run')throw Error('Unsupported ClothLab worker request.');
+   const result=computeDrape(core,payload);
+   const {mesh,frames,diagnostic}=result;
+   self.postMessage({id,ok:true,result},[mesh.positions.buffer,mesh.uvs.buffer,mesh.faceOffsets.buffer,mesh.faceIndices.buffer,mesh.uvIndices.buffer,mesh.faceGroups.buffer,diagnostic.points.buffer,...frames.map(f=>f.positions.buffer)]);
+  }catch(err){self.postMessage({id,ok:false,error:String(err.message||err)});}
+ };
+}

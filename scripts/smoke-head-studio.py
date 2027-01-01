@@ -72,6 +72,21 @@ with sync_playwright() as p:
  page.locator('#strength').fill('0');neutral_obj=download('saveOBJ').decode()
  page.locator('#strength').fill('1');obj=download('saveOBJ').decode()
  assert obj.count('\nv ')==17821 and obj.count('\nf ')==17662 and obj!=neutral_obj
+ # Exact current evaluated head geometry passed locally to Skin Studio.
+ page.locator('#sendSkinHead').tap();page.wait_for_function("document.querySelector('#skinHeadStatus').textContent.includes('Head ready')")
+ skin_receiver=ctx.new_page();skin_receiver.goto('http://127.0.0.1:8765/docs/')
+ snapshot=skin_receiver.evaluate("async()=>{let m=await import('/Studio/artist-workspace-handoff.js?v=P64.0');let r=await m.readArtistSnapshot('skin-head');return {kind:r.kind,positions:Array.from(r.positions)}}")
+ vv=[float(x) for l in obj.splitlines() if l.startswith('v ') for x in l.split()[1:]]
+ assert snapshot['kind']=='gnm-head-v4' and len(vv)==17821*3 and max(abs(a-b) for a,b in zip(vv,snapshot['positions']))<2e-7
+ skin_receiver.goto('http://127.0.0.1:8765/SkinStudio/')
+ skin_receiver.wait_for_function("document.querySelector('#status').textContent.includes('Skin ready')",timeout=90000)
+ skin_receiver.locator('#headView').tap();skin_receiver.wait_for_function("document.querySelector('#badge').textContent.includes('17,821') && document.querySelector('#status').textContent.includes('Skin ready')",timeout=90000)
+ skin_receiver.locator('#latest').tap();skin_receiver.wait_for_function("document.querySelector('#status').textContent.includes('Loaded your explicit latest head snapshot')")
+ assert 'Fitted GNM Head' in skin_receiver.locator('#source').inner_text()
+ page.locator('#clearSkinHead').tap();page.wait_for_function("document.querySelector('#skinHeadStatus').textContent.includes('snapshot cleared')")
+ assert skin_receiver.evaluate("async()=>{let m=await import('/Studio/artist-workspace-handoff.js?v=P64.0');try{await m.readArtistSnapshot('skin-head');return false}catch{return true}}")
+ skin_receiver.close()
+ print('Head Studio → Skin Studio snapshot exact preview geometry, isolated local clear passed.',flush=True)
  page.locator('#expressionRef').select_option('1')
  page.locator('#expressionLayer').uncheck()
  base=download('saveNOM');bm,bfield=native(base);assert not bm['layers']

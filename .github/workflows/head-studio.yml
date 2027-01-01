@@ -2,7 +2,7 @@ name: PoseLab Head Studio | verification
 on:
   push:
     branches: [main]
-    paths: ['HeadStudio/**','HairLab/**','scripts/*hairlab*','scripts/*hair-appearance*','scripts/check-hair-glb-blender.py','Studio/hair-*.js','scripts/*hair-*.mjs','scripts/*hair-*.py','scripts/build-hair-head.mjs','Studio/head-*.js','Studio/attached-face.js','scripts/*attached-face*','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
+    paths: ['HeadStudio/**','HairLab/**','scripts/*hairlab*','scripts/*hair-appearance*','scripts/check-hair-glb-blender.py','Studio/hair-*.js','scripts/*hair-*.mjs','scripts/*hair-*.py','scripts/build-hair-head.mjs','Studio/head-*.js','Studio/artist-workspace-handoff.js','Studio/attached-face.js','scripts/*attached-face*','Studio/face-*.js','Studio/expression-presets.js','Studio/expression-library.js','scripts/*expression-library*','Studio/zone-feather.js','scripts/*expression-presets*','scripts/*face-zones*','Studio/assembly-nom.js','Studio/own-export.js','Studio/indexed-artist.js','scripts/*head*','scripts/*assembly*','scripts/check-indexed-head.py','scripts/hydrate-head-test-assets.py','.github/workflows/head-studio.yml']
   workflow_dispatch:
 permissions:
   contents: read

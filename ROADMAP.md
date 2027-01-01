@@ -1,3 +1,9 @@
+# 2027 · New artist workspace milestones
+- C1/C2 ClothLab: actual MIT Muslin WASM core, native canonical posed GNM collider, preset tee/skirt, touch panel and seam editing, explicit pattern Save/Open, fabric physics settings, sampled clearance and UV-bearing triangles for OBJ/GLB/NOM. Physical iPad fit/performance first. C3 improve actual seam closure, pose transitions, layering and contact; C4 reuse BoxLab PBR material maps and UV workflow only after verified draping. No arbitrary collision-free or production garment guarantee.
+- S1/S2 Skin Studio: transfer permissively licensed donor textures to exact GNM Body/Head skin UVs, inspect realistic preview and actual material exports. Prove texture correspondence and eye/oral regions before attempting custom photo projection or expanding the library.
+- P64.0 and P51.2 add only snapshot/handoff/navigation. Source character/pose/morph data, accepted Head Studio and HairLab remain unchanged. HairLab H53.2 grouped tubes confirmed by Cris at 20:47 AEST 1 Jan. Future optional photo-guided Auto Groom remains distinct from the procedural styling workflow.
+- BoxLab final feature freeze: 1518 published and hosted PASS. Do not modify BoxLab or native capture in these PoseLab milestones.
+
 # H53.2 grouped live Tubes
 - H53.1 iPad PASS 1 Jan 19:33 AEST. H53.2 region grouping requested; preserve native editability and taper. Verify group view on actual Nomad; no cap increase without device evidence. Return to BoxLab polish when requested.
 

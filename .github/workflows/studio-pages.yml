@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/test-own-weight-mirror.mjs
       - run: node scripts/test-photo-file.mjs
       - run: node scripts/test-studio.mjs
+      - run: node scripts/test-artist-handoff.mjs
       - run: node scripts/test-device-profile.mjs
       - run: node scripts/test-freepose.mjs
       - run: node scripts/test-grounded-freepose.mjs
@@ -98,6 +99,7 @@ jobs:
         run: |
           python -m http.server 8765 --bind 127.0.0.1 &
           python scripts/smoke-workflow.py
+          python scripts/smoke-artist-handoff.py
           POSEL_RANDOM_OFFLINE=1 python scripts/smoke-random-character.py
           python scripts/smoke.py
           python scripts/smoke-face-zones.py

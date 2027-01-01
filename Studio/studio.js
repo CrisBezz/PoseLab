@@ -1,3 +1,4 @@
+import {writeArtistSnapshot,clearArtistSnapshot} from './artist-workspace-handoff.js?v=P64.0';
 import {deviceProfile} from './device-profile.js?v=P61.0';
 import {hitFaceTarget} from './face-targets.js?v=P38.1';
 import {hasLocalShape,copyLocalShape,setLocalShape,installLocalShape} from './local-shape.js?v=P51.0';
@@ -33,7 +34,7 @@ import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,fini
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P60.0';
 import {fitRenderedProportions,PROPORTION_VERTEX_LIMIT,PROPORTION_TRIANGLE_LIMIT} from './own-proportions.js?v=P60.0';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P63.0';
+import {setupOffline} from './offline-ui.js?v=P64.0';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -1436,13 +1437,25 @@ function setupWorkspace(){
  $('profileCollect').onchange=()=>{deviceProfile.enable($('profileCollect').checked);refreshProfile()};
  button('profileViewport',()=>{if(ownBusy||captureSession||poseBlendSession||projectOpening){say('Finish the current operation before measuring.');return}releaseViewport();$('workspaceDialog').close();deviceProfile.start(profileContext())});
  button('profileCancel',()=>deviceProfile.cancel());button('profileClear',()=>{deviceProfile.clear();refreshProfile()});
- button('profileSave',()=>download(JSON.stringify({...deviceProfile.report(),release:'P63.0'},null,2),'PoseLab-performance.json','application/json'));
+ button('profileSave',()=>download(JSON.stringify({...deviceProfile.report(),release:'P64.0'},null,2),'PoseLab-performance.json','application/json'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)deviceProfile.cancel('Viewport test interrupted by backgrounding.')});
  window.addEventListener('pagehide',()=>deviceProfile.cancel());
  renderer.domElement.addEventListener('webglcontextlost',()=>deviceProfile.cancel('Graphics interrupted. Reload before measuring.'));
  refreshProfile();
  for(const id of ['workspaceProjectName','exportProjectName']){const input=$(id);input.oninput=()=>setProjectName(input.value,input);input.onblur=()=>setProjectName(input.value);input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}}}
  button('workspace',()=>{releaseViewport();if(deviceProfile.active)deviceProfile.cancel('Measurement interrupted by opening Workspace.');refreshOffline();refreshProfile();$('workspaceDialog').showModal()});
+ for(const [key,id,label] of [['skin-body','sendSkinBody','Skin Studio'],['cloth','sendClothBody','ClothLab']]){
+  button(id,async()=>{
+   const status=$('artistHandoffStatus');
+   if(ownBusy||captureSession||poseBlendSession||projectOpening||dragging||sliderStart!==null){status.textContent='Finish the current edit before sending.';return}
+   if(ownCharacter||attachment){status.textContent='This proof supports original GNM only. Your assembled or Own character remains unchanged.';return}
+   releaseViewport();$(id).disabled=true;
+   try{const r=await writeArtistSnapshot(key,solver.vOut,projectName||'GNM Body');status.textContent='Character ready in '+label+' · '+new Date(r.savedAt).toLocaleTimeString()+'. Open the workspace and tap Use latest Body Studio character.'}
+   catch(e){status.textContent=e.message}finally{$(id).disabled=false}
+  });
+ }
+ button('clearArtistBody',async()=>{const status=$('artistHandoffStatus');try{await Promise.all(['cloth','skin-body'].map(clearArtistSnapshot));status.textContent='Local Body Studio artist snapshots cleared. Current model unchanged.'}catch(e){status.textContent=e.message}});
+ for(const [id,path] of [['skinStudioLink','SkinStudio'],['clothLabLink','ClothLab']])$(id).href=new URL(location.pathname.split('/Studio/')[0]+'/'+path+'/',location.origin).href;
  button('closeWorkspace',()=>$('workspaceDialog').close());
  startRecovery({
   signature:()=>[projectName,snapshot(),ownCharacter?.mesh,ownCharacter?.binding,ownCharacter?.alignment,ownCharacter?.bindPose,ownCharacter?.weightRevision,attachmentRevision,hairRevision],

@@ -1,14 +1,19 @@
-# HairLab (H9.0 beta)
+# PoseLab · iPad-first character artist suite
 
-[Open HairLab](https://crisbezz.github.io/PoseLab/HairLab/) — independent touch-first hair-card workspace. Draw, edit and groom real quad strips on the authentic GNM or fitted head. Edit a procedural or imported transparent strand atlas and export textured GLB or native NOM with colour and opacity maps. Send to Body Studio for a compatible GNM head attachment and posed textured NOM assembly. Realtime BoxLab-style Studio lighting and clean PNG render capture. Finger orbits in every tool, Pencil draws/grooms on target or rotates in the background. Gravity and directional grooming, live generated individual strands and hybrid preview, editable atlas-card baking and closed quad solid locks for Nomad sculpting. Optional high-quality fibre render with real tapered geometry and directional shadow pass, separate from the lightweight editing view. Six extra scalp-rooted artist starter hairstyles with actual rendered thumbnails. [Sisir workflow audit](docs/hairlab-sisir-audit.md).
+Shape, pose, groom, texture and dress the genuine Google GNM models in separate touch-first workspaces. All runtime work stays local to the browser; Head Studio downloads its verified predictor assets only when explicitly opened.
 
-# PoseLab
-iPad-first character posing and capture. [Open Character & Posing Studio](https://crisbezz.github.io/PoseLab/Studio/).
+| Workspace | Open | Purpose |
+|---|---|---|
+| Body Studio P64.0 | [Open Body Studio](https://crisbezz.github.io/PoseLab/Studio/) | GNM physique, pose, photo/camera capture, custom mesh binding, layered NOM export |
+| Head Studio P51.2 | [Open Head Studio](https://crisbezz.github.io/PoseLab/HeadStudio/) | Photo-matched faces and expressions, separate body attachment |
+| HairLab H53.2 | [Open HairLab](https://crisbezz.github.io/PoseLab/HairLab/) | Pencil-first guides, cards, fibres and independently editable tapered Nomad Tubes |
+| ClothLab C1/C2 beta | [Open ClothLab](https://crisbezz.github.io/PoseLab/ClothLab/) | Genuine cloth simulation, pattern and seams, UV-preserving garment export |
+| Skin Studio S1.0 beta | [Open Skin Studio](https://crisbezz.github.io/PoseLab/SkinStudio/) | GNM-compatible skin preview and texture export |
 
-## Studio P40 — web
-Google GNM Body v4 interactive model, authentic local geometry, FK/IK, shape controls, photo and camera capture, own-character binding and baked/layered Nomad/OBJ export. See [Studio setup and limitations](Studio/README.md) and [attribution](Studio/NOTICE.md).
-[Open Head Studio](https://crisbezz.github.io/PoseLab/HeadStudio/) for matched GNM head geometry and expression, then attach to Body Studio for independent native sculpt layers.
+Start with Body Studio → Workspace to send the current evaluated canonical GNM body to the artist workspaces. Head Studio can send its current head preview to Skin Studio. These are explicit, device-local snapshots, not live rig transfers. Keep original projects in Files. See [artist workspace design](docs/artist-workspaces-design.md), [ClothLab scope](ClothLab/README.md), [Skin Studio scope](SkinStudio/README.md), [Body Studio setup](Studio/README.md), [GNM attribution](Studio/NOTICE.md), and the [HairLab Sisir audit](docs/hairlab-sisir-audit.md). Cloud tests are not physical iPad acceptance.
+
 ## Native capture — preserved
 The original `PoseLab.swiftpm` ARKit body tracking, iPhone Camera and iPad Monitor project is unchanged. [Original documentation](docs/native-2026-10.md).
+
 ## Development
-Read AGENTS.md, AI_WORKFLOW.md, AI_HANDOFF.md, ROADMAP.md, TEST_CHECKLIST.md and the latest DEV_HISTORY.md. P41.1 accepted on iPad; P42 extends verified GNM multiresolution sculpt posing to Level 3 with full-detail native NOM export. Level 4 remains memory-gated.
+Read AGENTS.md, AI_WORKFLOW.md, AI_HANDOFF.md, ROADMAP.md, TEST_CHECKLIST.md and the latest DEV_HISTORY.md. Protect accepted workflows. Level 3 multiresolution sculpt posing is supported for verified topology; Level 4 remains memory-gated.

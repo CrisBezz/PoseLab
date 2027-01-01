@@ -1,0 +1,13 @@
+{
+  "resolution": 2048,
+  "covered_texels": 3627070,
+  "unique_gnm_skin_triangles": 24820,
+  "raster_overlap_hits": 28,
+  "interior_texels": 37765,
+  "projected_distance_mean_mm": 0.912663996219635,
+  "projected_distance_p95_mm": 3.567887544631958,
+  "projected_distance_max_mm": 12.932344436645508,
+  "normal_agreement_median": 0.9962261915206909,
+  "donor_eye_pigment_cleanup_covered_texels": 75905,
+  "donor_eye_pigment_cleanup_including_padding": 118719
+}

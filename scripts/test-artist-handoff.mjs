@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {validateArtistSnapshot} from '../Studio/artist-workspace-handoff.js';
+const now=Date.now(),body=new Float32Array(37105*3),head=new Float32Array(17821*3);
+const record=(kind,positions)=>({version:1,kind,positions,name:'Test',savedAt:now});
+for(const key of ['cloth','skin-body'])assert.equal(validateArtistSnapshot(key,record('gnm-body-v4',body)).positions,body);
+assert.equal(validateArtistSnapshot('skin-head',record('gnm-head-v4',head)).positions,head);
+for(const [key,r] of [['cloth',record('gnm-head-v4',head)],['skin-head',record('gnm-body-v4',body)],['skin-body',record('gnm-body-v4',body.slice(3))],['skin-body',record('gnm-body-v4',Array.from(body))],['invalid',record('gnm-body-v4',body)],['skin-body',{...record('gnm-body-v4',body),version:2}]])assert.throws(()=>validateArtistSnapshot(key,r));
+body[2]=Infinity;assert.throws(()=>validateArtistSnapshot('cloth',record('gnm-body-v4',body)));
+head[14]=NaN;assert.throws(()=>validateArtistSnapshot('skin-head',record('gnm-head-v4',head)));
+console.log('Artist workspace snapshot schema, topology isolation, finite and kind guards passed.');

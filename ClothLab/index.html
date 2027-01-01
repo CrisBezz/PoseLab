@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PoseLab · ClothLab</title>
+<meta name="theme-color" content="#171c25">
+<link rel="stylesheet" href="./cloth.css?v=C1.0">
+</head>
+<body>
+<header>
+ <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C1/C2 beta</small></div></div>
+ <nav aria-label="Workspaces"><a href="../Studio/">Body Studio</a><a href="../HeadStudio/">Head</a><a href="../HairLab/">Hair</a></nav>
+</header>
+<main>
+ <section class="workspace">
+  <div class="stage" id="stage">
+   <div id="viewport" aria-label="3D drape viewport"><div class="viewport-label" id="body-label">Loading verified GNM…</div></div>
+   <section id="pattern-pane" aria-label="Pattern workbench" hidden>
+    <div class="pattern-title"><strong>Pattern workbench</strong><button type="button" id="hide-pattern">Close</button></div>
+    <svg id="pattern-view" xmlns="http://www.w3.org/2000/svg" aria-label="Editable pattern outlines"></svg>
+    <p id="pattern-hint">Drag the coloured outline points. Seams keep their IDs.</p>
+    <div class="pattern-actions"><button type="button" id="undo-pattern">Undo edit</button><button type="button" id="save-pattern">Save pattern</button><button type="button" id="open-pattern">Open</button><input type="file" id="pattern-file" hidden></div>
+   </section>
+  </div>
+  <div class="viewport-tools">
+   <button id="front" type="button">Front</button><button id="side" type="button">Side</button><button id="frame" type="button">Frame</button>
+   <button id="wire" type="button" aria-pressed="false">Wire</button><button id="inspect" type="button" aria-pressed="false">Clearance</button>
+   <button id="pattern-toggle" type="button" aria-pressed="false">2D Pattern</button>
+  </div>
+ </section>
+ <aside aria-label="ClothLab controls">
+  <p id="status" role="status" aria-live="polite">Preparing local cloth engine…</p>
+  <section class="card">
+   <h2>01 · Character</h2>
+   <button id="use-body" class="wide">Use latest Body Studio character</button>
+   <button id="neutral" class="wide">Use neutral GNM</button>
+   <p id="body-info">The model is an actual GNM Body v4 collision surface.</p>
+   <p class="hint">Start with a standing A-pose. Arbitrary bent poses may require pattern placement corrections.</p>
+  </section>
+  <section class="card">
+   <h2>02 · Pattern</h2>
+   <label>Starter<select id="garment"><option value="tshirt">T-shirt · 4 panels</option><option value="skirt">Pleated skirt · 2 panels</option></select></label>
+   <label><span>Pattern width <output id="width-value">100%</output></span><input id="width" type="range" min="70" max="135" value="100" step="1"></label>
+   <label><span>Panel length <output id="length-value">100%</output></span><input id="length" type="range" min="65" max="140" value="100" step="1"></label>
+   <button id="apply-size" class="wide">Apply size to pattern</button>
+   <label id="waist-row" hidden class="check"><input id="waist" type="checkbox" checked>Hold skirt waist (2 point pins)</label>
+   <details id="sewing-controls"><summary>Seam connections</summary>
+    <label>Existing seam<select id="remove-choice"></select></label><button id="remove-seam" class="wide">Remove selected connection</button>
+    <label>First edge<select id="seam-a"></select></label><label>Second edge<select id="seam-b"></select></label>
+    <label class="check"><input id="reverse-seam" type="checkbox" checked>Reverse seam orientation</label>
+    <button id="sew" class="wide">Sew pair</button>
+    <p class="hint">One connection per edge. Core checks the pattern before solving.</p>
+   </details>
+   <div class="button-row"><button id="edit-pattern">Edit outline</button><button id="reset-pattern">Reset starter</button></div>
+   <p class="hint" id="seam-count"></p>
+  </section>
+  <section class="card">
+   <h2>03 · Drape</h2>
+   <label>Fabric<select id="fabric"></select></label>
+   <p id="fabric-info" class="hint"></p>
+   <label>Mesh spacing<select id="spacing"><option value="45">Draft · 45 mm</option><option value="35">Standard · 35 mm</option><option value="25" selected>Fine · 25 mm (best fit)</option></select></label>
+   <label>Simulation duration<select id="steps"><option value="80">Short · 80 steps</option><option value="140" selected>Standard · 140 steps</option><option value="220">Long · 220 steps</option></select></label>
+   <div class="button-row"><button id="run" class="primary" disabled>Run drape</button><button id="cancel" disabled>Cancel</button></div>
+   <div class="button-row"><button id="play" disabled>Replay drape</button><button id="final" disabled>Final</button><button id="reset-drape" disabled>Clear</button></div>
+   <p class="hint">Runs the real local PBD solver. Replay shows recorded simulation frames, not a second animation.</p>
+   <div id="metrics" hidden><dl id="metric-list"></dl><p id="fit-warning"></p></div>
+  </section>
+  <section class="card">
+   <h2>04 · Export</h2>
+   <div class="button-row"><button id="export-obj" disabled>OBJ</button><button id="export-glb" disabled>GLB</button><button id="export-nom" disabled>NOM</button></div>
+   <p class="hint">Garment only, editable triangles in original metre coordinates and packed pattern UVs (unwelded panel seams). Flat fabric preview only; PBR maps are future work. Inspect fit before export.</p>
+  </section>
+  <details class="card help"><summary>About this beta</summary><p>Muslin 2.7.0 (MIT), local WebAssembly. Genuine GNM Body v4. Collision check samples vertices and triangle centroids against the oriented body surface; it does not guarantee continuous clearance. Skirt tethers are explicit static pins. No body morph, animation, cloth retopology or automatic fit is implied.</p><a href="https://github.com/opencodepers/muslin/tree/45d89f1" target="_blank" rel="noopener">Muslin source</a></details>
+ </aside>
+</main>
+<script type="module" src="./cloth.js?v=C1.0"></script>
+</body></html>

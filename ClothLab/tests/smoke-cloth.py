@@ -1,0 +1,80 @@
+"""Actual tablet-size ClothLab entry, core, controls and downloads.
+Run from repository root; optional POSELAB_CHROMIUM executable."""
+import os, pathlib, threading, http.server, tempfile, json, struct
+from playwright.sync_api import sync_playwright
+root=pathlib.Path(__file__).resolve().parents[2]
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self,*a,**kw):super().__init__(*a,directory=str(root),**kw)
+    def log_message(self,*a):pass
+httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=httpd.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{httpd.server_port}/ClothLab/'
+errors=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ.get('POSELAB_CHROMIUM') or None,args=['--no-sandbox','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    context=b.new_context(viewport={'width':1180,'height':820},device_scale_factor=1.5,is_mobile=True,has_touch=True,accept_downloads=True)
+    page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(url,wait_until='domcontentloaded')
+    page.wait_for_selector('body[data-ready=true]',timeout=90000)
+    assert '37,105' in page.locator('#body-info').inner_text()
+    page.tap('#use-body');page.wait_for_function("document.querySelector('#status').textContent.includes('No character sent')")
+    page.tap('#run')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Drape complete')",timeout=150000)
+    print('neutral tee',page.locator('#metric-list').inner_text())
+    assert 'Sewing constraints' in page.locator('#metric-list').inner_text()
+    assert page.locator('#export-nom').is_enabled()
+    page.tap('#front');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-neutral-tee-front.png')
+    page.tap('#frame');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-neutral-tee.png')
+    page.tap('#play');assert page.locator('#play').inner_text()=='Pause replay';page.tap('#final')
+    page.tap('#inspect');assert page.locator('#inspect').get_attribute('aria-pressed')=='true'
+    with page.expect_download() as dl:page.tap('#export-nom')
+    data=dl.value.path().read_bytes();assert data[:12]==b'Nomad Sculpt'
+    ver,=struct.unpack_from('<I',data,12);assert ver==7
+    _,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',data,16)
+    native=json.loads(data[ja:ja+jl]);m=native['meshes'][0];assert m['count_vertex']>100 and m['count_face']>100 and m['count_uv']==m['count_vertex']
+    assert struct.unpack_from('<i',data,ba+m['faces']['offset']+12)[0]==-1
+    for ext,magic in [('obj',b'# PoseLab'),('glb',b'glTF')]:
+        with page.expect_download() as dl:page.tap('#export-'+ext)
+        assert dl.value.path().read_bytes().startswith(magic)
+    page.select_option('#garment','skirt');page.tap('#pattern-toggle')
+    assert page.locator('#pattern-view .pattern-handle').count()==8
+    assert '2 panels · 2' in page.locator('#seam-count').inner_text()
+    page.locator('#width').evaluate("(e)=>{e.value='106';e.dispatchEvent(new Event('input'))}")
+    page.tap('#apply-size');assert page.locator('#width').input_value()=='100'
+    page.tap('#undo-pattern');assert page.locator('#width').input_value()=='106'
+    page.tap('#apply-size')
+    # Stylus-like pointer drag on an actual visible endpoint; pointer capture
+    # and inverse SVG CTM are shared with the Pencil/finger path.
+    handle=page.locator('#pattern-view .pattern-handle').first
+    box=handle.bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+    old=handle.get_attribute('cx')
+    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+7,y,steps=4);page.mouse.up()
+    assert handle.get_attribute('cx')!=old
+    page.tap('#undo-pattern');assert handle.get_attribute('cx')==old
+    with page.expect_download() as dl:page.tap('#save-pattern')
+    recipe=json.loads(dl.value.path().read_text());assert len(recipe['pieces'])==2 and len(recipe['sewing'])==2 and len(recipe['pins'])==2
+    # Saved starter-family pattern opens atomically via actual core validation.
+    page.set_input_files('#pattern-file', {'name':'saved.muslin','mimeType':'application/json','buffer':json.dumps(recipe).encode()})
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Saved pattern opened')")
+    page.locator('#sewing-controls').evaluate("(e)=>e.open=true")
+    page.select_option('#remove-choice','skirt-left');page.tap('#remove-seam');assert '2 panels · 1' in page.locator('#seam-count').inner_text()
+    page.select_option('#seam-a','skirt_front|side_left');page.select_option('#seam-b','skirt_back|side_right');page.tap('#sew');assert '2 panels · 2' in page.locator('#seam-count').inner_text()
+    page.tap('#hide-pattern')
+    page.tap('#run');page.wait_for_function("document.querySelector('#status').textContent.includes('Drape complete')",timeout=150000)
+    print('neutral skirt',page.locator('#metric-list').inner_text())
+    page.tap('#inspect');page.tap('#front');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-neutral-skirt-front.png')
+    page.tap('#frame');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-neutral-skirt.png')
+    # Real GNM evaluated body handed off through the same root-owned module.
+    page.evaluate("""async()=>{const {neutralGeometry}=await import('./engine.js?v=C1.0');const {writeArtistSnapshot}=await import('../Studio/artist-workspace-handoff.js?v=P64.0');
+      const body=await neutralGeometry();for(let i=0;i<body.positions.length;i+=3){body.positions[i]+=.12;body.positions[i+1]+=.04;}
+      await writeArtistSnapshot('cloth',body.positions,'Translated GNM test');}""")
+    page.tap('#use-body');page.wait_for_function("document.querySelector('#body-label').textContent.includes('Translated GNM test')")
+    assert page.locator('#export-nom').is_disabled()
+    page.tap('#run');page.tap('#cancel');page.wait_for_function("document.querySelector('#status').textContent.includes('Ready')")
+    assert page.locator('#export-glb').is_disabled()
+    page.select_option('#spacing','45');page.select_option('#steps','80');page.tap('#run')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Drape complete')",timeout=150000)
+    assert page.locator('#export-glb').is_enabled()
+    assert not errors,errors
+    print('PASS tablet-size actual cloth worker, touch controls, replay, garment tri NOM/GLB/OBJ, pattern drag/undo/save, explicit snapshot and cancel')
+    b.close()
+httpd.shutdown()

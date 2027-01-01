@@ -1,3 +1,9 @@
+# New artist workspaces · P64/P51.2
+- [ ] Body Studio → choose physique and pose → Workspace → Send current GNM body to ClothLab. Open ClothLab and **Use latest Body Studio character**. Run T-shirt or skirt, orbit, change fabric, inspect clearance and try Fine drape. The current original Body project remains unchanged. On strong poses, report clipping or seam openings rather than accepting an unrealistic fit.
+- [ ] In ClothLab open 2D Pattern, drag a panel point, change a seam, Undo, Save/Open pattern, run drape again. Export garment NOM to Files and open in Nomad; independent triangle geometry and UVs should be retained. First physical iPad/Nomad acceptance pending.
+- [ ] Send current GNM body or current Head Studio preview to Skin Studio. Compare the two starter skins, inspect eyes, lips, hands, and front/back atlas attachment; check matching exported maps/mesh in Nomad. No changed source pose, topology or implicit overwrite.
+- [ ] HairLab H53.2 grouped live Tube export **Cris PASS 1 Jan 20:47 AEST** (no changes in this release). BoxLab final 1518 remains frozen.
+
 # H53.2 grouped Tube acceptance
 - Export a multi-region style at 128 live Tubes; open in Nomad. Confirm Fringe/Sides/Crown/Back groups only where exported, expand/collapse, hide/select group and edit a single child Tube without validating it. Confirm no movement, no taper change, existing baked export and unchanged saved groom. H53.1 live Tube test PASS 1 Jan 19:33 AEST.
 

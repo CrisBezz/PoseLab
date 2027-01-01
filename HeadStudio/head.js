@@ -1,3 +1,4 @@
+import {writeArtistSnapshot,clearArtistSnapshot} from '../Studio/artist-workspace-handoff.js?v=P64.0';
 import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P43.0';
 import {headFaceZones} from '../Studio/face-zones.js?v=P40.3';
 import {installFaceZoneUI} from '../Studio/face-zone-ui.js?v=P51.0';
@@ -220,6 +221,8 @@ function currentHeadPack(){
  const neutral=evaluateHead(m,identity(),null,+$('strength').value),matched=evaluateHead(m,identity(),outputExpression(),+$('strength').value,1);
  return JSON.stringify(makeHeadPack(m.base,neutral,matched,m.quads,m.uvs));
 }
+$('sendSkinHead').onclick=async()=>{if(!latest||busy)return;const button=$('sendSkinHead'),status=$('skinHeadStatus');button.disabled=true;try{const r=await writeArtistSnapshot('skin-head',latest,hasHead()?'Fitted GNM Head':'Neutral GNM Head');status.textContent='Head ready · '+new Date(r.savedAt).toLocaleTimeString()+'. Open Skin Studio and use latest Head Studio result.'}catch(e){status.textContent=e.message}finally{button.disabled=false}};
+$('clearSkinHead').onclick=async()=>{try{await clearArtistSnapshot('skin-head');$('skinHeadStatus').textContent='Local skin snapshot cleared. Current head unchanged.'}catch(e){$('skinHeadStatus').textContent=e.message}};
 $('localBody').onclick=async()=>{if(!hasHead()||busy)return;try{await writeHeadHandoff(currentHeadPack());msg('Head ready on this device. In Body Studio → Head attach, use latest Head Studio result.')}catch(e){msg(e.message)}};
 $('clearHandoff').onclick=async()=>{try{await clearHeadHandoff();msg('Local head handoff cleared. Your current fit is unchanged.')}catch(e){msg(e.message)}};
 $('sendBody').onclick=()=>{if(!hasHead())return;try{
