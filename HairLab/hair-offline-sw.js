@@ -1,5 +1,5 @@
 // HairLab only. Network-first canonical page, exact sealed offline fallback.
-const RELEASE='H53.2',CACHE='poselab-hairlab-'+RELEASE,base=new URL('./',self.location.href);
+const RELEASE='H54.0',CACHE='poselab-hairlab-'+RELEASE,base=new URL('./',self.location.href);
 const hex=buffer=>Array.from(new Uint8Array(buffer),x=>x.toString(16).padStart(2,'0')).join('');
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const response=await fetch(new URL('hair-offline-manifest.json?v='+RELEASE,base),{cache:'no-store'});

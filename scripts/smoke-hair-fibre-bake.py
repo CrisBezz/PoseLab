@@ -32,6 +32,11 @@ with sync_playwright() as p:
  bigger=glb_info(dl('fibreGLB'));assert all('COLOR_0' in f['attributes'] for f in bigger['meshes'][0]['primitives']);assert sum(bigger['accessors'][f['indices']]['count'] for f in bigger['meshes'][0]['primitives'])==96*82*6
  page.locator('#fibreBakeQuality').select_option('draft');page.locator('#fibreBakeDiameter').fill('0.84')
  thick=dl('fibreNOM');assert thick!=raw and nom_info(thick)['count_vertex']==mesh['count_vertex']
+ # Optional Blender bridge exports: same live groom as the preceding
+ # thick fibre bake, but with full UVs and native curve metadata.
+ blender=nom_info(dl('blenderFibreNOM'));assert blender['count_face']==mesh['count_face'] and blender['count_uv']==113 and blender['faces_uv']['count']==mesh['count_face']
+ curves=json.loads(dl('blenderFibreJSON'));assert curves['format']=='PoseLab HairLab Blender Curves' and len(curves['curves'])==48
+ assert all(len(c['path'])==105 and len(c['rgba'])==84 for c in curves['curves'])
  page.locator('#closeExport').tap()
  assert json.loads(dl('save'))==before
  assert not errors,errors

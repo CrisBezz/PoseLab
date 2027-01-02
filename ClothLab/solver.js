@@ -1,3 +1,4 @@
+import {fitImportedGarment} from './imported-garment.js?v=BL4.0';
 import {CUSTOM_LEGACY_NAME} from './pattern-author.js?v=C9.0';
 import {orientWelded,fairArmholes} from './seam-fairing.js?v=C8.0';
 import {finishSeams} from './finish.js?v=C8.0';
@@ -128,6 +129,7 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
     if(issues.length)throw Error('Pattern: '+issues.slice(0,3).map(x=>x.message).join('; '));
     self.postMessage({id,ok:true,validated:true});return;
    }
+   if(method==='import-fit'){const fit=fitImportedGarment(payload.mesh,payload.positions,payload.indices,{neutral:payload.neutral,mode:payload.mode});self.postMessage({id,ok:true,importFit:fit},[fit.positions.buffer,fit.diagnostic.points.buffer]);return;}
    if(method!=='run')throw Error('Unsupported ClothLab worker request.');
    const result=needsPoseFit(payload.positions,payload.neutral)?computePosedDrape(core,await posedEngine(),payload,progress=>self.postMessage({id,ok:true,progress})):computeDrape(core,payload);
    const {mesh,frames,diagnostic}=result;

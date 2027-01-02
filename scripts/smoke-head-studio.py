@@ -1,6 +1,6 @@
 from workflow_nav import go_tab
 from playwright.sync_api import sync_playwright
-import os, json, pathlib, struct, io
+import os, json, pathlib, struct, io, zipfile
 from PIL import Image
 assets=pathlib.Path(os.environ.get('GNM_HEAD_ASSETS','/tmp/headAssets'))
 runtime=pathlib.Path(os.environ.get('GNM_LITERT_RUNTIME','/tmp/headRuntime/node_modules/@litertjs/core/wasm'))
@@ -92,6 +92,10 @@ with sync_playwright() as p:
  base=download('saveNOM');bm,bfield=native(base);assert not bm['layers']
  page.locator('#expressionLayer').check()
  raw=download('saveNOM');m,field=native(raw)
+ with zipfile.ZipFile(io.BytesIO(download('saveBlenderHead'))) as archive:
+  bm,_=native(archive.read('character.nom'));assert [x['name'] for x in bm['layers']]==['HEAD FIT','EXPRESSION']
+  assert json.loads(archive.read('PoseLabBlender.json'))['format']=='PoseLab Blender Package'
+
  assert len(m['layers'])==1
  layer=m['layers'][0];assert layer['name']=='EXPRESSION' and layer['factor']==1 and layer['factor_offset']==1 and layer['visible']
  v=floats(field(m['vertices']));offset=floats(field(layer['offsets']));base_v=floats(bfield(bm['vertices']))

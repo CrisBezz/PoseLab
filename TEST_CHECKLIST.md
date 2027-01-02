@@ -1,3 +1,9 @@
+## BL1–BL4 device acceptance
+- [ ] Body Studio P65.0 → pose + physique changes → Export with editable POSE and PHYSIQUE selected, Original UVs → Blender package. Head Studio P52.0 → fitted/expressed head → Blender package. Check shape keys at 0/1 using Blender companion. On iPad beta, try attached native sample first; companion Python/add-on support is not assumed.
+- [ ] Blender Bridge: choose layered combined character NOM, optionally already aligned garment/hair NOM, matching baked body/head Skin Studio ZIP and optional rig GLB/curve JSON. Save package → Blender File > Import > PoseLab Package, then save .blend with packed maps. Wrong/repacked UV atlas refuses; rig alternative hidden when layered mesh exists.
+- [ ] HairLab H54.0 Export → Fibres → Blender UV fibre NOM and/or curves JSON; test Blender materials, taper, longitudinal UV, native point radii. Authored aligned roots can bind, static curves don't automatically pose.
+- [ ] ClothLab import garment OBJ/GLB, units/placement Apply/Cancel, bounded fit and optional neutral-aligned pose follow, Undo/Grab, NOM/GLB. OBJ quads and corners remain; GLB arrives as triangles. Test C10 posed pattern drape remains.
+
 ## S5.1 iPad Files
 - [ ] Extract Conform ZIP in Files, open Skin Studio Head → Transfer MetaHuman head skin, choose Browse and select head.fbx (not the ZIP). Verify 48,004-triangle skin material. Open private calibration JSON, select matching 4K colour PNG; confirm and bake. Wrong file types must refuse after selection.
 

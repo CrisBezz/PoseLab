@@ -1,3 +1,6 @@
+# Blender Bridge BL1–BL4
+- Portable checked package, actual Blender companion importer and native save, separate body/head shape keys, original UV fingerprint guard, packed GNM materials, HairLab UV fibres/native curves and guarded scalp-root UV, optional FK rig alternative, ClothLab existing garment import and bounded fit. Validate iPad beta native files/add-on support. Direct Web-to-.blend requires a native converter; future optional local/cloud workflow, not a fake binary writer. Further work: coordinated native curves pose deformation, full skin-normal tangent transform/MetaHuman body neck blending, wider imported garment finishing.
+
 # S5.1
 - Actual licensed Conform v1.30 head calibration verified privately; source UV tile 1001, 99.62% match, exact GNM topology retained. iPad unfiltered FBX/JSON Files picker correction; device validation and realistic maps pending. Next: body donor tile 1002 and controlled neck transition; source normals require tangent frame transport.
 

@@ -1,3 +1,4 @@
+import {saveBlenderPackage} from '../Studio/blender-package.js?v=BL1';
 import {writeArtistSnapshot,clearArtistSnapshot} from '../Studio/artist-workspace-handoff.js?v=P64.0';
 import {expressionPresets,mountExpressionGallery} from '../Studio/expression-presets.js?v=P43.0';
 import {headFaceZones} from '../Studio/face-zones.js?v=P40.3';
@@ -15,7 +16,7 @@ import {checkedBytes} from '../Studio/performance-detector.js?v=P3.0';
 import {ownOBJ,ownNOM} from '../Studio/own-export.js?v=P12.1';
 import {download,downloadNomad} from '../Studio/export.js?v=P6.0';
 import {MODEL_URL,MODEL_SHA,GLR_ROOT,GLR_SHA,META_SHA,verifiedAsset,readHeadModel,evaluateHead,headMesh} from './head-model.js?v=P12.1';
-import {expressionNOM} from './head-export.js?v=P12.1';
+import {expressionNOM,blenderHeadNOM} from './head-export.js?v=P52.0';
 import {makeHeadPack,writeHeadHandoff,clearHeadHandoff} from '../Studio/head-transfer.js?v=P13.1';
 const $=id=>document.getElementById(id),msg=s=>$('status').textContent=s;
 function loadingStage(title,detail=''){
@@ -51,7 +52,7 @@ function bindExpressionIntensity(input,{apply,update}){
 function manualHistory(redo=false){faceUI?.release();const from=redo?faceRedo:faceUndo,to=redo?faceUndo:faceRedo;if(!from.length)return;to.push(copyManual());manualEx=from.pop();if(!manualEx)expressionGallery?.resetSource();updateHead()}
 function reviewAvailable(){return !!fitted?.points?.length&&fitted.points.length===views.length&&views.every(v=>v.detected)}
 function reviewControls(){$('reviewHead').hidden=!reviewAvailable();$('reviewHead').disabled=busy;$('saveHeadRefs').disabled=busy||!views.length}
-function busyUI(on){if(on)faceUI?.release();busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','openHeadRefs','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!hasHead();for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;reviewControls();syncManual();faceUI?.sync();}
+function busyUI(on){if(on)faceUI?.release();busy=on;for(const id of ['prepare','photos','photoFiles','headSheetPhotos','headSheetFiles','largeCrop','removePhoto','openHeadRefs','sample','clear','openHead','cropSize','cropX','cropY','strength','expression','expressionStrength','expressionRef','expressionLayer'])$(id).disabled=on;$('fit').disabled=on||!m||!views.length;$('cancelFit').hidden=!on||!worker;for(const id of ['saveNOM','saveBlenderHead','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=on||!hasHead();for(const b of $('photoList').querySelectorAll('button'))b.disabled=on;$('expressionStrength').disabled=on||!$('expression').checked;reviewControls();syncManual();faceUI?.sync();}
 function createScene(){
  renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x303943);$('canvas').append(renderer.domElement);
  scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.005,10);orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.16;orbit.maxDistance=3;scene.add(new T.HemisphereLight(0xeaf1ff,0x776d66,1.5));
@@ -85,7 +86,7 @@ function updateHead(){
  $('strengthOut').textContent=Math.round(strength*100)+'%';$('expressionOut').textContent=Math.round(expressionStrength*100)+'%';
  $('expressionStrength').disabled=busy||!$('expression').checked;
  if(manualEx&&!fitted){$('result').hidden=false;$('quality').textContent='Manual expression on the neutral GNM head.'}else if(!hasHead())$('result').hidden=true;
- for(const id of ['saveNOM','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=busy||!hasHead();syncManual();faceUI?.sync();
+ for(const id of ['saveNOM','saveBlenderHead','saveOBJ','saveHead','sendBody','localBody'])$(id).disabled=busy||!hasHead();syncManual();faceUI?.sync();
  reviewControls();$('viewportHint').textContent=manualEx?'GNM Head · manual facial expression':fitted?'Genuine GNM Head · '+(ex?'expression preview':'neutral fitted identity'):'Neutral GNM Head · choose a photo';
 }
 async function prepare(){
@@ -215,6 +216,10 @@ $('saveNOM').onclick=()=>{if(!hasHead()||!latest)return;try{
  const requested=$('expressionLayer').checked,ex=outputExpression(),layer=requested&&ex.some(v=>Math.abs(v)>1e-7),bytes=layer?expressionNOM(m,mesh,identity(),ex,+$('strength').value):ownNOM(mesh,latest);
  downloadNomad(bytes,layer?'PoseLab-Head-Expression.nom':'PoseLab-Head.nom');
  msg(layer?'NOM exported · EXPRESSION layer 0% neutral / 100% selected expression.':requested?'Neutral expression exported as editable mesh; no nonzero expression layer.':'NOM exported · current baked preview.');
+ }catch(e){msg(e.message)}};
+$('saveBlenderHead').onclick=async()=>{if(!hasHead()||!latest||busy)return;try{
+ const bytes=blenderHeadNOM(m,mesh,identity(),outputExpression(),+$('strength').value,{preview:$('expressionLayer').checked?null:latest});
+ await saveBlenderPackage({character:bytes},'PoseLab-Head-Blender.zip');msg('Blender package: original head, HEAD FIT and EXPRESSION shape keys (non-zero changes).');
  }catch(e){msg(e.message)}};
 $('saveOBJ').onclick=()=>{if(hasHead()&&latest)download(ownOBJ(mesh,latest),'PoseLab-Head.obj','text/plain')};
 function currentHeadPack(){

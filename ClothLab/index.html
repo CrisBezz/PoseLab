@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
- <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C10 beta</small></div></div>
+ <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C10 / BL4 beta</small></div></div>
  <nav aria-label="Workspaces"><a href="../Studio/">Body Studio</a><a href="../HeadStudio/">Head</a><a href="../HairLab/">Hair</a></nav>
 </header>
 <main>
@@ -39,7 +39,27 @@
    <p id="body-info">The model is an actual GNM Body v4 collision surface.</p>
    <p class="hint">Dress the current pose: ClothLab assembles the pattern, places it around the posed body and settles it with cloth physics. Inspect extreme poses for contact.</p>
   </section>
-  <section class="card">
+  <section class="card" id="import-card">
+   <h2>02 · Garment source</h2>
+   <details id="import-garment-controls"><summary>Bring in a BoxLab garment</summary>
+    <label>Source units<select id="import-units"><option value="m">Metres (GNM)</option><option value="dm">Decimetres (MakeHuman)</option><option value="cm">Centimetres</option><option value="mm">Millimetres</option></select></label>
+    <button id="import-garment" class="wide" disabled>Import OBJ / GLB</button><input type="file" id="import-garment-file" accept=".obj,.glb" hidden>
+    <p class="hint">Geometry and UVs only · 12k vertices / 18k evaluated triangles. OBJ retains triangle/quad topology; GLB is triangles. Material maps are imported separately.</p>
+    <div id="import-placement" hidden>
+     <p id="import-info" class="hint"></p>
+     <label><span>Uniform scale <output id="import-scale-value">100%</output></span><input id="import-scale" type="range" min="25" max="400" step="1" value="100"></label>
+     <label><span>Rotate Y <output id="import-rotation-value">0°</output></span><input id="import-rotation" type="range" min="-180" max="180" value="0"></label>
+     <div class="button-row panel-dimensions"><label>X (cm)<input id="import-x" type="number" min="-200" max="200" step=".5" value="0"></label><label>Y (cm)<input id="import-y" type="number" min="-200" max="200" step=".5" value="0"></label><label>Z (cm)<input id="import-z" type="number" min="-200" max="200" step=".5" value="0"></label></div>
+     <div class="button-row"><button id="import-place" class="primary">Apply placement</button><button id="import-cancel">Cancel preview</button></div>
+     <div class="button-row"><button id="import-fit">Correct contact</button><button id="import-pose-fit">Follow GNM pose · beta</button></div>
+     <p class="hint">Contact correction is bounded geometric fitting, not a sewing simulation. Follow pose only for clothing placed around the neutral GNM before loading the current posed character. Both can refuse difficult fits. 3k vertices / 6k tris for automatic fit.</p>
+     <label class="check"><input id="import-neutral-confirm" type="checkbox">Garment is aligned to neutral GNM</label>
+     <div class="button-row"><button id="import-undo">Undo import edit</button><button id="import-reset">Restore imported</button></div>
+     <button id="back-pattern" class="wide">Return to pattern drafting</button>
+    </div>
+   </details>
+  </section>
+  <section class="card" id="pattern-card">
    <h2>02 · Pattern</h2>
    <label>Starter<select id="garment"><option value="tshirt-fitted" selected>Fitted T-shirt · rounded sleeves</option><option value="tshirt">Legacy T-shirt · flat sleeves</option><option value="vest">Sleeveless top · 2 panels</option><option value="skirt">Pleated skirt · 2 panels</option><option value="custom">Custom · blank pattern</option></select></label>
    <label><span>Pattern width <output id="width-value">100%</output></span><input id="width" type="range" min="70" max="135" value="100" step="1"></label>
@@ -98,11 +118,11 @@
    <label class="check"><input id="finish-seams" type="checkbox" checked>Weld safely matched seams</label>
    <p class="hint">Welded preview/export corrects face winding and safely smooths shirt sleeve transitions; replay retains original solver particles. Unmatched seams remain open with a count.</p>
    <details><summary>Material maps</summary><p id="map-status">Flat fabric</p><p class="hint">Use PNG maps (up to 2K) for this packed garment atlas. Normal: OpenGL; roughness: grayscale.</p><label>Colour <input type="file" accept="image/png" id="color-file"></label><label>Normal <input type="file" accept="image/png" id="normal-file"></label><label>Roughness <input type="file" accept="image/png" id="roughness-file"></label><button id="reset-maps" class="wide">Reset fabric maps</button></details>
-   <div class="button-row"><button id="export-obj" disabled>OBJ</button><button id="export-glb" disabled>GLB</button><button id="export-nom" disabled>NOM</button></div>
+   <div class="button-row"><button id="export-obj" disabled>OBJ</button><button id="export-glb" disabled>GLB</button><button id="export-nom" disabled>NOM</button></div><a href="../BlenderBridge/" target="_blank" rel="noopener">Blender Bridge · combine exported garment ↗</a>
    <p class="hint">Garment only, editable triangles in original metre coordinates and packed pattern UVs. NOM and GLB include the selected surface maps; OBJ is geometry only. Inspect fit before export.</p>
   </section>
   <details class="card help"><summary>About this beta</summary><p>Muslin 2.7.0 (MIT), local WebAssembly. Genuine GNM Body v4. Collision check samples vertices and triangle centroids against the oriented body surface; it does not guarantee continuous clearance. Skirt tethers are explicit static pins. No body morph, animation, cloth retopology or automatic fit is implied.</p><a href="https://github.com/opencodepers/muslin/tree/45d89f1" target="_blank" rel="noopener">Muslin source</a></details>
  </aside>
 </main>
-<script type="module" src="./cloth.js?v=C10.0"></script>
+<script type="module" src="./cloth.js?v=BL4.0"></script>
 </body></html>

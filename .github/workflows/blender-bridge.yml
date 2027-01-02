@@ -1,0 +1,45 @@
+name: PoseLab Blender Bridge | verification
+on:
+  push:
+    branches: [main]
+    paths: ['BlenderBridge/**','Studio/blender-package.js','HeadStudio/head-export.js','HairLab/blender-*','ClothLab/imported-garment.js','scripts/*blender-package*','scripts/*blender-bridge*','scripts/*blender-companion*','scripts/*blender-head-package*','.github/workflows/blender-bridge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install numpy pillow playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/prepare-blender-companion.py --check
+      - run: |
+          mkdir -p /tmp/bl-fixtures
+          POSEL_PHYSIQUE_NATIVE=/tmp/bl-fixtures/body.nom node scripts/test-physique-native.mjs
+          POSEL_HAIR_NOM_FIXTURE=/tmp/bl-fixtures/assembly.nom node scripts/test-hair-nom.mjs
+          POSEL_GLB_FOLDER=/tmp/bl-fixtures node scripts/test-rigged-glb.mjs
+          SKIN_TEST_OUTPUT=/tmp/bl-fixtures node SkinStudio/test.mjs
+          node scripts/test-hair-blender-interchange.mjs /tmp/bl2
+          CLOTHLAB_NOM_DIR=/tmp/bl-fixtures node ClothLab/tests/test-imported-garment.mjs
+          BL_FIBRES=/tmp/bl2.nom BL_CURVES=/tmp/bl2.json BL_CLOTH=/tmp/bl-fixtures/imported-fitted.nom node scripts/test-blender-package.mjs
+          python scripts/hydrate-head-test-assets.py
+          node scripts/test-blender-head-package.mjs
+      - run: python scripts/smoke-blender-bridge.py
+      - run: CLOTHLAB_NOM_DIR=/tmp/bl-fixtures python ClothLab/tests/smoke-imported-garment.py
+      - name: Native Blender 4.3.2 pinned official release
+        run: |
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  /tmp/blender.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          BLENDER=/tmp/blender-4.3.2-linux-x64/blender
+          for n in body assembly cards head bound cloth; do
+            "$BLENDER" -b -t 2 --python-exit-code 1 --python BlenderBridge/companion/convert.py -- /tmp/bl-fixtures/$n-package.zip /tmp/bl-fixtures/$n.blend
+          done
+          "$BLENDER" -b -t 2 --python-exit-code 1 --python scripts/check-blender-package.py -- /tmp/bl-fixtures
+          if "$BLENDER" -b -t 2 --python-exit-code 1 --python BlenderBridge/companion/convert.py -- /tmp/bl-fixtures/wrong-atlas.zip /tmp/bl-fixtures/wrong.blend; then exit 1; fi
+          test ! -e /tmp/bl-fixtures/wrong.blend

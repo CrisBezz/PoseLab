@@ -24,6 +24,11 @@ export function buildFibreNOM(m,{roughness=.73}={}){
   const data=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),entry={count:a.length/channels,type,offset,length:data.length,lz4:false};parts.push([offset,data]);offset+=align4(data.length);return entry;
  }
  const mesh={mesh_type:'mesh',count_vertex:vc,count_face:fc,count_uv:0,vertices:field(v,'f32vec3',3),faces:field(faces,'i32vec4',4),faces_group:field(m.faceGroups,'u16',1),groups:m.groups.map(name=>({name,color:[.65,.65,.65]})),material:0,layers:[]};
+ // Optional Blender interoperability UVs. Original fibre exports still have none.
+ if(m.completeUV){
+  if(!(m.uvs instanceof Float32Array)||m.uvs.length%2||!m.uvs.length||!m.uvs.every(x=>Number.isFinite(x)&&x>=0&&x<=1)||!(m.uvIndices instanceof Int32Array)||m.uvIndices.length!==faces.length||!m.uvIndices.every(x=>x>=0&&x<m.uvs.length/2))throw Error('Invalid Blender fibre UVs.');
+  mesh.count_uv=m.uvs.length/2;mesh.uvs=field(m.uvs.map((v,i)=>i%2?1-v:v),'f32vec2',2);mesh.faces_uv=field(m.uvIndices,'i32vec4',4);
+ }
  if(m.colors)mesh.colors=field(m.colors,'u8rgbm',4);
  if(m.groupRoughness){
   const paint=new Uint8Array(vc),values=m.groupRoughness.map(x=>Math.round(x*255));

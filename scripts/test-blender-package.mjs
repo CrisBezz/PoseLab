@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import zlib from 'node:zlib';
+import {buildBlenderPackage,inspectBlenderComponent} from '../Studio/blender-package.js';
+import {parseGeometry,meshFor} from '../SkinStudio/skin-core.js';
+import {assemblyNOM} from '../Studio/assembly-nom.js';
+import {splitCanonical,subsetBody,originalHeadVertices} from '../Studio/head-assembly.js';
+const dir=process.env.POSEL_BLENDER_FIXTURES||'/tmp/bl-fixtures';
+const load=f=>new Uint8Array(fs.readFileSync(dir+'/'+f)),pos=f=>new Float32Array(load(f).buffer);
+const body=parseGeometry(new Uint8Array(zlib.gunzipSync(fs.readFileSync('SkinStudio/assets/body.bin.gz'))),'body'),head=parseGeometry(new Uint8Array(zlib.gunzipSync(fs.readFileSync('SkinStudio/assets/head.bin.gz'))),'head');
+const top={quads:body.quads,uvs:body.uvs,uvFaces:body.uvFaces},split=splitCanonical(top);
+const neutral=pos('body.nom.shape'),posed=pos('body.nom.pose');
+const bb=subsetBody(neutral,split),bp=subsetBody(posed,split),hb=originalHeadVertices(neutral),hp=originalHeadVertices(posed);
+const hm=meshFor(head,hb);
+// The independent existing Hair NOM fixture has a real GNM facial expression delta.
+const native=load('assembly.nom.separate'),dv=new DataView(native.buffer),ja=Number(dv.getBigUint64(24,true)),jl=Number(dv.getBigUint64(32,true)),ba=Number(dv.getBigUint64(40,true)),hn=JSON.parse(new TextDecoder().decode(native.subarray(ja,ja+jl))).meshes[1],ed=hn.layers.find(x=>x.name==='EXPRESSION').offsets,delta=new Float32Array(native.buffer.slice(ba+ed.offset,ba+ed.offset+ed.length));
+const he=Float32Array.from(hp,(v,i)=>v+delta[i]);assert(he.some((v,i)=>v!==hp[i]));
+const assembly=assemblyNOM([{mesh:{...split,positions:bb},vertices:bp,layers:[{name:'BODY POSE',from:bb,to:bp}]},{mesh:hm,vertices:he,layers:[{name:'BODY POSE',from:hb,to:hp},{name:'EXPRESSION',from:hp,to:he}]}]);
+const pack=async(name,roles)=>fs.writeFileSync(dir+'/'+name,Buffer.from(await (await buildBlenderPackage(roles)).arrayBuffer()));
+assert.equal(inspectBlenderComponent('character',load('body.nom')).layers,2);
+assert.throws(()=>inspectBlenderComponent('character',new Uint8Array([1,2,3])),/NOM/);
+await pack('body-package.zip',{character:load('body.nom'),bodySkin:load('body-light.zip'),rig:load('GNM-rigged.glb')});
+await pack('assembly-package.zip',{character:assembly,bodySkin:load('body-light.zip'),headSkin:load('head-deep.zip'),...(process.env.BL_FIBRES?{hair:new Uint8Array(fs.readFileSync(process.env.BL_FIBRES)),curves:new Uint8Array(fs.readFileSync(process.env.BL_CURVES))}:{})});
+await pack('cards-package.zip',{character:load('assembly.nom.canonical'),bodySkin:load('body-light.zip')});
+await pack('wrong-atlas.zip',{character:load('body.nom'),headSkin:load('head-light.zip')});
+if(process.env.BL_CLOTH)await pack('cloth-package.zip',{cloth:new Uint8Array(fs.readFileSync(process.env.BL_CLOTH))});
+console.log('BL package manifest and actual body/head native fixture ready.');

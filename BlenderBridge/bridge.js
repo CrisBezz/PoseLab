@@ -1,0 +1,12 @@
+import {inspectBlenderComponent,saveBlenderPackage} from '../Studio/blender-package.js?v=BL1';
+const roles=[['character','Character (Body or Head NOM)','Layered Body/Head export; one combined character is best'],['hair','Hair NOM','Textured cards, live tubes or Blender UV fibres'],['cloth','Garment NOM','UV-preserving ClothLab garment'],['bodySkin','Body skin ZIP','Original GNM Body atlas'],['headSkin','Head skin ZIP','Original GNM Head atlas'],['rig','FK rig GLB','Optional separate rig alternative'],['curves','Hair curves JSON','Native Blender hair curves']];
+const slots=document.getElementById('slots'),status=document.getElementById('status'),button=document.getElementById('export'),parts={};let pending=0;
+function sync(){button.disabled=!!pending||!Object.keys(parts).some(r=>['character','hair','cloth','curves','rig'].includes(r));}
+for(const [id,title,detail] of roles){const row=document.createElement('div');row.className='slot';const label=document.createElement('label');label.htmlFor=id;label.textContent=title;const info=document.createElement('small');info.textContent=detail;label.append(info);const input=document.createElement('input');input.type='file';input.id=id;const clear=document.createElement('button');clear.textContent='Clear';clear.disabled=true;row.append(label,input,clear);slots.append(row);let nonce=0;
+ const reset=()=>{nonce++;delete parts[id];input.value='';info.textContent=detail;clear.disabled=true;sync()};
+ clear.onclick=reset;input.onchange=async()=>{const f=input.files[0],n=++nonce;delete parts[id];if(!f){reset();return;}pending++;sync();
+  try{if(f.size>128*1048576)throw Error('128 MiB component limit.');const summary=inspectBlenderComponent(id,new Uint8Array(await f.arrayBuffer()));if(n!==nonce)return;parts[id]=f;info.textContent=f.name+' · '+(f.size/1048576).toFixed(2)+' MiB'+(summary.objects?' · '+summary.objects+' meshes · '+summary.layers+' layers · '+summary.uvObjects+' UV meshes':'');clear.disabled=false;status.textContent='Component ready.';}
+  catch(e){if(n===nonce){reset();status.textContent=e.message}}finally{pending--;sync()}
+ };
+}
+button.onclick=async()=>{pending++;sync();try{const n=document.getElementById('name').value.replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,60)||'PoseLab-Character';status.textContent='Preparing local ZIP…';const size=await saveBlenderPackage(parts,n+'-Blender.zip');status.textContent='Saved '+(size/1048576).toFixed(2)+' MiB. Import into Blender using the companion.'}catch(e){status.textContent=e.message}finally{pending--;sync()}};
