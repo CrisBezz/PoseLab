@@ -1,0 +1,98 @@
+{
+  "format": "MakeHuman base UV correspondence / MHT1",
+  "version": 1,
+  "registeredLandmarks": 204,
+  "registeredSourceNearestVertexMeanMM": 0.5144340256996955,
+  "sourceMesh": "Studio/assets/own-example.obj.gz",
+  "sourceMeshGzipSHA256": "6cb3d65c471c33bd1f497d7cf551ff86e269ca3b5d63e829ef5a5ef42cf56b56",
+  "sourceUV": "MakeHuman standard v1.2 base/body UV (CC0). Other UV sets not supported. Neutral GNM v4 exact skin faces only.",
+  "targetResolution": 2048,
+  "sourceCoordinateEncoding": "Unsigned normalized 16-bit U,V, row delta encoded modulo 65536. Y reversed when sampling.",
+  "variants": {
+    "body": {
+      "bytes": 3322701,
+      "sha256": "79766315f30c93c06ce10156a959d658faf2fa5c270d822428fe8208c3fe0a55",
+      "parts": [
+        "mh-transfer-body.mht.gz.00.bin",
+        "mh-transfer-body.mht.gz.01.bin"
+      ],
+      "rawBytes": 16777232,
+      "rawSHA256": "3d7517aebac9def8ddc9522be48423a6a139f02ecfe0388913924cbfaa03b622",
+      "coverageTexels": 2781713,
+      "coverageAtlasPercent": 66.32120609283447,
+      "stats": {
+        "resolution": 2048,
+        "covered_texels": 2781713,
+        "unique_gnm_skin_triangles": 63496,
+        "raster_overlap_hits": 18,
+        "interior_texels": 9457,
+        "projected_distance_mean_mm": 1.0078673362731934,
+        "projected_distance_p95_mm": 2.9297313690185547,
+        "projected_distance_max_mm": 28.41778564453125,
+        "normal_agreement_median": 0.9962968826293945
+      },
+      "correctedEyePocketTexels": 30757,
+      "parityVsPublishedS1": {
+        "light": {
+          "meanAbs8bit": 0.01907529640908318,
+          "p99Abs8bit": 1.0,
+          "maxAbs8bit": 2
+        },
+        "deep": {
+          "meanAbs8bit": 0.013909175149748853,
+          "p99Abs8bit": 1.0,
+          "maxAbs8bit": 1
+        }
+      }
+    },
+    "head": {
+      "bytes": 2412788,
+      "sha256": "24a645382c9fdce8415257489484c687e27e1978568e0420e3854006f54f4a7e",
+      "parts": [
+        "mh-transfer-head.mht.gz.00.bin"
+      ],
+      "rawBytes": 16777232,
+      "rawSHA256": "849bd0fd58c0c090a680837e29c46ba03027915f2ecfca203a208d3688d0f3b7",
+      "coverageTexels": 3627070,
+      "coverageAtlasPercent": 86.47608757019043,
+      "stats": {
+        "resolution": 2048,
+        "covered_texels": 3627070,
+        "unique_gnm_skin_triangles": 24820,
+        "raster_overlap_hits": 28,
+        "interior_texels": 37765,
+        "projected_distance_mean_mm": 0.912663996219635,
+        "projected_distance_p95_mm": 3.567887544631958,
+        "projected_distance_max_mm": 12.932344436645508,
+        "normal_agreement_median": 0.9962261915206909
+      },
+      "correctedEyePocketTexels": 118719,
+      "parityVsPublishedS1": {
+        "light": {
+          "meanAbs8bit": 0.03420593849397264,
+          "p99Abs8bit": 1.0,
+          "maxAbs8bit": 2
+        },
+        "deep": {
+          "meanAbs8bit": 0.016979729276431575,
+          "p99Abs8bit": 1.0,
+          "maxAbs8bit": 1
+        }
+      }
+    }
+  },
+  "guide": {
+    "sha256": "6dd2b1e87bcb28fa0661b7e689e89d69b6079543084980e65f801b696b6d34d3",
+    "bytes": 291297,
+    "file": "makehuman-source-uv.png"
+  },
+  "example": {
+    "bytes": 3046762,
+    "sha256": "ced478cfdd2b86391f0f92a4408b287ad70adb0dd0e9271ba606d0b028b47c6b",
+    "parts": [
+      "makehuman-example.png.00.bin",
+      "makehuman-example.png.01.bin"
+    ],
+    "name": "middleage_darkskinned_male_diffuse.png"
+  }
+}

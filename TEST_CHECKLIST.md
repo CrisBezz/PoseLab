@@ -1,3 +1,8 @@
+# C9 / S4 device acceptance
+- [ ] ClothLab → Pattern → Design your own pattern: Customize copy or New blank; select placement; add rectangle, draw points or symmetric half; mirror/copy second panel, tap edges, Sew pair. In 2D Pattern enable Symmetry and Link lengths, drag a matched point or set exact mm. Check both seam lengths and any intended ease, then Undo; Match opposite explicitly equalizes. Save/Open .muslin, Run drape and export; standing Fine first.
+- [ ] Skin Studio → select Body or Head → Transfer from MakeHuman → Use genuine CC0 donor example, confirm exact donor UV layout → Transfer → Review → Preview on model → Apply/Cancel. Inspect actual model and export NOM; optional scalar roughness, flat or compatible target normal. 4K donor results in 2K baked GNM maps; same-atlas GNM custom imports can still be 4K.
+- [ ] Skin Studio Inspect maps → UV overlay, Save Body/Head UV guide PNG; open transparent texture file in painting app. Turn off overlay and re-export original maps/native to prove no change. Repeat for 4K Vitruvian if desired.
+
 # S3 / C8 device acceptance
 - [x] 2 Jan 11:40 AEST: S2.2 texture repair PASS.
 - [ ] ClothLab C8: Fitted T-shirt → Fine → Run drape. Inspect underarms and sleeves, verify no hanging flaps, seam closure and actual viewport not just counters. Try jersey, cuff size +5% and Extra settle; check Pencil grab/export. Draft/coarse and non-neutral cases still beta.

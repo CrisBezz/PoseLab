@@ -1,3 +1,8 @@
+# 2027-01-02 · C9 / S4 artist workflow
+- C9 custom 2D patterns in supported Muslin placement roles, optional symmetry and linked sewn arclengths, exact lengths, curved edges, real draping. Next fit and preserve custom projects, test asymmetric pattern combinations, additional roles and posed-body collision only with robust validation.
+- S4 registered MakeHuman standard UV transfer, private preview, exact canonical target UV guide. Arbitrary UV donor assets require real source mesh, anatomical registration, texture reprojection and validation. Plan more donor templates, tangent-frame correct normal transfer and higher-resolution target baking after device testing.
+- Keep C8/S3 and all prior physical PASS behavior, other labs frozen.
+
 # 2027-01-02 · S3 / C8 next validation
 - S2.2 device PASS recorded. C8 improves underlying collar/cuff fit and genuine wrap pose, not merely seam counters; new fitted standing neutral Fine default, legacy preserved. Check device visually then improve custom patterns/pose collision and full editable garment materials/projects. Imported BoxLab baked maps, no arbitrary projection.
 - S3 exact portable custom maps and independent roughness painting. Test device 2K/4K authoring, reopen and Nomad before heavier assets or separate sculpt-height workflows. Preserve same canonical Body/Head UVs and existing accepted maps/painting.

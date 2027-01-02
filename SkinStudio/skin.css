@@ -3,3 +3,4 @@
 #skinPaintPreview{width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;margin-top:5px}
 #skinPaintPreview[hidden]{display:none}
 #customMaterial{margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:8px}#customMaterial label{display:block;margin:8px 0;font-size:12px}#customMaterial input[type=file]{display:block;width:100%;max-width:100%;font-size:11px;margin-top:4px}#skinPaint [hidden],#customMaterial [hidden]{display:none!important}
+#donorMaterial{margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:8px}#donorMaterial label{display:block;margin:8px 0;font-size:12px}#donorMaterial input[type=file]{display:block;width:100%;max-width:100%;font-size:11px;margin-top:4px}#donorMaterial select{width:100%;margin-top:4px}#donorMaterial .row a{font-size:11px;padding:5px 0}

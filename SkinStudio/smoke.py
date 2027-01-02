@@ -1,5 +1,5 @@
 """Actual touch viewport, model/skin/eye selection and downloaded exports."""
-import io,json,os,pathlib,struct,threading,zipfile
+import hashlib,io,json,os,pathlib,struct,threading,zipfile
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from playwright.sync_api import sync_playwright
@@ -24,7 +24,7 @@ with sync_playwright() as p:
  def tap(id):page.locator('#'+id).tap()
  def get(id):
   with page.expect_download(timeout=90000) as out:tap(id)
-  return out.value.path().read_bytes()
+  path=out.value.path();data=path.read_bytes();out.value.delete();return data
  def native(raw,variant,preset,eye,counts):
   assert raw[:12]==b'Nomad Sculpt' and struct.unpack_from('<I',raw,12)[0]==7
   ja,jl,ba,bl=struct.unpack_from('<4Q',raw,24);data=json.loads(raw[ja:ja+jl]);assert ba+bl==len(raw)
@@ -39,7 +39,11 @@ with sync_playwright() as p:
  page.locator('[data-skin=deep]').tap();wait('Material updated')
  assert page.locator('[data-skin=deep]').get_attribute('aria-pressed')=='true'
  page.locator('[data-eye=green]').tap();wait('Material updated')
- page.locator('[data-map=normal]').tap();assert 'deep-body-normal.png' in page.locator('#mapPreview').get_attribute('src')
+ page.locator('[data-map=normal]').tap()
+ # S3 supports object URLs for imported maps. Check the actual decoded
+ # preview and exact PNG checksum, rather than an implementation filename.
+ expected=hashlib.sha256(readmap('deep-body-normal.png')).hexdigest()
+ page.wait_for_function("""async expected=>{const img=document.querySelector('#mapPreview'),src=img.src;if(!img.complete||!img.naturalWidth||document.querySelector('[data-map=normal]').getAttribute('aria-pressed')!=='true')return false;try{await img.decode();if(img.src!==src)return false;const data=await(await fetch(src)).arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');return img.src===src&&hash===expected}catch{return false}}""",arg=expected,timeout=15000)
  native(get('exportNom'),'body','deep','green',(37105,37000))
  tap('headView');wait('Skin ready');assert '17,821' in page.locator('#badge').inner_text()
  page.locator('[data-skin=light]').tap();wait('Material updated')

@@ -1,6 +1,7 @@
 // The two originals are sourced from Muslin's actual template constructor.
 // Skirt uses its ensemble skirt panels only, with explicit optional waist tethers.
-export const GARMENTS={'tshirt-fitted':'Fitted T-shirt',tshirt:'Legacy T-shirt',skirt:'Pleated skirt',vest:'Sleeveless top'};
+import {blankPattern,isCustomName,ROLES,simpleOutline} from './pattern-author.js?v=C9.0';
+export const GARMENTS={'tshirt-fitted':'Fitted T-shirt',tshirt:'Legacy T-shirt',skirt:'Pleated skirt',vest:'Sleeveless top',custom:'Custom pattern'};
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const FITTED_NAME='ClothLab fitted T-shirt';
 export const isShirt=kind=>kind==='tshirt'||kind==='tshirt-fitted';
@@ -15,6 +16,7 @@ function fittedCap(p){
 export function sleeveCuffMm(pattern){const cuffs=pattern.pieces.filter(x=>x.id.startsWith('sleeve_')).map(x=>{const a=x.outline.start,b=x.outline.segments[0].to;return Math.hypot(b[0]-a[0],b[1]-a[1]);});return cuffs.length?cuffs.reduce((a,b)=>a+b,0)/cuffs.length:null;}
 export function garmentPattern(engine,kind){
  if(!GARMENTS[kind])throw Error('Unknown garment starter.');
+ if(kind==='custom')return blankPattern();
  let p=engine.newPattern({template:kind==='skirt'?'ensemble':'tshirt'});
  if(kind==='skirt'){
   p.name='Pleated skirt';p.pieces=p.pieces.filter(x=>x.id.startsWith('skirt_'));
@@ -84,13 +86,16 @@ export function pathD(o){
 export function portablePattern(value){
  if(!value||value.schema_version!==1||value.units!=='mm'||!Array.isArray(value.pieces)||!Array.isArray(value.sewing)||!Array.isArray(value.pins)||!Array.isArray(value.tacks)||!Array.isArray(value.pleats)||!Array.isArray(value.trims)||!Array.isArray(value.buttonholes))throw Error('Expected a ClothLab .muslin pattern.');
  const ids=value.pieces.map(p=>p.id).sort().join('|');
- const kind=ids==='back|front|sleeve_left|sleeve_right'?(value.name===FITTED_NAME?'tshirt-fitted':'tshirt'):ids==='skirt_back|skirt_front'?'skirt':ids==='back|front'?'vest':null;
- if(!kind||value.sewing.length>40||value.pins.length>8||value.pleats.length>20||value.tacks.length||value.trims.length||value.buttonholes.length)throw Error('Only saved T-shirt, sleeveless top and skirt patterns are supported in this beta.');
+ const custom=isCustomName(value.name)&&value.pieces.length<=4&&new Set(value.pieces.map(p=>p.id)).size===value.pieces.length&&value.pieces.every(p=>Object.hasOwn(ROLES,p.id))&&!value.pieces.some(p=>p.id.startsWith('skirt')!==value.pieces[0]?.id.startsWith('skirt'));
+ const kind=custom?'custom':ids==='back|front|sleeve_left|sleeve_right'?(value.name===FITTED_NAME?'tshirt-fitted':'tshirt'):ids==='skirt_back|skirt_front'?'skirt':ids==='back|front'?'vest':null;
+ if(!kind||value.sewing.length>40||value.pins.length>8||value.pleats.length>20||value.tacks.length||value.trims.length||value.buttonholes.length)throw Error('Expected a saved starter or custom ClothLab pattern with supported placement roles.');
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000);
  for(const part of value.pieces){
   const o=part.outline;
   if(typeof part.name!=='string'||part.name.length>80||!o||o.closed!==true||!point(o.start)||!Array.isArray(o.segments)||o.segments.length<3||o.segments.length>48||o.segments.some(seg=>!['line','cubic','quadratic'].includes(seg.kind)||typeof seg.id!=='string'||!point(seg.to)||seg.c1&&!point(seg.c1)||seg.c2&&!point(seg.c2))||!Array.isArray(part.seam_lines)||part.seam_lines.length>48||!Array.isArray(part.internal_lines)||part.internal_lines.length>32)throw Error('Unsupported outline or panel geometry.');
+  if(custom&&(o.segments.some(s=>!['line','cubic'].includes(s.kind)||s.kind==='cubic'&&(!point(s.c1)||!point(s.c2)))||o.segments.at(-1).to.some((x,k)=>Math.abs(x-o.start[k])>1e-6)||!simpleOutline(part)||new Set(o.segments.map(s=>s.id)).size!==o.segments.length||new Set(part.seam_lines.map(l=>l.id)).size!==part.seam_lines.length||part.seam_lines.some(l=>typeof l.id!=='string'||typeof l.name!=='string'||!Array.isArray(l.segment_ids)||!l.segment_ids.length||l.segment_ids.some(id=>!o.segments.some(s=>s.id===id)))))throw Error('Invalid custom panel outline/seam geometry.');
  }
+ if(custom){const choices=new Set(seamOptions(value).map(s=>s.value)),used=new Set();for(const s of value.sewing){const a=s.a?.piece+'|'+s.a?.seam,b=s.b?.piece+'|'+s.b?.seam;if(a===b||!choices.has(a)||!choices.has(b)||used.has(a)||used.has(b))throw Error('Invalid or repeated custom sewing edge.');used.add(a);used.add(b);}}
  const waistPins=value.pins.some(x=>x.id?.startsWith('clothlab-waist-'));
  if(value.pins.some(x=>!x.id?.startsWith('clothlab-waist-')))throw Error('Unsupported pin type in saved pattern.');
  const base=clone(value);base.pins=[];
