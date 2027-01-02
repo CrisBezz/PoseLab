@@ -48,13 +48,15 @@ with sync_playwright() as p:
  calibration=dl('epicSaveCalibration');(work/'calibration.json').write_bytes(calibration)
  tap('epicClose');tap('epicOpen');page.locator('#epicFile').set_input_files(os.environ.get('DONOR_TEST_FBX') or str(obj));epic('Select matching');page.locator('#epicCalibrationFile').set_input_files(str(work/'calibration.json'));epic('Exact donor calibration restored');
  Image.open(root/'SkinStudio/assets/deep-head-color.png').transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(str(work/'gnm-donor-color.png'))
- page.locator('#epicColor').set_input_files(str(work/'gnm-donor-color.png'));page.locator('#epicConfirm').check();tap('epicBake')
+ Image.new('RGB',(2048,2048),(204,128,230)).save(work/'donor-normal.png')
+ page.locator('#epicNormal').set_input_files(str(work/'donor-normal.png'));page.locator('#epicNormalConvention').select_option('gl');page.locator('#epicColor').set_input_files(str(work/'gnm-donor-color.png'));page.locator('#epicConfirm').check();tap('epicBake')
  wait('Validated material ready');print(page.locator('#materialReviewInfo').inner_text(),flush=True);tap('previewOnModel');wait('Private material preview');tap('previewApply');wait('Custom GNM skin applied')
  g1,im1=native(dl('exportNom'));assert g0==g1 and im0[0]!=im1[0]
  body=dl('exportZIP')
  with zipfile.ZipFile(io.BytesIO(body)) as z:
   m=json.loads(z.read('SkinStudio.json'));print(m['transfer'],flush=True);assert m['transfer']['mappedTexels']/m['transfer']['coverageTexels']>.95;assert z.read('skin-color.1001.png')==im1[0]
-  assert m['transfer']['landmarks']==14
+  assert m['transfer']['landmarks']==14 and m['transfer']['normal']=='transported'
+  assert z.read('skin-normal.1001.png')!=im0[1]
  assert not errors,errors
  page.screenshot(path='/tmp/s5-donor-result.png')
  b.close()

@@ -61,3 +61,27 @@ Set source up-axis and front turn if needed. The two clay views use actual raste
 Bake to GNM 2K runs a worker using per-texel target-UV barycentric interpolation, nearest oriented donor triangle and source face-corner UV sampling, with bounded distance/normal confidence. Low-confidence areas blend to existing GNM colour/roughness; a bake with under 60% matched chart coverage is refused. Preview on model, Apply or Cancel, then use current paint and NOM/GLB/portable ZIP tools. ZIP includes the transfer coverage and projected distance. No source tangent-space normals, displacement, packed SRMF or head/body seam merge yet. Normal is flat initially; retained target roughness is resampled to 2K when no donor roughness is supplied.
 
 Proof: actual canonical 24,820-triangle head exported to FBX with intentionally altered UVs; tablet-browser actual paired taps, exact calibration save/open, 2K projection of all 3,627,070 occupied texels, native geometry/UV bytes unchanged. Actual independent CC0 MakeHuman head crop with 9,174 triangles and 34 pre-audited landmark correspondences also projects onto GNM (about 92% matched skin, residual p95 ~14 mm; fallback and close-up refinement needed). The two proof fixtures are **not MetaHuman**; first actual Epic source and matching texture still required to calibrate and assess anatomical quality. Head only; Body and existing S4 MakeHuman workflow unchanged.
+
+### S6.0 · Body donor and connected head material (beta)
+Choose Body or Head before Transfer MetaHuman skin. Unzip a licensed Conform
+Topology geometry pack in Files. Body uses the extracted body FBX and its UDIM
+tile 1002; Head uses head FBX and tile 1001. Calibrate corresponding anatomy
+across the front, back and side views; saved calibration is matched by the exact
+source file hash and variant. Body registration excludes the shared head
+region, so it cannot accidentally stretch the donor shirt/neck into a head.
+Optionally choose a matching converted Head Skin Studio ZIP with Body:
+12,410 canonical shared skin quads are mapped by exact vertex and face
+correspondence, and a 45 mm geodesic smoothstep fade begins at the shared
+neck boundary. Match donor pigmentation before committing. Inspect hands,
+soles, shoulder and neck coverage: unmatched texels retain existing skin.
+No head ZIP means only body donor coverage is transferred.
+
+Optional local 2K/4K opaque tangent normal PNG: choose DirectX (Unreal) or
+OpenGL. Triangle UV tangent/bitangent frames on registered donor and target
+transport the sampled tangent direction via minimal rotation between geometric
+normals, preserving mirrored chart handedness. This is an approximate
+triangle-frame transfer, not a full MikkTSpace smooth-surface normal rebake;
+inspect relief before use. If no donor normal is supplied, the donor normal
+remains flat; a supplied matching head ZIP contributes its target normal in the
+head blend. The importer does not unpack Unreal .uasset files. No third-party
+licensed donor textures, meshes or calibrations are included in this repository.

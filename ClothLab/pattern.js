@@ -1,10 +1,12 @@
 // The two originals are sourced from Muslin's actual template constructor.
 // Skirt uses its ensemble skirt panels only, with explicit optional waist tethers.
 import {blankPattern,isCustomName,ROLES,simpleOutline} from './pattern-author.js?v=C9.0';
-export const GARMENTS={'tshirt-fitted':'Fitted T-shirt',tshirt:'Legacy T-shirt',skirt:'Pleated skirt',vest:'Sleeveless top',custom:'Custom pattern'};
+export const GARMENTS={'tshirt-fitted':'Fitted T-shirt',tshirt:'Legacy T-shirt',skirt:'Pleated skirt',vest:'Sleeveless top','long-sleeve':'Elbow-sleeve top',tunic:'Sleeveless tunic','flared-skirt':'Flared skirt',custom:'Custom pattern'};
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const FITTED_NAME='ClothLab fitted T-shirt';
-export const isShirt=kind=>kind==='tshirt'||kind==='tshirt-fitted';
+export const isShirt=kind=>['tshirt','tshirt-fitted','long-sleeve'].includes(kind);
+export const isSkirt=kind=>['skirt','flared-skirt'].includes(kind);
+export const isFitted=kind=>['tshirt-fitted','long-sleeve','tunic'].includes(kind);
 // Calibrated actual torso cap half arc in the original neutral pattern: 240.7348mm.
 // A 65mm rounded crown plus a 120mm underarm and tapered 320mm cuff
 // replaces the legacy flat 518.4mm rectangle only for the new starter.
@@ -17,17 +19,43 @@ export function sleeveCuffMm(pattern){const cuffs=pattern.pieces.filter(x=>x.id.
 export function garmentPattern(engine,kind){
  if(!GARMENTS[kind])throw Error('Unknown garment starter.');
  if(kind==='custom')return blankPattern();
- let p=engine.newPattern({template:kind==='skirt'?'ensemble':'tshirt'});
- if(kind==='skirt'){
+ let p=engine.newPattern({template:isSkirt(kind)?'ensemble':'tshirt'});
+ if(isSkirt(kind)){
   p.name='Pleated skirt';p.pieces=p.pieces.filter(x=>x.id.startsWith('skirt_'));
   p.sewing=p.sewing.filter(x=>x.id.startsWith('skirt-'));
   p.pins=[];p.tacks=[];p.pleats=p.pleats.filter(x=>x.piece.startsWith('skirt_'));p.trims=[];p.buttonholes=[];
  }
  // GNM neutral calibration: 8% wider real shirt panels and Fine spacing
  // eliminate the measured upper-arm centroid intrusions of the default.
- if(kind!=='skirt')p=patternWithSettings(p,{width:1.08,length:1,waistPins:false});
- if(kind==='tshirt-fitted')p=fittedCap(p);
- if(kind==='vest'){p.name=GARMENTS.vest;p.pieces=p.pieces.filter(x=>!x.id.startsWith('sleeve_'));p.sewing=p.sewing.filter(x=>!x.a.piece.startsWith('sleeve_')&&!x.b.piece.startsWith('sleeve_'));}
+ if(!isSkirt(kind))p=patternWithSettings(p,{width:1.08,length:1,waistPins:false});
+ if(kind==='tshirt-fitted'||kind==='long-sleeve')p=fittedCap(p);
+ if(kind==='vest'||kind==='tunic'){p.name=GARMENTS[kind];p.pieces=p.pieces.filter(x=>!x.id.startsWith('sleeve_'));p.sewing=p.sewing.filter(x=>!x.a.piece.startsWith('sleeve_')&&!x.b.piece.startsWith('sleeve_'));}
+ if(kind==='long-sleeve'){
+  p.name=GARMENTS[kind];
+  for(const part of p.pieces.filter(x=>x.id.startsWith('sleeve_'))){
+   const o=part.outline,y=o.start[1]-100;o.start=[650,y];o.segments[0].to=[950,y];o.segments.at(-1).to=o.start.slice();
+  }
+ }
+ if(kind==='tunic'){
+  for(const part of p.pieces){const o=part.outline,cx=(o.start[0]+o.segments[0].to[0])/2;
+   o.start=[cx-300,-180];o.segments[0].to=[cx+300,-180];o.segments.at(-1).to=o.start.slice();
+  }
+ }
+ if(kind==='flared-skirt'){
+  p.name=GARMENTS[kind];
+  for(const part of p.pieces){const o=part.outline,cx=(o.start[0]+o.segments[0].to[0])/2;
+   o.start=[cx-330,-390];o.segments[0].to=[cx+330,-390];o.segments.at(-1).to=o.start.slice();
+  }
+ }
+ // Give the widened pieces separate drawing space. Shape and seam
+ // lengths are unchanged; translate internal marks and pleats together.
+ if(kind==='tunic'||kind==='flared-skirt'){
+  for(const part of p.pieces){
+   const dx=(part.id.endsWith('front')?-1:1)*(kind==='tunic'?82:77),fn=([x,y])=>[x+dx,y];
+   mapPath(part.outline,fn);for(const line of part.internal_lines){if(line.path)mapPath(line.path,fn);if(line.dart)for(const k of ['apex','leg_a','leg_b'])if(line.dart[k])line.dart[k]=fn(line.dart[k]);}
+   for(const pleat of p.pleats.filter(x=>x.piece===part.id)){pleat.start=fn(pleat.start);pleat.end=fn(pleat.end);}
+  }
+ }
  return p;
 }
 function mapPath(path,fn){path.start=fn(path.start);for(const s of path.segments){s.to=fn(s.to);if(s.c1)s.c1=fn(s.c1);if(s.c2)s.c2=fn(s.c2);if(s.via)s.via=fn(s.via);}}
@@ -87,7 +115,7 @@ export function portablePattern(value){
  if(!value||value.schema_version!==1||value.units!=='mm'||!Array.isArray(value.pieces)||!Array.isArray(value.sewing)||!Array.isArray(value.pins)||!Array.isArray(value.tacks)||!Array.isArray(value.pleats)||!Array.isArray(value.trims)||!Array.isArray(value.buttonholes))throw Error('Expected a ClothLab .muslin pattern.');
  const ids=value.pieces.map(p=>p.id).sort().join('|');
  const custom=isCustomName(value.name)&&value.pieces.length<=4&&new Set(value.pieces.map(p=>p.id)).size===value.pieces.length&&value.pieces.every(p=>Object.hasOwn(ROLES,p.id))&&!value.pieces.some(p=>p.id.startsWith('skirt')!==value.pieces[0]?.id.startsWith('skirt'));
- const kind=custom?'custom':ids==='back|front|sleeve_left|sleeve_right'?(value.name===FITTED_NAME?'tshirt-fitted':'tshirt'):ids==='skirt_back|skirt_front'?'skirt':ids==='back|front'?'vest':null;
+ const kind=custom?'custom':ids==='back|front|sleeve_left|sleeve_right'?(value.name===FITTED_NAME?'tshirt-fitted':value.name===GARMENTS['long-sleeve']?'long-sleeve':'tshirt'):ids==='skirt_back|skirt_front'?(value.name===GARMENTS['flared-skirt']?'flared-skirt':'skirt'):ids==='back|front'?(value.name===GARMENTS.tunic?'tunic':'vest'):null;
  if(!kind||value.sewing.length>40||value.pins.length>8||value.pleats.length>20||value.tacks.length||value.trims.length||value.buttonholes.length)throw Error('Expected a saved starter or custom ClothLab pattern with supported placement roles.');
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000);
  for(const part of value.pieces){

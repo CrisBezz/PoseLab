@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
- <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C10 / BL4 beta</small></div></div>
+ <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C11 beta</small></div></div>
  <nav aria-label="Workspaces"><a href="../Studio/">Body Studio</a><a href="../HeadStudio/">Head</a><a href="../HairLab/">Hair</a></nav>
 </header>
 <main>
@@ -61,7 +61,7 @@
   </section>
   <section class="card" id="pattern-card">
    <h2>02 · Pattern</h2>
-   <label>Starter<select id="garment"><option value="tshirt-fitted" selected>Fitted T-shirt · rounded sleeves</option><option value="tshirt">Legacy T-shirt · flat sleeves</option><option value="vest">Sleeveless top · 2 panels</option><option value="skirt">Pleated skirt · 2 panels</option><option value="custom">Custom · blank pattern</option></select></label>
+   <label>Starter<select id="garment"><option value="tshirt-fitted" selected>Fitted T-shirt · rounded sleeves</option><option value="tshirt">Legacy T-shirt · flat sleeves</option><option value="vest">Sleeveless top · 2 panels</option><option value="skirt">Pleated skirt · 2 panels</option><option value="long-sleeve">Elbow-sleeve top · 4 panels</option><option value="tunic">Sleeveless tunic · 2 panels</option><option value="flared-skirt">Flared skirt · 2 panels</option><option value="custom">Custom · blank pattern</option></select></label>
    <label><span>Pattern width <output id="width-value">100%</output></span><input id="width" type="range" min="70" max="135" value="100" step="1"></label>
    <label><span>Panel length <output id="length-value">100%</output></span><input id="length" type="range" min="65" max="140" value="100" step="1"></label>
    <label id="cuff-row"><span>Sleeve cuff circumference <output id="cuff-value">32.0 cm</output></span><input id="cuff" type="range" min="85" max="135" value="100" step="1"></label><button id="apply-size" class="wide">Apply size to pattern</button>
@@ -103,7 +103,7 @@
    <label>Fabric surface<select id="print"><option value="none">Flat colour (fast)</option><option value="plain">Fine weave</option><option value="stripes">Stripes</option><option value="checks">Checks</option><option value="denim_twill">Denim twill</option></select></label>
    <label>Mesh spacing<select id="spacing"><option value="45">Draft · 45 mm</option><option value="35">Standard · 35 mm</option><option value="25" selected>Fine · 25 mm (best fit)</option></select></label>
    <label>Simulation duration<select id="steps"><option value="80">Short · 80 steps</option><option value="140" selected>Standard · 140 steps</option><option value="220">Long · 220 steps</option></select></label>
-   <label>Constraint quality<select id="settle-quality"><option value="standard">Standard · 12 iterations</option><option value="firm">Extra settling · 18 iterations</option></select></label><div class="button-row"><button id="run" class="primary" disabled>Run drape</button><button id="cancel" disabled>Cancel</button></div>
+   <label>Constraint quality<select id="settle-quality"><option value="standard">Standard · 12 iterations</option><option value="firm">Extra settling · 18 iterations</option><option value="contact">Fine contact · 2 substeps / 18 iterations</option></select></label><div class="button-row"><button id="run" class="primary" disabled>Run drape</button><button id="cancel" disabled>Cancel</button></div>
    <div class="button-row"><button id="play" disabled>Replay drape</button><button id="final" disabled>Final</button><button id="reset-drape" disabled>Clear</button></div>
    <p class="hint">Runs the real local PBD solver. Replay shows recorded simulation frames, not a second animation.</p>
    <div id="metrics" hidden><dl id="metric-list"></dl><p id="fit-warning"></p></div>
@@ -124,5 +124,5 @@
   <details class="card help"><summary>About this beta</summary><p>Muslin 2.7.0 (MIT), local WebAssembly. Genuine GNM Body v4. Collision check samples vertices and triangle centroids against the oriented body surface; it does not guarantee continuous clearance. Skirt tethers are explicit static pins. No body morph, animation, cloth retopology or automatic fit is implied.</p><a href="https://github.com/opencodepers/muslin/tree/45d89f1" target="_blank" rel="noopener">Muslin source</a></details>
  </aside>
 </main>
-<script type="module" src="./cloth.js?v=BL4.0"></script>
+<script type="module" src="./cloth.js?v=C11.0"></script>
 </body></html>

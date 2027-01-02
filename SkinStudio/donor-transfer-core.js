@@ -19,7 +19,7 @@ export function orientDonor(raw,target,up='Y',turn=0){
  const p=new Float32Array(raw.p.length),a=turn*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
  for(let i=0;i<p.length;i+=3){let x=raw.p[i],y=raw.p[i+1],z=raw.p[i+2];if(up==='Z')[y,z]=[z,-y];p[i]=c*x+s*z;p[i+1]=y;p[i+2]=-s*x+c*z}
  const b=bounds(p),t=bounds(target.p),scale=t.span[1]/b.span[1];
- if(!Number.isFinite(scale)||scale<=0||b.span.some(x=>x<1e-9))throw Error('Donor must be a 3D head skin surface.');
+ if(!Number.isFinite(scale)||scale<=0||b.span.some(x=>x<1e-9))throw Error('Donor must be a 3D skin surface.');
  for(let i=0;i<p.length;i++)p[i]=(p[i]-b.center[i%3])*scale+t.center[i%3];
  return {p,uv:raw.uv};
 }
@@ -33,7 +33,7 @@ function solve(A,B){
  }return B;
 }
 export function registerDonor(donor,pairs){
- if(pairs.length<8||pairs.length>48||pairs.some(z=>![...z.source,...z.target].every(Number.isFinite)))throw Error('Choose 8–48 matched surface landmarks, including side views.');
+ if(pairs.length<8||pairs.length>96||pairs.some(z=>![...z.source,...z.target].every(Number.isFinite)))throw Error('Choose 8–96 matched surface landmarks, including side views.');
  const box=bounds(donor.p),unit=box.span[1],m=pairs.length,n=m+4,pts=pairs.map(z=>z.source.map((x,k)=>(x-box.center[k])/unit));
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
  for(let i=0;i<m;i++)for(let j=0;j<i;j++)if(dist(pts[i],pts[j])<.008)throw Error('Two source landmarks are too close. Undo the duplicate.');
@@ -102,15 +102,46 @@ function sample(a,w,u,v,out,at,alpha,scalar){
  for(let k=0;k<3;k++){const c=scalar?0:k,val=(a[q+c]*(1-dx)+a[r+c]*dx)*(1-dy)+(a[s+c]*(1-dx)+a[t+c]*dx)*dy;out[at+k]=out[at+k]*(1-alpha)+val*alpha}
  out[at+3]=255;
 }
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const l=Math.hypot(...a);return l>1e-12?a.map(x=>x/l):null};
+export function tangentFrame(p,uv,i,j){
+ const n=normal(p,i);if(!n)return null;
+ const e=[0,1,2].map(k=>p[i+3+k]-p[i+k]),f=[0,1,2].map(k=>p[i+6+k]-p[i+k]),u=uv[j+2]-uv[j],v=uv[j+3]-uv[j+1],s=uv[j+4]-uv[j],t=uv[j+5]-uv[j+1],d=u*t-v*s;
+ if(Math.abs(d)<1e-12)return null;
+ const T=unit(e.map((x,k)=>(x*t-f[k]*v)/d));if(!T)return null;
+ const B=cross(n,T).map(x=>x*Math.sign(d));
+ return {T,B,n}
+}
+// Rotate the registered donor normal onto the target surface normal, preserving
+// the detail direction in world space and respecting mirrored UV handedness.
+export function normalTransform(source,target){
+ if(!source||!target)return null;const v=cross(source.n,target.n),c=dot(source.n,target.n);
+ if(c<-.99)return null;
+ const rotate=x=>{const vx=cross(v,x),vvx=cross(v,vx);return x.map((a,k)=>a+vx[k]+vvx[k]/(1+c))};
+ const t=rotate(source.T),b=rotate(source.B);return [dot(t,target.T),dot(b,target.T),dot(t,target.B),dot(b,target.B)];
+}
+function transferNormal(img,width,u,v,transform,out,at,alpha,dx){
+ if(!transform)return;const s=new Float32Array([0,0,255,255]);sample(img,width,u,v,s,0,1,false);
+ const x=s[0]/127.5-1,y=(s[1]/127.5-1)*(dx?-1:1),z=Math.max(0,s[2]/127.5-1);
+ let a=transform[0]*x+transform[1]*y,b=transform[2]*x+transform[3]*y,c=z;
+ a=(out[at]/127.5-1)*(1-alpha)+a*alpha;b=(out[at+1]/127.5-1)*(1-alpha)+b*alpha;c=(out[at+2]/127.5-1)*(1-alpha)+c*alpha;
+ const l=Math.hypot(a,b,c)||1;out[at]=(a/l+1)*127.5;out[at+1]=(b/l+1)*127.5;out[at+2]=(c/l+1)*127.5;out[at+3]=255;
+}
 // Exact target UV raster, actual source triangle surface projection. Fallback
 // to the existing GNM skin for unmatched contacts; charts never copied in place.
 export function bakeDonor(donor,target,images,n=2048,progress=()=>{}){
  if(![256,512,1024,2048].includes(n))throw Error('Unsupported bake size.');
- const tree=buildTree(donor.p),color=new Uint8ClampedArray(images.base),roughness=new Uint8ClampedArray(images.baseRough),mask=new Uint8Array(n*n),hit=new Float64Array(5),hist=new Uint32Array(241);let covered=0,mapped=0,full=0;
+ const tree=buildTree(donor.p),color=new Uint8ClampedArray(images.base),roughness=new Uint8ClampedArray(images.baseRough),mask=new Uint8Array(n*n),hit=new Float64Array(5),hist=new Uint32Array(241);let covered=0,mapped=0,full=0,headMapped=0;const missed=images.diagnostic?[]:null;
+ const normalMap=new Uint8ClampedArray(n*n*4);for(let k=0;k<normalMap.length;k+=4){normalMap[k]=normalMap[k+1]=128;normalMap[k+2]=normalMap[k+3]=255}
+ const frames=images.normal?Array.from({length:donor.p.length/9},(_,i)=>tangentFrame(donor.p,donor.uv,i*9,i*6)):null;
  if(color.length!==n*n*4||roughness.length!==color.length)throw Error('Invalid fallback atlas.');
  for(let i=0,j=0;i<target.p.length;i+=9,j+=6){
   if(!(i%9000))progress(i/target.p.length);
   const normalT=normal(target.p,i);if(!normalT)continue;
+  const tf=(images.normal||images.headNormal)?tangentFrame(target.p,target.uv,i,j):null;
+  const hasHead=!!(images.headColor&&target.headMask?.[i/9]);
+  const headTransform=hasHead&&images.headNormal?normalTransform(tangentFrame(target.headP,target.headUV,i,j),tf):null;
   const u=target.uv,p=target.p,ax=u[j]*n,ay=(1-u[j+1])*n,bx=u[j+2]*n-ax,by=(1-u[j+3])*n-ay,cx=u[j+4]*n-ax,cy=(1-u[j+5])*n-ay,det=bx*cy-by*cx;
   if(Math.abs(det)<1e-10)continue;
   const l=Math.max(0,Math.ceil(Math.min(ax,ax+bx,ax+cx)-.5)),r=Math.min(n-1,Math.floor(Math.max(ax,ax+bx,ax+cx)-.5)),t=Math.max(0,Math.ceil(Math.min(ay,ay+by,ay+cy)-.5)),b=Math.min(n-1,Math.floor(Math.max(ay,ay+by,ay+cy)-.5));
@@ -118,17 +149,32 @@ export function bakeDonor(donor,target,images,n=2048,progress=()=>{}){
    const U=((x+.5-ax)*cy-(y+.5-ay)*cx)/det,V=(bx*(y+.5-ay)-by*(x+.5-ax))/det,W=1-U-V;if(U<-1e-7||V<-1e-7||W<-1e-7)continue;
    const k=y*n+x;if(mask[k])continue;mask[k]=1;covered++;
    const px=p[i]*W+p[i+3]*U+p[i+6]*V,py=p[i+1]*W+p[i+4]*U+p[i+7]*V,pz=p[i+2]*W+p[i+5]*U+p[i+8]*V;
-   if(!nearest(donor.p,tree,px,py,pz,normalT,hit))continue;
+   const edgeMix=hasHead?(target.headBlend[i/3]*W+target.headBlend[i/3+1]*U+target.headBlend[i/3+2]*V):0;
+   const headMix=edgeMix*edgeMix*(3-2*edgeMix);
+   if(nearest(donor.p,tree,px,py,pz,normalT,hit)){
    const [q,A,B,d,compat]=hit,C=1-A-B,du=donor.uv[q]*C+donor.uv[q+2]*A+donor.uv[q+4]*B,dv=donor.uv[q+1]*C+donor.uv[q+3]*A+donor.uv[q+5]*B;
    const alpha=clamp((.020-d)/.008,0,1)*clamp((compat-.15)/.35,0,1);
-   if(alpha<=0)continue;mask[k]=2;mapped++;if(alpha>.99)full++;hist[Math.min(240,Math.round(d*10000))]++;
-   sample(images.color,images.width,du,dv,color,4*k,alpha,false);if(images.roughness)sample(images.roughness,images.roughWidth,du,dv,roughness,4*k,alpha,true)
+   if(alpha>0){mask[k]=2;mapped++;if(alpha>.99)full++;hist[Math.min(240,Math.round(d*10000))]++;
+   sample(images.color,images.width,du,dv,color,4*k,alpha,false);if(images.roughness)sample(images.roughness,images.roughWidth,du,dv,roughness,4*k,alpha,true);
+   if(images.normal)transferNormal(images.normal,images.normalWidth,du,dv,normalTransform(frames[q/6],tf),normalMap,4*k,alpha,images.directX);
+   }}
+   if(hasHead){
+    const u=target.headUV,hu=u[j]*W+u[j+2]*U+u[j+4]*V,hv=u[j+1]*W+u[j+3]*U+u[j+5]*V;
+    // Coverage-fallback fades in the exact shared head chart, where body donor has no surface.
+    const blend=mask[k]===2?headMix:1;
+    if(blend>0){sample(images.headColor,images.headWidth,hu,hv,color,4*k,blend,false);
+     if(images.headRough)sample(images.headRough,images.headWidth,hu,hv,roughness,4*k,blend,true);
+     if(images.headNormal)transferNormal(images.headNormal,images.headWidth,hu,hv,headTransform,normalMap,4*k,blend,false);
+     if(mask[k]!==2){mapped++;full++;mask[k]=2}headMapped++;
+    }
+   }
+   if(missed&&mask[k]===1)missed.push(px,py,pz);
   }
  }
- if(covered<1||mapped/covered<.60)throw Error('Only '+Math.round(100*mapped/Math.max(1,covered))+'% of the GNM skin matched. Refine landmarks or select the correct head mesh.');
+ if(covered<1||mapped/covered<.60)throw Error('Only '+Math.round(100*mapped/Math.max(1,covered))+'% of the GNM skin matched. Refine landmarks or select the correct donor mesh.');
  // 8px chart dilation from genuine occupied texels only; no overwrite of charts.
  let frontier=[];for(let k=0;k<mask.length;k++)if(mask[k]&&(k%n>0&&!mask[k-1]||k%n<n-1&&!mask[k+1]||k>=n&&!mask[k-n]||k<n*(n-1)&&!mask[k+n]))frontier.push(k);
- for(let step=0;step<8;step++){const next=[];for(const k of frontier){for(const j of [k%n?k-1:-1,k%n<n-1?k+1:-1,k>=n?k-n:-1,k<n*(n-1)?k+n:-1])if(j>=0&&!mask[j]){mask[j]=3;next.push(j);color.set(color.subarray(k*4,k*4+4),j*4);roughness.set(roughness.subarray(k*4,k*4+4),j*4)}}frontier=next}
- let c=0,p95=0;for(let j=0;j<hist.length;j++){c+=hist[j];if(c>=mapped*.95){p95=j/10;break}}
- return {color,roughness,covered,mapped,full,p95mm:p95};
+ for(let step=0;step<8;step++){const next=[];for(const k of frontier){for(const j of [k%n?k-1:-1,k%n<n-1?k+1:-1,k>=n?k-n:-1,k<n*(n-1)?k+n:-1])if(j>=0&&!mask[j]){mask[j]=3;next.push(j);color.set(color.subarray(k*4,k*4+4),j*4);roughness.set(roughness.subarray(k*4,k*4+4),j*4);normalMap.set(normalMap.subarray(k*4,k*4+4),j*4)}}frontier=next}
+ let c=0,p95=0,distCount=hist.reduce((a,b)=>a+b,0);for(let j=0;j<hist.length;j++){c+=hist[j];if(c>=distCount*.95){p95=j/10;break}}
+ return {color,roughness,normal:normalMap,covered,mapped,full,p95mm:p95,headMapped,...(missed?{missed}: {})};
 }

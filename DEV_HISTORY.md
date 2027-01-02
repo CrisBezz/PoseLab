@@ -1,3 +1,9 @@
+## 2027-01-02 · S6.0 / C11
+- Real private body/head GNM reprojected Man03: 99.76% coverage and 88 landmarks, geodesic seam blend, exact native mesh/UV, verified optional tangent-space normal map conversion. Flat donor relief when source map absent; no proprietary inputs or outputs committed. C11 genuine calibrated three starter patterns, optional fine contact and material swatch repeat bake, exact original texture at 1×; neutral sampled clearance and native export verified.
+
+## 2027-01-02 · User acceptance
+- Cris confirmed Blender sidequest PASS at 21:25 AEST. Resume artistic workspace milestones.
+
 ## 2027-01-02 · P66.1 verified report metadata
 - Correct stale device-profile release label using authoritative offline release constant. Preserve P66.0 sealed offline caches and all native BL5 data.
 

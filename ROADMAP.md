@@ -1,3 +1,10 @@
+# S6.0 / C11 next validation
+- Test actual private Man03 body/head material in Skin Studio and Nomad. Verify wrist/sole/neck at artistic zoom. For original MetaHuman relief, export matching source normal PNG in Unreal; S6 transports DirectX/OpenGL tangent normals rather than directly copying. No redistribution of donor assets.
+- ClothLab: test new starters on current posed/sculpted characters, optional Fine Contact, seamless tiling and baked map export. Full multilayer contact, more garment roles and full PBR coverage remain future work.
+
+# Active artistic workspaces after Blender PASS
+- 2 Jan 2027 21:25 AEST: Blender sidequest accepted; further Blender work parked. Continue Skin Studio MetaHuman body/neck/normal reprojection and ClothLab garment, physics and portable materials. Preserve Body P66.1, HairLab and BoxLab release.
+
 # BL5 direct .blend export
 - Canonical Body P66.0 first proven native template writer: no Blender runtime download, no user upload and no companion. Original GNM armature/weights, exact topology and UVs, shape keys, packed CC0 sample materials. Verify physical iPad Files and native Blender beta; extend next to canonical Head, Skin Studio current maps, HairLab dynamic fibre/curve and ClothLab arbitrary garment topology via independently proven bounded native data block writers. Bridge continues to support all those exports in meantime. Do not silently substitute GLB/ZIP or bake pose twice. Original GNM twist is exact at export; live Blender twist/IK rig automation is separate.
 

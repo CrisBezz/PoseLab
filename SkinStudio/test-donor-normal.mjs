@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {tangentFrame,normalTransform} from './donor-transfer-core.js';
+import {parseGeometry} from './skin-core.js';import {headBridge,bodyRegistrationTarget} from './donor-head-bridge.js';import fs from 'node:fs';import zlib from 'node:zlib';
+const p=[0,0,0,1,0,0,0,1,0],uv=[0,0,1,0,0,1],mirror=[1,0,0,0,1,1],rotated=[0,0,0,0,1,0,-1,0,0];
+const t=tangentFrame(p,uv,0,0),m=tangentFrame(p,mirror,0,0),r=tangentFrame(rotated,uv,0,0);
+const eq=(a,b)=>assert(a.every((x,i)=>Math.abs(x-b[i])<1e-7));
+eq(normalTransform(t,t),[1,0,0,1]);eq(normalTransform(m,t),[-1,0,0,1]);eq(normalTransform(r,t),[0,-1,1,0]);
+const load=v=>parseGeometry(new Uint8Array(zlib.gunzipSync(fs.readFileSync(new URL('./assets/'+v+'.bin.gz',import.meta.url)))),v);
+const b=headBridge(load('body'),load('head'));
+assert.equal(b.headMask.reduce((s,x)=>s+x,0),24820);assert.equal(bodyRegistrationTarget(b).p.length/9,38676);
+console.log('Normal frame identity, mirrored handedness and rotated basis PASS; exact 12,410 shared head quads mapped into Body atlas.');

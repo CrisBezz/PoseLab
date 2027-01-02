@@ -1,3 +1,10 @@
+## Skin S6.0 / ClothLab C11
+- [ ] Skin Studio Body → Import baked maps ZIP → private Man03-GNM-Body-Head-Skin.zip; check shared face/neck transition, Apply, export NOM. Body and head topology unchanged. Original Man03 normal unavailable. Alternatively local donor body.fbx, tile 1002, saved body calibration, matching body PNG + converted Head ZIP, optional verified normal PNG/convention → Bake/Review/Apply. Wrong atlas refused.
+- [ ] ClothLab choose Elbow-sleeve top, Sleeveless tunic or Flared skirt, Fine drape, inspect seams, optional Fine Contact; try on posed body. Import BoxLab baked material ZIP, review, select seamless repeat and resolution, adjust normal/roughness, Apply; inspect and export NOM/GLB. 1× exact maps; repeating bakes textures not geometry.
+
+## Blender acceptance
+- [x] Cris gave Blender sidequest PASS on 2 Jan 2027 at 21:25 AEST, after P66.1. Individual unchecked steps below remain historical test references, not additional acceptance requests.
+
 ## P66.1 maintenance
 - [ ] Workspace → Device performance → export report; release is P66.1. BL5 direct native rigged BLEND unchanged.
 
