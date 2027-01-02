@@ -36,7 +36,7 @@ import {EDIT_WEIGHT_LIMIT,weightAdjacency,brushVertices,makeStroke,paintDab,fini
 import {detectMeshViews,fitRenderedPose} from './own-auto-fit.js?v=P60.0';
 import {fitRenderedProportions,PROPORTION_VERTEX_LIMIT,PROPORTION_TRIANGLE_LIMIT} from './own-proportions.js?v=P60.0';
 import {configureFit,fitNode,resetFitNode,validFit,isFitHand,fitGroup} from './own-fit.js?v=P8.1';
-import {setupOffline} from './offline-ui.js?v=P66.0';
+import {setupOffline, RELEASE as STUDIO_RELEASE} from './offline-ui.js?v=P66.1';
 import {startRecovery} from './recovery.js?v=P7.0';
 import * as T from './vendor/three.module.js';
 import {createTouchHistory} from './touch-history.js?v=P5.3';
@@ -1465,7 +1465,7 @@ function setupWorkspace(){
  $('profileCollect').onchange=()=>{deviceProfile.enable($('profileCollect').checked);refreshProfile()};
  button('profileViewport',()=>{if(ownBusy||captureSession||poseBlendSession||projectOpening){say('Finish the current operation before measuring.');return}releaseViewport();$('workspaceDialog').close();deviceProfile.start(profileContext())});
  button('profileCancel',()=>deviceProfile.cancel());button('profileClear',()=>{deviceProfile.clear();refreshProfile()});
- button('profileSave',()=>download(JSON.stringify({...deviceProfile.report(),release:'P65.0'},null,2),'PoseLab-performance.json','application/json'));
+ button('profileSave',()=>download(JSON.stringify({...deviceProfile.report(),release:STUDIO_RELEASE},null,2),'PoseLab-performance.json','application/json'));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)deviceProfile.cancel('Viewport test interrupted by backgrounding.')});
  window.addEventListener('pagehide',()=>deviceProfile.cancel());
  renderer.domElement.addEventListener('webglcontextlost',()=>deviceProfile.cancel('Graphics interrupted. Reload before measuring.'));

@@ -1,3 +1,6 @@
+## P66.1 maintenance
+- [ ] Workspace → Device performance → export report; release is P66.1. BL5 direct native rigged BLEND unchanged.
+
 ## BL5 P66.0 direct native Blender export
 - [ ] Body Studio select a physique, expression, pose and/or root translation → Export → BLEND · editable GNM rig. One .blend download (optional retry link), no ZIP or add-on. Open in native Blender 4.3+ or iPad beta File → Open. Verify original quads/UVs, packed sample skin with Material Preview, visible FK controls and separate Physique/Expression shape keys. In Pose Mode rotate left_arm; mesh continues deforming using original weights. Do not raise a separate BODY POSE sculpt layer: pose already on armature. Own and attached head/hair require existing Bridge.
 - [ ] Existing NOM, GLB, rigged GLB and project export remain independent. Actual native Blender and browser tests passed; physical iPad pending.

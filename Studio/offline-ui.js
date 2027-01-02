@@ -1,4 +1,5 @@
-const RELEASE='P66.0',scope=new URL('./',import.meta.url);
+export const RELEASE='P66.1';
+const scope=new URL('./',import.meta.url);
 const offlinePath=/offline\/(P\d+\.\d+)\/$/.exec(scope.pathname);
 const root=offlinePath?new URL('../../',scope):scope;
 const registry='poselab-offline-registry-v1:'+root.pathname,key=new URL('__prepared/'+RELEASE,root).href;

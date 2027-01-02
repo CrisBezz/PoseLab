@@ -1,3 +1,6 @@
+## 2027-01-02 · P66.1 verified report metadata
+- Correct stale device-profile release label using authoritative offline release constant. Preserve P66.0 sealed offline caches and all native BL5 data.
+
 ## 2027-01-02 · BL5 / Body P66.0
 - Direct native Blender reference template writer for canonical GNM Body, exact native layout fields discovered from generated file SDNA, SHA256 validated lazy gzip chunks, exact source weights and indexed quads/UV. Current bind pivots/lengths and pose rotations including evaluated twist, distinct physique and expression deltas, packed public CC0 light skin. Blender 4.3.2 native cold reopen of actual browser export verified max 0.477µm skin evaluation error, all original per-vertex influences, source UV corners, shape keys and packed textures; actual native FK arm movement. No add-on, upload, cloud runtime or full Blender WASM. Other workspaces/Own/attachments use existing BL1–BL4 Bridge. No physical iPad acceptance claimed.
 
