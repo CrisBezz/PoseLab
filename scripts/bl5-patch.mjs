@@ -1,0 +1,2 @@
+import fs from 'node:fs';import {gunzipSync} from 'node:zlib';import {patchGNMBlend} from '../Studio/native-blend.js';
+const l=JSON.parse(fs.readFileSync('Studio/assets/blend-template.json')),b=gunzipSync(Buffer.concat(l.chunks.map(c=>fs.readFileSync('Studio/assets/'+c.name)))),d=JSON.parse(fs.readFileSync('/tmp/bl5/posed.json'));fs.writeFileSync('/tmp/bl5/direct.blend',patchGNMBlend(new Uint8Array(b),l,d));

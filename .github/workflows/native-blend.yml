@@ -1,0 +1,32 @@
+name: PoseLab BL5 | native rigged Blender export
+on:
+  push:
+    branches: [main]
+    paths: ['Studio/native-blend.js','Studio/assets/blend-template*','Studio/studio.js','Studio/index.html','scripts/bl5-*','scripts/smoke-bl5.py','.github/workflows/native-blend.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          node scripts/bl5-data.mjs
+          node scripts/bl5-patch.mjs
+          python scripts/smoke-bl5.py
+          node scripts/bl5-data.mjs /tmp/bl5/browser.poselab
+      - name: Cold-open in original native Blender
+        run: |
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          echo '4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  /tmp/blender.tar.xz' | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          BLENDER=/tmp/blender-4.3.2-linux-x64/blender
+          "$BLENDER" -b -t 2 --python-exit-code 1 --python scripts/bl5-check.py
+          "$BLENDER" -b -t 2 --python-exit-code 1 --python scripts/bl5-check.py -- /tmp/bl5/browser.blend

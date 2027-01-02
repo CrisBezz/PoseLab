@@ -1,3 +1,7 @@
+## BL5 P66.0 direct native Blender export
+- [ ] Body Studio select a physique, expression, pose and/or root translation → Export → BLEND · editable GNM rig. One .blend download (optional retry link), no ZIP or add-on. Open in native Blender 4.3+ or iPad beta File → Open. Verify original quads/UVs, packed sample skin with Material Preview, visible FK controls and separate Physique/Expression shape keys. In Pose Mode rotate left_arm; mesh continues deforming using original weights. Do not raise a separate BODY POSE sculpt layer: pose already on armature. Own and attached head/hair require existing Bridge.
+- [ ] Existing NOM, GLB, rigged GLB and project export remain independent. Actual native Blender and browser tests passed; physical iPad pending.
+
 ## BL1–BL4 device acceptance
 - [ ] Body Studio P65.0 → pose + physique changes → Export with editable POSE and PHYSIQUE selected, Original UVs → Blender package. Head Studio P52.0 → fitted/expressed head → Blender package. Check shape keys at 0/1 using Blender companion. On iPad beta, try attached native sample first; companion Python/add-on support is not assumed.
 - [ ] Blender Bridge: choose layered combined character NOM, optionally already aligned garment/hair NOM, matching baked body/head Skin Studio ZIP and optional rig GLB/curve JSON. Save package → Blender File > Import > PoseLab Package, then save .blend with packed maps. Wrong/repacked UV atlas refuses; rig alternative hidden when layered mesh exists.

@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {decode,extendModel} from '../Studio/model.js';
+import {newState,applyPreset,deserialize,serialize} from '../Studio/pose.js';
+fs.mkdirSync('/tmp/bl5',{recursive:true});globalThis.window=globalThis;await import('../Studio/vendor/gnm-body.js');
+const raw=JSON.parse(gunzipSync(Buffer.concat(Array.from({length:9},(_,i)=>fs.readFileSync('Studio/assets/model-'+String(i).padStart(2,'0')+'.bin')))).toString().split('window.GNM_BODY_DATA = ')[1].trim().replace(/;$/,''));
+const s=new GNMBodyDemo.GNMBodySolver(extendModel(raw,JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/physique-v1.json.gz'))))),st=newState(s);
+const t=JSON.parse(gunzipSync(fs.readFileSync('Studio/assets/topology.json.gz')));
+const a=x=>Array.from(x);
+s.evaluate(st.identity,st.expression,st.rotations,st.translation);
+const base={vertices:a(s.vBind),jBind:a(s.jBind),parents:a(s.jointParents),names:s.jointNames,rigCtrl:a(s.rigCtrlIdx),weights:a(s.sparseW),joints:a(s.sparseJ),quads:a(decode(t.quads,Uint16Array)),uvs:a(decode(t.uvs,Float32Array)),uvFaces:a(decode(t.uvFaces,Uint32Array))};
+fs.writeFileSync('/tmp/bl5/base.json',JSON.stringify(base));
+st.identity[10]=.8;st.identity[5]=.4;st.expression[3]=.35;applyPreset(s,st.rotations,'stride');st.rotations[s.jointMap.left_arm*3+2]=.5;st.translation.set([.2,-.15,.3]);
+if(process.argv[2])deserialize(st,fs.readFileSync(process.argv[2],'utf8'));else fs.writeFileSync('/tmp/bl5/fixture.poselab',serialize(st));
+s.evaluate(st.identity,new Float32Array(st.expression.length),st.rotations,st.translation);const physique=a(s.vBind);
+s.evaluate(st.identity,st.expression,st.rotations,st.translation);
+fs.writeFileSync(process.argv[2]?'/tmp/bl5/browser.json':'/tmp/bl5/posed.json',JSON.stringify({physique,expression:a(s.vBind),posed:a(s.vOut),jBind:a(s.jBind),worldR:a(s.worldR),worldT:a(s.worldT),rigR:a(s.rigR),skinT:a(s.skinT)}));
