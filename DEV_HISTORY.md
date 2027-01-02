@@ -1,3 +1,6 @@
+## 2027-01-02 · Skin Studio S5.1
+- Actual licensed Epic Conform v1.30 diagnostic head conversion: 38 private paired landmarks, 3,613,320/3,627,070 matched target texels, p95 5.6mm, actual source FBX and unchanged native vertex/face/UV bytes. Calibration/4K diagnostic privately delivered; no Epic asset or calibration in repo. iPad user reported FBX greyed in file picker; remove FBX/OBJ and JSON accept filters, preserve file validation and add extract-ZIP hint. No other runtime workspaces changed.
+
 ## 2027-01-02 · Skin S5.0 / Cloth C10 accepted
 - Cris confirmed C10 iPad PASS 15:04 AEST. Requested MetaHuman Conform Topology skin conversion and direct Epic asset load. S5 head-only local donor workflow, explicit UV tile/material, orientation, real anatomical paired surface marks, registration preview, exact donor calibration save/open, 2K worker projection with bounded fallback and native material review. Genuine independent CC0 donor proof and actual alternate-UV GNM FBX browser proof, original topology/UVs locked. Epic assets not available for proof; no distribution or claim of actual MetaHuman mapping. Actual Epic head test pending source files.
 

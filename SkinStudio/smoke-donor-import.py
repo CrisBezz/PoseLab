@@ -35,7 +35,7 @@ with sync_playwright() as p:
  def native(data):
   ja,jl,ba,bl=struct.unpack_from('<4Q',data,24);j=json.loads(data[ja:ja+jl]);imgs=[data[ba+m['offset']:ba+m['offset']+m['length']] for m in j['images']]
   return [{k:data[ba+m[k]['offset']:ba+m[k]['offset']+m[k]['length']] for k in ['vertices','faces','uvs','faces_uv']} for m in j['meshes']],imgs
- wait('Skin ready');tap('headView');wait('Skin ready');g0,im0=native(dl('exportNom'));tap('epicOpen');page.locator('#epicFile').set_input_files(os.environ.get('DONOR_TEST_FBX') or str(obj));epic('Select matching')
+ wait('Skin ready');tap('headView');wait('Skin ready');g0,im0=native(dl('exportNom'));tap('epicOpen');assert page.locator('#epicFile').get_attribute('accept') is None;assert page.locator('#epicCalibrationFile').get_attribute('accept') is None;page.locator('#epicFile').set_input_files(os.environ.get('DONOR_TEST_FBX') or str(obj));epic('Select matching')
  print('source meshes',page.locator('#epicMesh').inner_text(), 'errors',errors,flush=True)
  def pair(x,y):
   for id in ['epicSource','epicTarget']:

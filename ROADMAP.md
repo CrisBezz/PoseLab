@@ -1,3 +1,6 @@
+# S5.1
+- Actual licensed Conform v1.30 head calibration verified privately; source UV tile 1001, 99.62% match, exact GNM topology retained. iPad unfiltered FBX/JSON Files picker correction; device validation and realistic maps pending. Next: body donor tile 1002 and controlled neck transition; source normals require tangent frame transport.
+
 # Current Skin Studio follow-up
 - S5 local private donor head import/calibration/2K colour + scalar roughness beta is implemented. Next: actual licensed Epic Conform Topology FBX + matching skin PNG verification, tune anatomical correspondence, then separate body atlas and neck blend, tangent-frame normal and packed scalar map handling. C10 ClothLab user PASS 15:04 AEST.
 

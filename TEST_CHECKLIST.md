@@ -1,3 +1,6 @@
+## S5.1 iPad Files
+- [ ] Extract Conform ZIP in Files, open Skin Studio Head → Transfer MetaHuman head skin, choose Browse and select head.fbx (not the ZIP). Verify 48,004-triangle skin material. Open private calibration JSON, select matching 4K colour PNG; confirm and bake. Wrong file types must refuse after selection.
+
 ## S5 local donor head calibration beta
 - [ ] Head → Transfer MetaHuman head skin; load actual licensed neutral head FBX (or OBJ), matching colour PNG, select skin material/UV tile. Verify orientation. Tap 8+ paired points across views, register and inspect. Save/reopen calibration against same donor; wrong mesh hash refuses. Bake to 2K, review coverage, preview and Apply/Cancel, native NOM/ZIP. Real MetaHuman files not yet available; local GNM alternate-UV FBX and separate CC0 MakeHuman geometry proof passed. Body transfer and tangent normals not implemented.
 - [x] Cloth C10 user iPad PASS (2027-01-02 15:04 AEST).

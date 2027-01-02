@@ -4,11 +4,11 @@ import {atlasSize,checkPNG} from './skin-material.js?v=S4.0';
 const $=id=>document.getElementById(id),N=2048;
 const labels=['Nose tip','Left eye inner corner','Right eye inner corner','Left mouth corner','Right mouth corner','Chin tip','Left ear top','Right ear top','Crown','Back of skull','Upper lip centre','Lower lip centre','Left nostril wing','Right nostril wing','Left earlobe','Right earlobe','Left brow','Right brow','Back of neck','Front of neck'];
 async function importFile(file){
- if(!file||file.size>40*1048576)throw Error('Choose a static FBX or OBJ up to 40 MiB.');
+ if(!file||file.size>40*1048576)throw Error('Choose an extracted static FBX or OBJ up to 40 MiB (not the ZIP).');
  let scene;
  if(/\.fbx$/i.test(file.name)){const {FBXLoader}=await import('./vendor/FBXLoader.js');scene=new FBXLoader().parse(await file.arrayBuffer(),'')}
  else if(/\.obj$/i.test(file.name)){const {OBJLoader}=await import('./vendor/OBJLoader.js');scene=new OBJLoader().parse(await file.text())}
- else throw Error('Use FBX or OBJ with the original UVs.');
+ else throw Error('Choose the extracted head.fbx or a UV-preserving OBJ. Unzip the Conform Topology pack in Files first.');
  scene.updateMatrixWorld(true);const choices=[],v=new T.Vector3();let total=0;
  scene.traverse(o=>{
   if(!o.isMesh)return;const g=o.geometry,pos=g.attributes.position,uv=g.attributes.uv,ind=g.index;
