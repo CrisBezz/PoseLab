@@ -1,4 +1,4 @@
-import {MAP_SHA,MAP_CHUNKS} from './asset-checks.js?v=S2.1';
+import {MAP_SHA,MAP_CHUNKS} from './asset-checks.js?v=S2.2';
 // Skin Studio uses only immutable canonical GNM data; no reconstructed geometry.
 // Binary SKN1 stores positions, original quad corners, UVs, corner UVs and component labels.
 export const REGIONS=Object.freeze(['Skin','Eyes','Corneas','Teeth and gums','Tongue']);

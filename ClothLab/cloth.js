@@ -1,13 +1,13 @@
-import {localGrab} from './grab.js?v=C5.0';
-import {bodyTree,penetrationReport} from './diagnostics.js?v=C5.0';
-import {checkPNG,materialExport} from './materials.js?v=C5.0';
+import {localGrab} from './grab.js?v=C7.0';
+import {bodyTree,penetrationReport} from './diagnostics.js?v=C7.0';
+import {checkPNG,materialExport} from './materials.js?v=C7.0';
 import * as T from '../Studio/vendor/three.module.js';
 import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
 import {download} from '../Studio/export.js?v=P6.0';
 import {readArtistSnapshot} from '../Studio/artist-workspace-handoff.js?v=P64.0';
-import {neutralGeometry} from './engine.js?v=C5.0';
-import {checkedBody,garmentExports} from './geometry.js?v=C5.0';
-import {clone,patternWithSettings,pathD,seamOptions,pairSeams,movePoint,portablePattern,GARMENTS} from './pattern.js?v=C5.0';
+import {neutralGeometry} from './engine.js?v=C7.0';
+import {checkedBody,garmentExports} from './geometry.js?v=C7.0';
+import {clone,patternWithSettings,pathD,seamOptions,pairSeams,movePoint,portablePattern,GARMENTS} from './pattern.js?v=C7.0';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',status=x=>{$('status').textContent=x};
 let pendingPattern=null;let gnm,positions,sourceLabel='Neutral GNM',patterns,fabrics=[],base,kind='tshirt',worker,pendingId=0,ready=false,running=false,result=null,history=[],drag=null,playing=false,playStart=0,frameIndex=-1,dirty=true,disposed=false;
 const colors=['#92d5bc','#e9b78d','#91b9e8','#e1a6d2','#ceb9ef','#dcdc83'];
@@ -68,8 +68,8 @@ function showResult(r){
 }
 function showMetrics(r){
  const m=$('metric-list');m.replaceChildren();const add=(name,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=value;m.append(dt,dd);};
- const mesh=chosenMesh();add('Cloth mesh',mesh.positions.length/3+' verts / '+mesh.faceIndices.length/3+' tris');add('Seam finish',r.finish.closed.length+' closed / '+r.finish.skipped.length+' left open');add('Welded vertices',String(mesh!==r.mesh?r.finish.merged:0));if(r.finish.refined?.length)add('Armhole refinement',r.finish.refined.length+' repaired, '+r.finish.maxMoveMm.toFixed(2)+' mm max move');if(mesh===grabEdit?.mesh)add('Local grab',grabEdit.stats.active+' particles · '+grabEdit.stats.meanMs.toFixed(1)+' ms / step');if(mesh===grabEdit?.mesh)add('Dense contact check',grabEdit.stats.denseSamples+' samples');add('Sewing constraints',String(r.summary.stitch_constraint_count));add('Max seam gap',r.summary.stitch_gap_max_mm.toFixed(2)+' mm');add('Mean stretch error',(r.summary.stretch_error_mean_ratio*100).toFixed(1)+'%');add('Waist pins',String(r.summary.pinned_particle_count));const diag=chosenDiag(mesh);add('Body depth samples',diag.inside+' / '+diag.total);add('Max estimated penetration',diag.deepestMm.toFixed(2)+' mm');add('Fabric mass',(r.summary.fabric_mass_kg*1000).toFixed(1)+' g');add('Self-contact pairs',String(r.selfContacts));add('Physics calculation',(r.solveMs/1000).toFixed(2)+' s');
- $('metrics').hidden=false;const warning=diag.inside>0||r.summary.stitch_gap_max_mm>5||r.finish.skipped.length>0;
+ const mesh=chosenMesh();add('Cloth mesh',mesh.positions.length/3+' verts / '+mesh.faceIndices.length/3+' tris');add('Seam finish',r.finish.closed.length+' closed / '+r.finish.skipped.length+' left open');add('Welded vertices',String(mesh!==r.mesh?r.finish.merged:0));if(r.finish.refined?.length)add('Armhole refinement',r.finish.refined.length+' repaired, '+r.finish.maxMoveMm.toFixed(2)+' mm max weld move');if(r.finish.winding?.flipped)add('Face orientation',r.finish.winding.flipped+' faces corrected');if(r.finish.fairing){add('Sleeve fairing',r.finish.fairing.before.mean.toFixed(0)+'° → '+r.finish.fairing.after.mean.toFixed(0)+'° mean seam bend');add('Local cloth crossings',r.finish.fairing.crossingsBefore+' → '+r.finish.fairing.crossingsAfter+' local pairs');}else if(r.finish.fairingRefusal)add('Sleeve fairing','Not applied · original weld retained');if(mesh===grabEdit?.mesh)add('Local grab',grabEdit.stats.active+' particles · '+grabEdit.stats.meanMs.toFixed(1)+' ms / step');if(mesh===grabEdit?.mesh)add('Dense contact check',grabEdit.stats.denseSamples+' samples');add('Sewing constraints',String(r.summary.stitch_constraint_count));add('Max seam gap (solver)',r.summary.stitch_gap_max_mm.toFixed(2)+' mm');add('Mean stretch error (solver)',(r.summary.stretch_error_mean_ratio*100).toFixed(1)+'%');add('Waist pins',String(r.summary.pinned_particle_count));const diag=chosenDiag(mesh);add('Body depth samples',diag.inside+' / '+diag.total);add('Max estimated penetration',diag.deepestMm.toFixed(2)+' mm');add('Fabric mass',(r.summary.fabric_mass_kg*1000).toFixed(1)+' g');add('Self-contact pairs (solver)',String(r.selfContacts));add('Physics calculation',(r.solveMs/1000).toFixed(2)+' s');
+ $('metrics').hidden=false;const warning=diag.inside>0||r.summary.stitch_gap_max_mm>5||r.finish.skipped.length>0||!!r.finish.fairingRefusal;
  $('fit-warning').textContent=warning?'Fit needs review. Clearance shows red sampled locations deeper than 1 mm; large seam gaps or crossing folds may remain. This is a static beta result, not collision-free certification.':'Sampled body clearance and sewing look encouraging. Inspect visually; sampled clearance is not continuous collision certification.';
 }
 function invalidate(){stopReplay();cancelGrab();setGrabMode(false);grabEdit=null;grabHistory=[];grabTree=null;result=null;clearMesh(clothMesh);clothMesh=null;clearMesh(marks);marks=null;$('metrics').hidden=true;dirty=true;syncControls()}
@@ -128,7 +128,7 @@ function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;const old=drag
 svg.addEventListener('pointerup',e=>endDrag(e,false));svg.addEventListener('pointercancel',e=>endDrag(e,true));svg.addEventListener('lostpointercapture',e=>{if(drag)endDrag(e,true)});
 function terminate(){if(worker){worker.terminate();worker=null;}}
 function spawnWorker(){
- terminate();const w=new Worker(new URL('./solver.js?v=C5.0',import.meta.url),{type:'module'});worker=w;
+ terminate();const w=new Worker(new URL('./solver.js?v=C7.0',import.meta.url),{type:'module'});worker=w;
  w.onerror=()=>{if(w!==worker)return;running=false;ready=false;terminate();syncControls();status('Cloth engine failed. Reload ClothLab to retry.');};
  w.onmessage=e=>{
   if(worker!==w||e.data.id!==pendingId)return;

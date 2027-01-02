@@ -2,8 +2,8 @@
 // PBR images independently, rather than pretending stacked eye/oral UVs are skin.
 import {ownNOM} from '../Studio/own-export.js';
 import {buildPosedGLB} from '../Studio/posed-glb.js';
-import {textureArchive} from './skin-texture-archive.js?v=S2.1';
-import {REGIONS,meshFor,submesh,validatePNG} from './skin-core.js?v=S2.1';
+import {textureArchive} from './skin-texture-archive.js?v=S2.2';
+import {REGIONS,meshFor,submesh,validatePNG} from './skin-core.js?v=S2.2';
 const enc=new TextEncoder(),dec=new TextDecoder(),align4=n=>(n+3)&~3;
 function validate(maps,options){const n=new DataView(maps.color.buffer,maps.color.byteOffset,maps.color.byteLength).getUint32(16);if(![2048,4096].includes(n))throw Error('Unsupported skin dimensions.');if(maps.height)validatePNG(maps.height,n,true);for(const k of ['color','normal','roughness','eye','oral'])validatePNG(maps[k],['eye','oral'].includes(k)?512:n);if(!Number.isFinite(options.normal)||options.normal<0||options.normal>3||!Number.isFinite(options.roughness)||options.roughness<.15||options.roughness>1)throw Error('Invalid material controls.')}
 const tongue=[.48,.19,.19];
@@ -24,7 +24,7 @@ export function exportSkinGLB(g,p,maps,options){
    case 4:m.pbrMetallicRoughness=pbr([...tongue,1],.48);break;
   }
  }
- j.asset.generator='PoseLab Skin Studio S2.1';j.asset.extras={workflow:'Snapshot baked mesh, original canonical UVs, independent anatomical materials; no rig or morph layers.'};j.buffers[0].byteLength=at;
+ j.asset.generator='PoseLab Skin Studio S2.2';j.asset.extras={workflow:'Snapshot baked mesh, original canonical UVs, independent anatomical materials; no rig or morph layers.'};j.buffers[0].byteLength=at;
  const payload=enc.encode(JSON.stringify(j)),len=align4(payload.length),total=28+len+at;if(total>128*1024*1024)throw Error('GLB exceeds 128 MiB.');
  const out=new Uint8Array(total),v=new DataView(out.buffer);v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,total,true);v.setUint32(12,len,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+len);out.set(payload,20);v.setUint32(20+len,at,true);v.setUint32(24+len,0x004e4942,true);for(const c of chunks)out.set(c.bytes,28+len+c.at);return out;
 }

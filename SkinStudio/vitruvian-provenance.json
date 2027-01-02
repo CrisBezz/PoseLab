@@ -2067,5 +2067,79 @@
       }
     },
     "limitations": "Visible hard cheek/jaw boundary removed in matching cloud close-ups on Body/Head and opposite lit side, knee directional brush streaks substantially reduced, minor inner-thigh outline traces and nail/ear alignment may remain at extreme zoom. Actual iPad acceptance pending."
+  },
+  "S2.2_facial_colour_repair": {
+    "source_commit": "b06a028a1e7e25cfcff8082797842e29fb3d498a",
+    "scope": "Color-only localized nose-wing, outer vermilion and pinna/helix repair. Same canonical body/head topology and skin UVs; original normal, authored 16-bit height, roughness, eyes, oral and other presets exact unchanged PNG/chunk bytes. Never alter non-skin region meshes or maps.",
+    "method": "Actual S2.1 color source; separate anatomical masks based on orthographically inspected target world coordinates; 4.5mm, 2.2mm and 3.8mm implicit cotangent diffusion over skin mesh, robust interior samples, re-raster onto exact legacy UV atlas; reduced blend in central vermilion, dark nostril/mouth slit and central nose tip; retain actual fine-band pigment and attenuate coherent projection seam residual. No new texture or broad blur. Assert unchanged RGB pixels outside feather mask.",
+    "body": {
+      "source_sha256": "a4ae3d83c9404e31388739ba5ec18d2e0ce8764326064277b89237c515c50b0f",
+      "affected_padded_texels": 432078,
+      "changed_texels": 237476,
+      "unchanged_texels": 16539740,
+      "covered_texels": 11127008,
+      "anatomical_covered_texels": {
+        "nose": 73894,
+        "lips": 71570,
+        "ear": 266339
+      },
+      "anatomical_vertex_counts": {
+        "nose": 1075,
+        "lips": 2313,
+        "ear": 1253
+      },
+      "output_sha256": "509c69bb18b9b7ecdf752b648a11606c5dd764eefb87ba485f1667ceebbb3b0e",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    "head": {
+      "source_sha256": "df9f21e4d0d348ab0d3e1b454ffd859a0e50f7f416624a0018d5ff0537161de0",
+      "affected_padded_texels": 1702177,
+      "changed_texels": 893837,
+      "unchanged_texels": 15883379,
+      "covered_texels": 14512347,
+      "anatomical_covered_texels": {
+        "nose": 295584,
+        "lips": 286308,
+        "ear": 1065444
+      },
+      "anatomical_vertex_counts": {
+        "nose": 1075,
+        "lips": 2313,
+        "ear": 1253
+      },
+      "output_sha256": "c7f7a2eac38083a8385175e8f1e35efb31bab218a4ddb1194690dc5f477c6a45",
+      "dimensions": [
+        4096,
+        4096
+      ]
+    },
+    "unchanged_map_sha256": {
+      "deep-body-color.png": "f1c0aa9060475d32590251f707beeb0adcfb0c0643af699dabf651aceb2c9ea0",
+      "deep-body-normal.png": "8e31d3c10fa72ebdad00fb4efaaaede83804c202b1b889eda998549220d6ecc4",
+      "deep-body-roughness.png": "9fab28fa7a30cc21487239942ee9eba138d5cf442ac39cc1d98977cf27ac5454",
+      "deep-head-color.png": "527d4c52203d8f65a3bcbe4e8a0a4ce3ce3e59d643258cf2b164b0b1462a9b59",
+      "deep-head-normal.png": "62e9721d4913a2a821ce2681cf42fd39ca9d5645e7c0c36b58b66848036b20cf",
+      "deep-head-roughness.png": "10dcd12e8f22d2dc0e7d1ad2eef5390e1c0893719ff9f49ba3ea531df9784e84",
+      "eye-blue.png": "27158454ab6981988a2f3dbd66af2c3f236aa13a43e2cfdd2750d3a8c8d2f464",
+      "eye-brown.png": "909e951dd2290121d43180848773d8ed7bc6b580611da04f1fce403a429dbb27",
+      "eye-green.png": "cff086a57255ea20157baf407b645b86d72c7becf40ba599db92e5c368127efe",
+      "light-body-color.png": "c3c94988461d6543614b3433e26d9d1affb0daa88ac08f981ba9bf2695892766",
+      "light-body-normal.png": "da8fda72098d9e1be01fd3f9fa9e306a508260fd249bd2403857f81390e9e3f2",
+      "light-body-roughness.png": "c09ec0ff85ba57cbb9b8a58873259277fb7cc88708cdfb7180116daa69ad14be",
+      "light-head-color.png": "b03c3fc98c6eaf145d4b3a58018f827edf95cf143db245ac17d8cb6066a7bdcf",
+      "light-head-normal.png": "1f5520987676dcc16478b8b0f0721f83c63c7bd293fd590af908228d9afcf6d1",
+      "light-head-roughness.png": "4fe08e058f36f5d5fb4d3808220d47615e7733b8b2f86f7e37625172bc72608a",
+      "oral-color.png": "950e06cd5ad2d7408e9ff9adaede0931d993f324fc7272297195902ad9fa9538",
+      "vitruvian-body-roughness.png": "b5d3224c2272bb396c3b69f2cf8d148dad9c537f7b54352c61f06d53bf9db464",
+      "vitruvian-head-normal.png": "fdead3178f67c0023f3b34f2d1293e668a09650cab65beb262963e10c279ca52",
+      "vitruvian-body-height.png": "eb1f922fa52b487601c03810d4151118e74b1951a09e904880325bb57241fc19",
+      "vitruvian-head-height.png": "822d8805455e83878a02f912199c4ada6077945edb9191d0b80419923c5d4645",
+      "vitruvian-head-roughness.png": "eb5c682c0fca96202806bccc37ac0277806652a31138149e73c6ae5adbbea261",
+      "vitruvian-body-normal.png": "a020f51a038819c76369c8c4f980a7fc2fe2a3acf7323d873b2efbdcab06a2ef"
+    },
+    "observations": "Same-camera actual tablet-browser Body and Head views show red nose-wing stripe and jagged outer lip pigment boundary substantially softened, red inner helix line attenuated on each side. Deliberate lip color and dark recesses preserved, fine skin pores still rendered from byte-identical normal map. Fine ear traces and some underlying relief geometry remain on extreme zoom; color-only request does not change normal or geometry. Physical iPad acceptance pending."
   }
 }

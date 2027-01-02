@@ -1,3 +1,4 @@
+import {orientWelded} from '../seam-fairing.js';
 import {localGrab} from '../grab.js';
 import {bodyTree,penetrationReport} from '../diagnostics.js';
 import {finishSeams} from '../finish.js';
@@ -86,11 +87,11 @@ console.log('PASS exact neutral verified model, calibrated starter solves, actua
 
 // Real welded shirt, all 10 known sewing relations, not just the former six.
 {
- const r=results.tshirt,m=r.finish.mesh;assert.equal(r.finish.closed.length,10);assert.equal(r.finish.refined.length,4);assert(r.finish.maxMoveMm<9);assert(r.finish.added>0&&r.finish.added<76);assert.equal(r.finish.diagnostic.inside,0);
+ const r=results.tshirt,m=r.finish.mesh;assert.equal(r.finish.closed.length,10);assert.equal(r.finish.winding.flipped,333);assert.equal(r.finish.winding.wrongEdges,32);assert(r.finish.fairing.valid);assert.equal(r.finish.fairing.crossingsBefore,161);assert.equal(r.finish.fairing.crossingsAfter,0);assert(r.finish.fairing.after.mean<15&&r.finish.fairing.after.over135===0);assert.equal(r.finish.fairing.newInward,0);assert(r.finish.fairing.denseCount>15000);assert(r.finish.fairing.maxMoveMm<36);assert(r.finish.fairing.minArea>1&&r.finish.fairing.stretchMin>=.15&&r.finish.fairing.stretchMax<=3);assert.equal(r.finish.refined.length,4);assert(r.finish.maxMoveMm<9);assert(r.finish.added>0&&r.finish.added<76);assert.equal(r.finish.diagnostic.inside,0);
  assert.equal(m.faceIndices.length/3,r.mesh.faceIndices.length/3+r.finish.added);assert.equal(m.uvs.length/2,r.mesh.uvs.length/2+r.finish.added);assert.equal(m.positions.length/3,r.mesh.positions.length/3+r.finish.added-r.finish.merged);
  assert.deepEqual(m.uvs.slice(0,r.mesh.uvs.length),r.mesh.uvs);
- const edges=new Map(),tri=(a,b,c)=>{const u=[0,1,2].map(k=>m.positions[b*3+k]-m.positions[a*3+k]),v=[0,1,2].map(k=>m.positions[c*3+k]-m.positions[a*3+k]);return Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2};
- for(let i=0;i<m.faceIndices.length;i+=3){const a=Array.from(m.faceIndices.slice(i,i+3));assert.equal(new Set(a).size,3);assert(tri(...a)>1e-6);for(let j=0;j<3;j++){const u=a[j],v=a[(j+1)%3],k=Math.min(u,v)+'|'+Math.max(u,v);edges.set(k,(edges.get(k)||0)+1);assert(edges.get(k)<=2);}}
+ const dirs=new Map(),edges=new Map(),tri=(a,b,c)=>{const u=[0,1,2].map(k=>m.positions[b*3+k]-m.positions[a*3+k]),v=[0,1,2].map(k=>m.positions[c*3+k]-m.positions[a*3+k]);return Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2};
+ for(let i=0;i<m.faceIndices.length;i+=3){const a=Array.from(m.faceIndices.slice(i,i+3));assert.equal(new Set(a).size,3);assert(tri(...a)>1e-6);for(let j=0;j<3;j++){const u=a[j],v=a[(j+1)%3],k=Math.min(u,v)+'|'+Math.max(u,v);edges.set(k,(edges.get(k)||0)+1);assert(edges.get(k)<=2);const d=u<v?1:-1;if(dirs.has(k))assert.equal(dirs.get(k),-d);else dirs.set(k,d);}}
  // The only uncapped boundary loops should now be neck, two cuffs and hem.
  const boundary=new Map();for(const [key,count] of edges)if(count===1){const [a,b]=key.split('|').map(Number);if(!boundary.has(a))boundary.set(a,[]);if(!boundary.has(b))boundary.set(b,[]);boundary.get(a).push(b);boundary.get(b).push(a);}
  assert([...boundary.values()].every(x=>x.length===2));let loops=0;const seen=new Set();for(const a of boundary.keys())if(!seen.has(a)){loops++;const pending=[a];while(pending.length){const v=pending.pop();if(seen.has(v))continue;seen.add(v);pending.push(...boundary.get(v));}}
@@ -105,3 +106,8 @@ console.log('PASS exact neutral verified model, calibrated starter solves, actua
  if(process.env.CLOTHLAB_NOM_DIR){const dir=process.env.CLOTHLAB_NOM_DIR+'/tshirt-grab';fs.writeFileSync(dir+'.nom',grabNom);fs.writeFileSync(dir+'.positions.f32',Buffer.from(edited.positions.buffer));fs.writeFileSync(dir+'.faces.u32',Buffer.from(edited.faceIndices.buffer));fs.writeFileSync(dir+'.uvs.f32',Buffer.from(edited.uvs.buffer));fs.writeFileSync(dir+'.uvfaces.u32',Buffer.from(edited.uvIndices.buffer));}
  assert.throws(()=>localGrab(m,tree,v,{pins:[v]}));console.log('PASS C5 refinements and C6 local grab/release, exact native topology + UV, real sampled collision',grab.stats(),'closed seams',r.finish.closed.length,'max movement',r.finish.maxMoveMm);
 }
+
+// Two triangles sharing same-directed edge, independent UV indexes; the
+// orientation repair must reverse POSITION and UV corners together.
+{const mesh={positions:Float32Array.of(0,0,0,1,0,0,0,1,0,0,-1,0),faceIndices:Uint32Array.of(0,1,2,0,1,3),uvIndices:Uint32Array.of(0,1,2,3,4,5),uvs:Float32Array.of(0,0,.5,0,0,.5,.5,.5,1,.5,1,1),faceGroups:Uint16Array.of(0,1)};
+ const r=orientWelded(mesh);assert.equal(r.flipped,1);assert.equal(r.wrongEdges,1);assert.deepEqual(Array.from(r.mesh.faceIndices),[0,1,2,0,3,1]);assert.deepEqual(Array.from(r.mesh.uvIndices),[0,1,2,3,5,4]);assert.deepEqual(r.mesh.positions,mesh.positions);assert.deepEqual(r.mesh.uvs,mesh.uvs);}

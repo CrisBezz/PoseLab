@@ -55,6 +55,10 @@ with sync_playwright() as p:
   old=json.loads(saved);old['source']='head:vitruvian:06d2bf2601b09ec429c6d79db1829f7b136852c7ffe040c8868bebce60961d5c'
   page.locator('#skinPaintFile').set_input_files({'name':'s2-old.poseskin-paint','mimeType':'application/json','buffer':json.dumps(old).encode()});wait('restored on corrected Vitruvian base');assert color()==baked
   tap('skinPaintClear');assert color()==raw
+ if preset=='vitruvian':
+  old=json.loads(saved);old['source']='head:vitruvian:df9f21e4d0d348ab0d3e1b454ffd859a0e50f7f416624a0018d5ff0537161de0'
+  page.locator('#skinPaintFile').set_input_files({'name':'s21-old.poseskin-paint','mimeType':'application/json','buffer':json.dumps(old).encode()});wait('restored on corrected Vitruvian base');assert color()==baked
+  tap('skinPaintClear');assert color()==raw
  page.locator('#skinToneStrength').evaluate("(e)=>{e.value='.6';e.dispatchEvent(new Event('input',{bubbles:true}))}")
  tint=color();assert tint!=raw
  tap('relief');assert color()==tint;tap('relief');assert color()==tint

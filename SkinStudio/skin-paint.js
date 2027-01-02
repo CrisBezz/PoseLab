@@ -8,16 +8,16 @@ export function validateStroke(s){
  if(!s||!validColor(s.color)||!Number.isFinite(s.radius)||s.radius<PAINT_LIMITS.minRadius||s.radius>PAINT_LIMITS.maxRadius||!Number.isFinite(s.opacity)||s.opacity<.01||s.opacity>1||!Array.isArray(s.points)||s.points.length<1||s.points.length>PAINT_LIMITS.points||s.points.some(p=>!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isFinite(x)||x<0||x>1)))throw Error('Invalid skin paint stroke.');
  return {color:s.color,radius:s.radius,opacity:s.opacity,points:s.points.map(p=>p.slice())}
 }
-// S2.1 corrects source pixels, not the canonical UV atlas. These exact S2.0
-// hashes are the only prior sources that may migrate by replaying their UV
+// S2.1/S2.2 correct source pixels, not the canonical UV atlas. These exact
+// S2.0/S2.1 hashes are the only prior sources that may migrate by replaying their UV
 // strokes on the repaired SAME variant/preset; unrelated maps still refuse.
 const PREVIOUS_VITRUVIAN=Object.freeze({
- 'body:vitruvian:':'f3936d76ba7a67fcf3da847d22e0741f4ea2e67284031548b488befc348c4e54',
- 'head:vitruvian:':'06d2bf2601b09ec429c6d79db1829f7b136852c7ffe040c8868bebce60961d5c'
+ 'body:vitruvian:':Object.freeze(['f3936d76ba7a67fcf3da847d22e0741f4ea2e67284031548b488befc348c4e54','a4ae3d83c9404e31388739ba5ec18d2e0ce8764326064277b89237c515c50b0f']),
+ 'head:vitruvian:':Object.freeze(['06d2bf2601b09ec429c6d79db1829f7b136852c7ffe040c8868bebce60961d5c','df9f21e4d0d348ab0d3e1b454ffd859a0e50f7f416624a0018d5ff0537161de0'])
 });
 export function parsePaintFile(value,sourceKey,size){
  const prefix=typeof sourceKey==='string'?Object.keys(PREVIOUS_VITRUVIAN).find(k=>sourceKey.startsWith(k)&&/^[0-9a-f]{64}$/.test(sourceKey.slice(k.length))):null;
- const migrated=!!(value&&prefix&&size===4096&&value.source!==sourceKey&&value.source===prefix+PREVIOUS_VITRUVIAN[prefix]);
+ const migrated=!!(value&&prefix&&size===4096&&value.source!==sourceKey&&PREVIOUS_VITRUVIAN[prefix].some(sha=>value.source===prefix+sha));
  if(!value||value.format!=='PoseLab skin paint layer'||value.version!==1||(value.source!==sourceKey&&!migrated)||value.size!==size||!Number.isFinite(value.opacity)||value.opacity<0||value.opacity>1||!Array.isArray(value.strokes)||value.strokes.length>PAINT_LIMITS.strokes)throw Error('Paint file does not match this skin atlas.');
  const strokes=value.strokes.map(validateStroke);
  if(strokes.reduce((n,s)=>n+s.points.length,0)>PAINT_LIMITS.points)throw Error('Paint file exceeds the supported stroke budget.');

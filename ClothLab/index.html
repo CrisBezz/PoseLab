@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PoseLab · ClothLab</title>
 <meta name="theme-color" content="#171c25">
-<link rel="stylesheet" href="./cloth.css?v=C5.0">
+<link rel="stylesheet" href="./cloth.css?v=C7.0">
 </head>
 <body>
 <header>
- <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C5/C6 beta</small></div></div>
+ <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C7 beta</small></div></div>
  <nav aria-label="Workspaces"><a href="../Studio/">Body Studio</a><a href="../HeadStudio/">Head</a><a href="../HairLab/">Hair</a></nav>
 </header>
 <main>
@@ -74,7 +74,7 @@
    <div class="button-row"><button id="grab-undo" disabled>Undo grab</button><button id="grab-reset" disabled>Reset cloth</button></div>
    <p class="hint">When all seams can be safely welded, Pencil/mouse can pull a local stitched patch against the static body. Finger or background orbits. Release runs 10 relaxation steps; Hold preserves the pulled point through those steps. No moving-body or continuous self-collision proof.</p>
    <label class="check"><input id="finish-seams" type="checkbox">Weld safely matched seams</label>
-   <p class="hint">Welded preview/export only; replay retains the original solver particle positions. Unmatched seams remain open with a count.</p>
+   <p class="hint">Welded preview/export corrects face winding and safely smooths shirt sleeve transitions; replay retains original solver particles. Unmatched seams remain open with a count.</p>
    <details><summary>Material maps</summary><p id="map-status">Flat fabric</p><p class="hint">Use PNG maps (up to 2K) for this packed garment atlas. Normal: OpenGL; roughness: grayscale.</p><label>Colour <input type="file" accept="image/png" id="color-file"></label><label>Normal <input type="file" accept="image/png" id="normal-file"></label><label>Roughness <input type="file" accept="image/png" id="roughness-file"></label><button id="reset-maps" class="wide">Reset fabric maps</button></details>
    <div class="button-row"><button id="export-obj" disabled>OBJ</button><button id="export-glb" disabled>GLB</button><button id="export-nom" disabled>NOM</button></div>
    <p class="hint">Garment only, editable triangles in original metre coordinates and packed pattern UVs. NOM and GLB include the selected surface maps; OBJ is geometry only. Inspect fit before export.</p>
@@ -82,5 +82,5 @@
   <details class="card help"><summary>About this beta</summary><p>Muslin 2.7.0 (MIT), local WebAssembly. Genuine GNM Body v4. Collision check samples vertices and triangle centroids against the oriented body surface; it does not guarantee continuous clearance. Skirt tethers are explicit static pins. No body morph, animation, cloth retopology or automatic fit is implied.</p><a href="https://github.com/opencodepers/muslin/tree/45d89f1" target="_blank" rel="noopener">Muslin source</a></details>
  </aside>
 </main>
-<script type="module" src="./cloth.js?v=C5.0"></script>
+<script type="module" src="./cloth.js?v=C7.0"></script>
 </body></html>

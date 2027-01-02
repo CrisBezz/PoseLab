@@ -1,3 +1,8 @@
+# S2.2 / C7 device acceptance
+- [x] 2 Jan 11:22 AEST: S2.1 repairs PASS; C5/C6 Grab cloth beta PASS. iPad screenshot reports 61 local particles, 4.8 ms/step, 10 closed/0 open seams but visible sleeve fold. Preserve accepted paint/exports/grab.
+- [ ] Vitruvian Body and Head: inspect actual nose wings, lip border and ear closeups. Colour should transition more naturally with lip/nostril pigment preserved, no changes to existing normal/roughness/height maps. Previous paint files from S2.0 or S2.1 should reopen on matching corrected atlas, with source migration notice.
+- [ ] Fine neutral T-shirt: weld, zoom into both shoulders from three-quarter and side, compare actual sleeve-to-body transition rather than seam counter. Orbit, turn wire on/off, grab + release and export with fabric; verify independently editable mesh and matching UVs. Strong pose/fabric and device-dependent limits still apply.
+
 # S2.1 / C5/C6 iPad acceptance
 - [ ] Vitruvian Body and Head: zoom to same side jaw/ear, inner thighs and knees as the S2.0 reports. Check normal 100%, Relief and grazing light. Side jaw boundary should be substantially improved; extreme-close thigh transfer traces may remain. Original geometry and 4K maps unchanged in resolution. Existing S2 saved paint layer opens on matching corrected atlas, with migration notice; colour tint, stroke Undo/Redo and baked native/ZIP still work.
 - [ ] ClothLab Fine T-shirt: Run drape, Weld safely matched seams, check 10/10 closed neutral (shoulder cosmetic folds may remain); uncheck to restore original raw. Inspect other bodies and previous garments; conservative finish/refusal protects unsafe seams.

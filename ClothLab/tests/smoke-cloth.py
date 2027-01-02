@@ -38,7 +38,7 @@ with sync_playwright() as p:
     page.locator('#finish-seams').check()
     with page.expect_download() as dl:page.tap('#export-nom')
     finished=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',finished,16);native=json.loads(finished[ja:ja+jl]);m=native['meshes'][0];assert m['count_uv']>m['count_vertex']
-    assert '10 closed / 0 left open' in page.locator('#metric-list').inner_text()
+    assert '10 closed / 0 left open' in page.locator('#metric-list').inner_text();assert '333 faces corrected' in page.locator('#metric-list').inner_text();assert '161 → 0' in page.locator('#metric-list').inner_text()
     page.tap('#front');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-C5-finished.png');page.tap('#grab-mode');page.wait_for_function("document.querySelector('#status').textContent.includes('Grab on')")
     cv=page.locator('#viewport canvas');box=cv.bounding_box();x=box['x']+box['width']*.5;y=box['y']+box['height']*.45
     cdp=context.new_cdp_session(page)
