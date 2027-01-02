@@ -19,7 +19,7 @@ export function bodyTree(v,ix){
  for(let j=0;j<ix.length;j+=3){
   const a=point(ix[j]),b=point(ix[j+1]),c=point(ix[j+2]),n=cross(sub(b,a),sub(c,a)),l=Math.hypot(...n);
   if(l<1e-12)continue;
-  tris.push({a,b,c,n:n.map(x=>x/l),min:a.map((x,k)=>Math.min(x,b[k],c[k])),max:a.map((x,k)=>Math.max(x,b[k],c[k])),mid:a.map((x,k)=>(x+b[k]+c[k])/3)});
+  tris.push({a,b,c,indices:[ix[j],ix[j+1],ix[j+2]],n:n.map(x=>x/l),min:a.map((x,k)=>Math.min(x,b[k],c[k])),max:a.map((x,k)=>Math.max(x,b[k],c[k])),mid:a.map((x,k)=>(x+b[k]+c[k])/3)});
  }
  if(!tris.length)throw Error('Body collider has no valid surface.');
  function build(items){
@@ -31,13 +31,13 @@ export function bodyTree(v,ix){
  return build(tris);
 }
 export function nearestSurface(p,tree){
- let best=Infinity,sign=1,point=null,normal=null;
+ let best=Infinity,sign=1,point=null,normal=null,indices=null;
  function visit(node){
   if(boxDistance(p,node)>best)return;
-  if(node.items){for(const t of node.items){const q=closest(p,t.a,t.b,t.c),d=sub(p,q),d2=dot(d,d);if(d2<best){best=d2;sign=dot(d,t.n)<0?-1:1;point=q;normal=t.n;}}return;}
+  if(node.items){for(const t of node.items){const q=closest(p,t.a,t.b,t.c),d=sub(p,q),d2=dot(d,d);if(d2<best){best=d2;sign=dot(d,t.n)<0?-1:1;point=q;normal=t.n;indices=t.indices;}}return;}
   const a=node.left,b=node.right;if(boxDistance(p,a)<=boxDistance(p,b)){visit(a);visit(b)}else{visit(b);visit(a)}
  }
- visit(tree);return {distance:Math.sqrt(best)*sign,point,normal};
+ visit(tree);return {distance:Math.sqrt(best)*sign,point,normal,indices};
 }
 export const signedSurfaceDistance=(p,tree)=>nearestSurface(p,tree).distance;
 export function penetrationReport(body,indices,cloth,faces,{threshold=.001,tree=bodyTree(body,indices)}={}){let inside=0,deepest=0,vertInside=0,centroidInside=0,total=0;const points=[];

@@ -33,3 +33,12 @@ export function decodeNeutral(bin){
  if(positions.some(x=>!Number.isFinite(x))||indices.some(i=>i>=37105))throw Error('Invalid GNM geometry.');
  return {positions,indices};
 }
+
+export const POSED_SIZE=2964216,POSED_SHA="f67accdd91678b91740a95f3d1cd8ef1ef2316db390b99ddc386a40c0a0d24bf";
+export const POSED_PARTS=Object.freeze(['vendor/pose-warm-start/muslin_pose.wasm.00.bin', 'vendor/pose-warm-start/muslin_pose.wasm.01.bin', 'vendor/pose-warm-start/muslin_pose.wasm.02.bin', 'vendor/pose-warm-start/muslin_pose.wasm.03.bin', 'vendor/pose-warm-start/muslin_pose.wasm.04.bin']);
+export async function createPosedEngine(){
+ const bytes=await joinVerified(POSED_PARTS,POSED_SIZE,POSED_SHA);
+ const url=URL.createObjectURL(new Blob([bytes],{type:'application/wasm'}));
+ try{const e=await loadEngine(url);if(e.version!==MUSLIN_VERSION||e.wasmBytes!==bytes.length)throw Error('Unexpected pose-aware cloth engine version.');return e;}
+ finally{URL.revokeObjectURL(url);}
+}

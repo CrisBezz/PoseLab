@@ -1,3 +1,8 @@
+# C10 device acceptance
+- [ ] Body Studio: choose Wave or Overhead reach. Workspace → Send to ClothLab. ClothLab → Use latest Body Studio character → fitted T-shirt → Run drape. Confirm pose-aware fit, sleeve tracks arm, inspect front/side, check welded result and export NOM.
+- [ ] Choose Seated in Body Studio, send to ClothLab, choose Pleated skirt and Run drape. Confirm dress follows seated legs and waist, inspect clearance, try Extra settle and Pencil grab if all seams closed. Difficult folded poses can still need review.
+- [ ] Neutral GNM → fitted shirt → existing C8/C9 controls, pattern edits, material, replay, native export remain unchanged.
+
 # C9 / S4 device acceptance
 - [ ] ClothLab → Pattern → Design your own pattern: Customize copy or New blank; select placement; add rectangle, draw points or symmetric half; mirror/copy second panel, tap edges, Sew pair. In 2D Pattern enable Symmetry and Link lengths, drag a matched point or set exact mm. Check both seam lengths and any intended ease, then Undo; Match opposite explicitly equalizes. Save/Open .muslin, Run drape and export; standing Fine first.
 - [ ] Skin Studio → select Body or Head → Transfer from MakeHuman → Use genuine CC0 donor example, confirm exact donor UV layout → Transfer → Review → Preview on model → Apply/Cancel. Inspect actual model and export NOM; optional scalar roughness, flat or compatible target normal. 4K donor results in 2K baked GNM maps; same-atlas GNM custom imports can still be 4K.

@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
- <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C9 beta</small></div></div>
+ <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C10 beta</small></div></div>
  <nav aria-label="Workspaces"><a href="../Studio/">Body Studio</a><a href="../HeadStudio/">Head</a><a href="../HairLab/">Hair</a></nav>
 </header>
 <main>
@@ -37,7 +37,7 @@
    <button id="use-body" class="wide">Use latest Body Studio character</button>
    <button id="neutral" class="wide">Use neutral GNM</button>
    <p id="body-info">The model is an actual GNM Body v4 collision surface.</p>
-   <p class="hint">Start with a standing A-pose. Arbitrary bent poses may require pattern placement corrections.</p>
+   <p class="hint">Dress the current pose: ClothLab assembles the pattern, places it around the posed body and settles it with cloth physics. Inspect extreme poses for contact.</p>
   </section>
   <section class="card">
    <h2>02 · Pattern</h2>
@@ -104,5 +104,5 @@
   <details class="card help"><summary>About this beta</summary><p>Muslin 2.7.0 (MIT), local WebAssembly. Genuine GNM Body v4. Collision check samples vertices and triangle centroids against the oriented body surface; it does not guarantee continuous clearance. Skirt tethers are explicit static pins. No body morph, animation, cloth retopology or automatic fit is implied.</p><a href="https://github.com/opencodepers/muslin/tree/45d89f1" target="_blank" rel="noopener">Muslin source</a></details>
  </aside>
 </main>
-<script type="module" src="./cloth.js?v=C9.0"></script>
+<script type="module" src="./cloth.js?v=C10.0"></script>
 </body></html>

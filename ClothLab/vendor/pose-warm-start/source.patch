@@ -1,0 +1,55 @@
+diff --git a/crates/muslin-core/src/sim.rs b/crates/muslin-core/src/sim.rs
+index 8f31e5d..1575827 100644
+--- a/crates/muslin-core/src/sim.rs
++++ b/crates/muslin-core/src/sim.rs
+@@ -337,6 +337,11 @@ pub struct SimConfig {
+     /// instead of the parametric mannequin, and an animation clip is played over the run.
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub imported_avatar: Option<ImportedAvatar>,
++    /// Optional same-topology, already assembled cloth starting positions in metres.
++    /// Frontend prepares these from an authoritative drape; the core still
++    /// runs all original constraints, contacts, gravity and sewing.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub initial_cloth_positions_m: Option<Vec<Vec3>>,
+     /// Per-layer fabric and pressure settings for layered garments. Empty uses the global
+     /// fabric and pressure scale 1.0 for every layer.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+@@ -399,6 +404,7 @@ impl Default for SimConfig {
+             sewing_ramp_steps: None,
+             rig_animation: false,
+             imported_avatar: None,
++            initial_cloth_positions_m: None,
+             layer_settings: Vec::new(),
+             body_motion: BodyMotion::None,
+             body_motion_cycles: default_motion_cycles(),
+@@ -1558,7 +1564,12 @@ where
+         .min()
+         .unwrap_or(0);
+     let avatar_mode = config.avatar || config.imported_avatar.is_some();
+-    let mut positions = if avatar_mode {
++    let mut positions = if let Some(initial) = &config.initial_cloth_positions_m {
++        if initial.len() != n || initial.iter().any(|x| !x.is_finite() || x.x.abs()>30.0 || x.y.abs()>30.0 || x.z.abs()>30.0) {
++            return Err(sim_error("initial cloth positions must match the generated particle topology and be finite metres"));
++        }
++        initial.clone()
++    } else if avatar_mode {
+         avatar_wrap_positions(topology, config, layer_spacing, min_layer)?
+     } else {
+         flat_positions(topology, start_height, layer_spacing, min_layer)
+diff --git a/crates/muslin-web/src/lib.rs b/crates/muslin-web/src/lib.rs
+index 9e878d4..bbe023e 100644
+--- a/crates/muslin-web/src/lib.rs
++++ b/crates/muslin-web/src/lib.rs
+@@ -484,6 +484,12 @@ pub extern "C" fn tm_simulate() -> u32 {
+                     .map_err(|e| format!("pose blend error: {e}"))?,
+             );
+         }
++        if let Some(value) = input.get("initialClothPositions").filter(|v| !v.is_null()) {
++            config.initial_cloth_positions_m = Some(
++                serde_json::from_value(value.clone())
++                    .map_err(|e| format!("initial cloth positions error: {e}"))?,
++            );
++        }
+         config
+             .validate()
+             .map_err(|e| format!("simulation config error: {e}"))?;

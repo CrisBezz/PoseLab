@@ -1,3 +1,7 @@
+# 2027-01-02 · C10 posed dressing
+- Core posed fit changes real garment initialization and physical settle; validate Wave, overhead reach and sitting on iPad, then refine difficult folded poses and custom garments. No blanket collision-free guarantee.
+- Skin next if requested: official MetaHuman Conform Topology donor meshes with matching locally supplied licensed diffuse/roughness; test head reprojection before whole-body atlas and tangent-normal transfer.
+
 # 2027-01-02 · C9 / S4 artist workflow
 - C9 custom 2D patterns in supported Muslin placement roles, optional symmetry and linked sewn arclengths, exact lengths, curved edges, real draping. Next fit and preserve custom projects, test asymmetric pattern combinations, additional roles and posed-body collision only with robust validation.
 - S4 registered MakeHuman standard UV transfer, private preview, exact canonical target UV guide. Arbitrary UV donor assets require real source mesh, anatomical registration, texture reprojection and validation. Plan more donor templates, tangent-frame correct normal transfer and higher-resolution target baking after device testing.

@@ -17,6 +17,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: node ClothLab/tests/test-material-set.mjs
       - run: node ClothLab/tests/test-pattern-author.mjs
+      - run: CLOTHLAB_NOM_DIR=/tmp/clothlab-noms node ClothLab/tests/test-posed-cloth.mjs
       - run: CLOTHLAB_NOM_DIR=/tmp/clothlab-noms node ClothLab/tests/test-cloth.mjs
       - run: pip install numpy pillow playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
@@ -24,6 +25,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
           python ClothLab/tests/check-cloth-nom.py /tmp/nom_file.py /tmp/clothlab-noms
+      - run: python ClothLab/tests/smoke-posed-cloth.py
       - run: python ClothLab/tests/smoke-cloth.py
       - run: python ClothLab/tests/smoke-material-set.py
       - run: python ClothLab/tests/smoke-pattern-author.py
