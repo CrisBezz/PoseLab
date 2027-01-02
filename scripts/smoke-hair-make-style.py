@@ -1,6 +1,7 @@
 """H51 actual mobile browser: composer transaction, live shape, native export, cold offline."""
 from playwright.sync_api import sync_playwright
 import os,json,pathlib,struct
+release=json.loads((pathlib.Path(__file__).resolve().parents[1]/'HairLab/hair-offline-manifest.json').read_text())['release']
 out=pathlib.Path('/tmp/h52-make-style');out.mkdir(exist_ok=True)
 url=os.environ.get('POSEL_H51_URL','http://127.0.0.1:8765/HairLab/')
 with sync_playwright() as p:
@@ -86,7 +87,7 @@ with sync_playwright() as p:
  assert combo['makeStyleRecipe']['recipe']['crown']['choice']=='raised'
  page.locator('#undo').click();assert save('combo-undo')==new
  page.locator('#redo').click();assert save('combo-redo')==combo
- page.locator('#hairPrepareOffline').click();page.wait_for_function("document.querySelector('#hairOfflineStatus').textContent.includes('Prepared H53.2')",timeout=120000)
+ page.locator('#hairPrepareOffline').click();page.wait_for_function("release=>document.querySelector('#hairOfflineStatus').textContent.includes('Prepared '+release)",arg=release,timeout=120000)
  cold=c.new_page();cold.on('pageerror',lambda e:errors.append(str(e)));c.set_offline(True);cold.goto(url);cold.wait_for_selector('#loading',state='hidden',timeout=90000)
  cold.locator('[data-page=compose]').click();cold.locator('#composeStart').click()
  cold.wait_for_function("document.querySelector('#composeStatus').textContent.includes('editable guides')",timeout=120000)

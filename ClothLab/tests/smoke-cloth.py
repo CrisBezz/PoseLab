@@ -124,7 +124,7 @@ with sync_playwright() as p:
     with page.expect_download() as dl:page.tap('#export-nom')
     tex=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',tex,16);native=json.loads(tex[ja:ja+jl]);im=native['images'][0]
     assert tex[ba+im['offset']:ba+im['offset']+8]==b'\x89PNG\r\n\x1a\n'
-    page.locator('details').filter(has_text='Material maps').evaluate("(e)=>e.open=true")
+    page.locator('details:has(> #map-status)').evaluate("(e)=>e.open=true")
     import base64
     normal=base64.b64decode(page.evaluate('''()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,16,16);return c.toDataURL().split(',')[1]}'''))
     rough=base64.b64decode(page.evaluate('''()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='rgb(90,90,90)';x.fillRect(0,0,16,16);return c.toDataURL().split(',')[1]}'''))

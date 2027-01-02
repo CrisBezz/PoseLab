@@ -42,7 +42,7 @@ with sync_playwright() as p:
   with page.expect_download(timeout=90000) as out:page.tap('#'+i)
   return out.value.path().read_bytes()
  original=dl('export-nom');_,_,original_fields=native(original)
- page.locator('details').filter(has_text='Material maps').evaluate("(e)=>e.open=true")
+ page.locator('details:has(> #map-status)').evaluate("(e)=>e.open=true")
  def select_zip(content):
   page.locator('#boxlab-maps-file').set_input_files({'name':'BoxLab-maps.zip','mimeType':'application/zip','buffer':content})
  select_zip(fixture);page.wait_for_selector('#boxlab-maps-review:not([hidden])',timeout=90000)
