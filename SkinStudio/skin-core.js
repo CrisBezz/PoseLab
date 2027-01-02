@@ -1,4 +1,4 @@
-import {MAP_SHA,MAP_CHUNKS} from './asset-checks.js';
+import {MAP_SHA,MAP_CHUNKS} from './asset-checks.js?v=S2.1';
 // Skin Studio uses only immutable canonical GNM data; no reconstructed geometry.
 // Binary SKN1 stores positions, original quad corners, UVs, corner UVs and component labels.
 export const REGIONS=Object.freeze(['Skin','Eyes','Corneas','Teeth and gums','Tongue']);
@@ -68,7 +68,7 @@ export function mapFiles(variant,skin,eye){
 }
 export async function loadMapBytes(name){
  const chunk=MAP_CHUNKS[name];
- async function get(path){const r=await fetch(new URL('./assets/'+path,import.meta.url));if(!r.ok)throw Error('Skin map unavailable: '+path);return new Uint8Array(await r.arrayBuffer())}
+ async function get(path){const url=new URL('./assets/'+path,import.meta.url);if(chunk)url.searchParams.set('v',MAP_SHA[name].slice(0,16));const r=await fetch(url);if(!r.ok)throw Error('Skin map unavailable: '+path);return new Uint8Array(await r.arrayBuffer())}
  if(!chunk)return get(name);
  if(chunk.bytes>32*1024*1024||chunk.parts.length>16)throw Error('Invalid HD map transport manifest.');
  const out=new Uint8Array(chunk.bytes);let i=0;

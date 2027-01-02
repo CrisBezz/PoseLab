@@ -38,6 +38,46 @@ with sync_playwright() as p:
     page.locator('#finish-seams').check()
     with page.expect_download() as dl:page.tap('#export-nom')
     finished=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',finished,16);native=json.loads(finished[ja:ja+jl]);m=native['meshes'][0];assert m['count_uv']>m['count_vertex']
+    assert '10 closed / 0 left open' in page.locator('#metric-list').inner_text()
+    page.tap('#front');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-C5-finished.png');page.tap('#grab-mode');page.wait_for_function("document.querySelector('#status').textContent.includes('Grab on')")
+    cv=page.locator('#viewport canvas');box=cv.bounding_box();x=box['x']+box['width']*.5;y=box['y']+box['height']*.45
+    cdp=context.new_cdp_session(page)
+    cdp.send('Input.dispatchMouseEvent',{'type':'mousePressed','x':x,'y':y,'button':'left','buttons':1,'clickCount':1,'pointerType':'pen','force':.6})
+    assert page.locator('#grab-cancel').is_enabled()
+    for i in range(1,7):cdp.send('Input.dispatchMouseEvent',{'type':'mouseMoved','x':x+14*i/6,'y':y-10*i/6,'button':'left','buttons':1,'pointerType':'pen','force':.6})
+    page.wait_for_timeout(300)
+    page.locator('#viewport').screenshot(path='/tmp/clothlab-C6-grab.png')
+    cdp.send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':x+14,'y':y-10,'button':'left','buttons':0,'clickCount':1,'pointerType':'pen'});page.wait_for_function("document.querySelector('#status').textContent.includes('Grab settled')",timeout=15000)
+    assert page.locator('#grab-undo').is_enabled();page.locator('#viewport').screenshot(path='/tmp/clothlab-C6-released.png')
+    def buf_fields(data):
+        _,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',data,16);m=json.loads(data[ja:ja+jl])['meshes'][0]
+        return [data[ba+m[k]['offset']:ba+m[k]['offset']+m[k]['length']] for k in ['vertices','faces','uvs','faces_uv']]
+    with page.expect_download() as dl:page.tap('#export-nom')
+    grabbed=dl.value.path().read_bytes()
+    a,edited_fields=buf_fields(finished),buf_fields(grabbed);assert a[0]!=edited_fields[0] and a[1:]==edited_fields[1:]
+    page.tap('#grab-undo')
+    with page.expect_download() as dl:page.tap('#export-nom')
+    assert buf_fields(dl.value.path().read_bytes())==a
+    # Hold mode is intentional artist placement. Cancel leaves exact prior mesh.
+    page.locator('#grab-hold').check();page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+8,y-6,steps=4);page.wait_for_timeout(200);page.mouse.up()
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Grab settled')",timeout=15000)
+    with page.expect_download() as dl:page.tap('#export-nom')
+    held_fields=buf_fields(dl.value.path().read_bytes());assert held_fields[0]!=a[0] and held_fields[1:]==a[1:]
+    page.tap('#grab-reset')
+    with page.expect_download() as dl:page.tap('#export-nom')
+    assert buf_fields(dl.value.path().read_bytes())==a
+    page.tap('#grab-undo')
+    with page.expect_download() as dl:page.tap('#export-nom')
+    assert buf_fields(dl.value.path().read_bytes())==held_fields
+    page.tap('#grab-undo');page.locator('#grab-hold').uncheck()
+    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+7,y-7,steps=4);page.wait_for_timeout(100)
+    # Dispatch native pointer cancellation (e.g. stylus interrupted).
+    cv.dispatch_event('pointercancel',{'pointerId':1,'pointerType':'mouse'});page.mouse.up()
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Grab cancelled')")
+    assert page.locator('#export-nom').is_enabled()
+    with page.expect_download() as dl:page.tap('#export-nom')
+    assert buf_fields(dl.value.path().read_bytes())==a
+    page.tap('#grab-mode')
     page.tap('#play');page.tap('#final')
     # Real Muslin surface bake and an actual third garment.
     page.select_option('#garment','vest');page.select_option('#print','checks');page.tap('#run')

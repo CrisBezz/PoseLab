@@ -1,10 +1,10 @@
-import {finishSeams} from './finish.js?v=C3.0';
+import {finishSeams} from './finish.js?v=C5.0';
 import {createEngine} from './engine.js?v=C1.0';
 import {garmentPattern,patternWithSettings,GARMENTS} from './pattern.js?v=C1.0';
 import {checkedBody,bodyOffset,importedAvatar,translatePositions,validateResult,meshFromResult} from './geometry.js?v=C1.0';
-import {penetrationReport} from './diagnostics.js?v=C1.0';
+import {penetrationReport} from './diagnostics.js?v=C5.0';
 // Pure functions also used by the numeric regression; the only simulation is
-// the pinned MIT Muslin core, no JavaScript substitute or synthetic cloth.
+// the pinned MIT Muslin core for the drape; local interactive finish is separate.
 export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
  if(!GARMENTS[kind])throw Error('Unknown garment.');
  if(![45,35,25].includes(settings.spacing)||![80,140,220].includes(settings.steps))throw Error('Invalid drape quality.');
@@ -24,7 +24,9 @@ export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
  const diagnostic=penetrationReport(positions,indices,translatePositions(r.positions,offset),r.triangleIndices);
  const mesh=meshFromResult(r,offset,GARMENTS[kind]);
  const raw=JSON.parse(new TextDecoder().decode(e.resultJson()));
- let finish;try{finish=finishSeams(mesh,raw);if(finish.closed.length){const d=penetrationReport(positions,indices,finish.mesh.positions,finish.mesh.faceIndices);if(d.inside>diagnostic.inside||d.deepestMm>diagnostic.deepestMm+1)throw Error('Finishing worsened sampled clearance');finish.diagnostic=d;}}catch(err){finish={mesh:null,closed:[],skipped:raw.sewing.map(s=>s.id),reason:err.message};}
+ let finish;
+ function checkedFinish(refineArmholes){const f=finishSeams(mesh,raw,{refineArmholes});if(f.closed.length){const d=penetrationReport(positions,indices,f.mesh.positions,f.mesh.faceIndices);if(d.inside>diagnostic.inside||d.deepestMm>diagnostic.deepestMm+1)throw Error('Finishing worsened sampled clearance');f.diagnostic=d;}f.pins=Array.from(new Set((raw.pinned_particles||[]).map(v=>f.vertexMap[v])));delete f.vertexMap;return f;}
+ try{finish=checkedFinish(false);if(kind==='tshirt'&&finish.skipped.length){try{const improved=checkedFinish(true);if(improved.closed.length>finish.closed.length)finish=improved;}catch(err){finish.refinementRefusal=err.message;}}}catch(err){finish={mesh:null,closed:[],skipped:raw.sewing.map(s=>s.id),reason:err.message};}
  const material=settings.print&&settings.print!=='none'?e.fabricPreviewPng({fabric:settings.fabric,pattern:settings.print,size:1024}):null;
  const frameList=frames.map(f=>({step:f.step,positions:translatePositions(f.positions,offset)}));
  // The last rendered result and exports use the authoritative final positions,

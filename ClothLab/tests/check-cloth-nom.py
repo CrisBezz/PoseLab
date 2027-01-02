@@ -3,7 +3,7 @@ import hashlib, importlib.util, pathlib, sys, numpy as np
 reader=pathlib.Path(sys.argv[1]);folder=pathlib.Path(sys.argv[2])
 assert hashlib.sha256(reader.read_bytes()).hexdigest()=='f881909a20becbf5e87574c3e61e229acdb926aaf4a3b04508ccf2bf598979aa'
 spec=importlib.util.spec_from_file_location('nom_file',reader);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
-for name in ('tshirt','skirt','vest','tshirt-finish','skirt-finish','vest-finish'):
+for name in ('tshirt','skirt','vest','tshirt-finish','skirt-finish','vest-finish','tshirt-grab'):
     n=mod.NomFile(folder/(name+'.nom'));g=mod.geometry(n,0)
     p=np.fromfile(folder/(name+'.positions.f32'),dtype='<f4').reshape(-1,3)
     f=np.fromfile(folder/(name+'.faces.u32'),dtype='<u4').reshape(-1,3)

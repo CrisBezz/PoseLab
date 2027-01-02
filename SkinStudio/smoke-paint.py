@@ -51,6 +51,10 @@ with sync_playwright() as p:
  # A finger gesture remains navigation only and does not add another paint stroke.
  tap('skinPaintMode');page.touchscreen.tap(x,y);assert page.locator('#skinPaintCount').inner_text().startswith('1 strokes');tap('skinPaintMode')
  tap('skinPaintClear');assert color()==raw
+ if preset=='vitruvian':
+  old=json.loads(saved);old['source']='head:vitruvian:06d2bf2601b09ec429c6d79db1829f7b136852c7ffe040c8868bebce60961d5c'
+  page.locator('#skinPaintFile').set_input_files({'name':'s2-old.poseskin-paint','mimeType':'application/json','buffer':json.dumps(old).encode()});wait('restored on corrected Vitruvian base');assert color()==baked
+  tap('skinPaintClear');assert color()==raw
  page.locator('#skinToneStrength').evaluate("(e)=>{e.value='.6';e.dispatchEvent(new Event('input',{bubbles:true}))}")
  tint=color();assert tint!=raw
  tap('relief');assert color()==tint;tap('relief');assert color()==tint

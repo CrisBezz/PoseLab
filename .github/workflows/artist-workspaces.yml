@@ -31,6 +31,7 @@ jobs:
         with: {node-version: '22'}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
+      - run: node SkinStudio/test-paint-compat.mjs
       - run: SKIN_TEST_OUTPUT=/tmp/skin-noms node SkinStudio/test.mjs
       - run: pip install numpy pillow playwright==1.51.0
       - run: python -m playwright install --with-deps chromium

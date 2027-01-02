@@ -1,3 +1,5 @@
+import {localGrab} from '../grab.js';
+import {bodyTree,penetrationReport} from '../diagnostics.js';
 import {finishSeams} from '../finish.js';
 import {materialExport,checkPNG} from '../materials.js';
 import assert from 'node:assert/strict';
@@ -29,7 +31,7 @@ for(const kind of ['tshirt','skirt','vest']){
   assert.equal(r.colliderVertices,37105);assert.equal(r.colliderTriangles,72464);
   assert(r.summary.stitch_constraint_count>25);assert(r.summary.stitch_gap_max_mm<2);
   assert.equal(r.diagnostic.inside,0,'Fine starter should be clear at checked vertex/centroid samples');
-  assert.equal(r.summary.pinned_particle_count,kind==='skirt'?2:0);
+  assert.equal(r.summary.pinned_particle_count,kind==='skirt'?2:0);assert.equal(r.finish.pins.length,kind==='skirt'?2:0);
   assert.deepEqual(r.frames.at(-1).positions,r.mesh.positions);
   assert(r.finish.mesh&&r.finish.closed.length>=2);assert(r.finish.merged>0);assert.equal(r.finish.diagnostic.inside,0);assert.equal(r.finish.mesh.uvIndices.length,r.finish.mesh.faceIndices.length);assert.equal(r.finish.mesh.uvs.length/2>r.finish.mesh.positions.length/3,true);assert(r.finish.mesh.faceOffsets.length>=r.mesh.faceOffsets.length);
   assert.deepEqual(checkPNG(r.material),[1024,1024]);
@@ -80,4 +82,26 @@ console.log('PASS exact neutral verified model, calibrated starter solves, actua
  const r=finishSeams(mesh,raw);assert.equal(r.added,1);assert.equal(r.merged,3);assert.equal(r.mesh.positions.length,15);assert.equal(r.mesh.faceIndices.length,12);assert.equal(r.mesh.uvIndices.length,12);assert.equal(r.mesh.uvs.length,16);assert.equal(mesh.positions.length,21);
  assert.equal(finishSeams(mesh,raw,{maxGapMm:.1}).closed.length,0);
  console.log('PASS unequal seam subdivision, welded geometry, independent corner UV, gap refusal');
+}
+
+// Real welded shirt, all 10 known sewing relations, not just the former six.
+{
+ const r=results.tshirt,m=r.finish.mesh;assert.equal(r.finish.closed.length,10);assert.equal(r.finish.refined.length,4);assert(r.finish.maxMoveMm<9);assert(r.finish.added>0&&r.finish.added<76);assert.equal(r.finish.diagnostic.inside,0);
+ assert.equal(m.faceIndices.length/3,r.mesh.faceIndices.length/3+r.finish.added);assert.equal(m.uvs.length/2,r.mesh.uvs.length/2+r.finish.added);assert.equal(m.positions.length/3,r.mesh.positions.length/3+r.finish.added-r.finish.merged);
+ assert.deepEqual(m.uvs.slice(0,r.mesh.uvs.length),r.mesh.uvs);
+ const edges=new Map(),tri=(a,b,c)=>{const u=[0,1,2].map(k=>m.positions[b*3+k]-m.positions[a*3+k]),v=[0,1,2].map(k=>m.positions[c*3+k]-m.positions[a*3+k]);return Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2};
+ for(let i=0;i<m.faceIndices.length;i+=3){const a=Array.from(m.faceIndices.slice(i,i+3));assert.equal(new Set(a).size,3);assert(tri(...a)>1e-6);for(let j=0;j<3;j++){const u=a[j],v=a[(j+1)%3],k=Math.min(u,v)+'|'+Math.max(u,v);edges.set(k,(edges.get(k)||0)+1);assert(edges.get(k)<=2);}}
+ // The only uncapped boundary loops should now be neck, two cuffs and hem.
+ const boundary=new Map();for(const [key,count] of edges)if(count===1){const [a,b]=key.split('|').map(Number);if(!boundary.has(a))boundary.set(a,[]);if(!boundary.has(b))boundary.set(b,[]);boundary.get(a).push(b);boundary.get(b).push(a);}
+ assert([...boundary.values()].every(x=>x.length===2));let loops=0;const seen=new Set();for(const a of boundary.keys())if(!seen.has(a)){loops++;const pending=[a];while(pending.length){const v=pending.pop();if(seen.has(v))continue;seen.add(v);pending.push(...boundary.get(v));}}
+ assert.equal(loops,4);console.log('Actual neutral shirt remaining boundary loops:',loops,'(neck, cuffs and hem)');
+ const tree=bodyTree(neutral,gnm.indices),v=Array.from({length:m.positions.length/3},(_,i)=>i).sort((a,b)=>Math.hypot(m.positions[a*3],m.positions[a*3+1]-.91,m.positions[a*3+2]-.15)-Math.hypot(m.positions[b*3],m.positions[b*3+1]-.91,m.positions[b*3+2]-.15))[0];
+ const grab=localGrab(m,tree,v,{radius:.18}),before=m.positions.slice(),target=grab.origin.map((x,k)=>x+[.045,.035,.035][k]);
+ for(let i=0;i<12;i++)grab.step(target);assert(Math.hypot(...target.map((x,k)=>x-grab.positions[v*3+k]))<.002);
+ for(let i=0;i<10;i++)grab.step();const dense=grab.finalize();assert(dense.samples>500);assert(grab.positions.some((x,i)=>Math.abs(x-before[i])>.003));assert.deepEqual(m.positions,before);
+ for(let i=0;i<before.length/3;i++)if(!grab.active.includes(i))assert.deepEqual(grab.positions.slice(i*3,i*3+3),before.slice(i*3,i*3+3));
+ const edited={...m,positions:grab.positions.slice()},d=penetrationReport(neutral,gnm.indices,edited.positions,edited.faceIndices,{tree});assert.equal(d.inside,0);
+ const grabNom=garmentExports(edited).nom,baked=parseOwnNOM(grabNom);assert.deepEqual(baked.positions,edited.positions);assert.deepEqual(Array.from(baked.faceIndices),Array.from(m.faceIndices));assert.deepEqual(Array.from(baked.uvIndices),Array.from(m.uvIndices));assert(baked.uvs.every((x,i)=>Math.abs(x-m.uvs[i])<1e-7));
+ if(process.env.CLOTHLAB_NOM_DIR){const dir=process.env.CLOTHLAB_NOM_DIR+'/tshirt-grab';fs.writeFileSync(dir+'.nom',grabNom);fs.writeFileSync(dir+'.positions.f32',Buffer.from(edited.positions.buffer));fs.writeFileSync(dir+'.faces.u32',Buffer.from(edited.faceIndices.buffer));fs.writeFileSync(dir+'.uvs.f32',Buffer.from(edited.uvs.buffer));fs.writeFileSync(dir+'.uvfaces.u32',Buffer.from(edited.uvIndices.buffer));}
+ assert.throws(()=>localGrab(m,tree,v,{pins:[v]}));console.log('PASS C5 refinements and C6 local grab/release, exact native topology + UV, real sampled collision',grab.stats(),'closed seams',r.finish.closed.length,'max movement',r.finish.maxMoveMm);
 }

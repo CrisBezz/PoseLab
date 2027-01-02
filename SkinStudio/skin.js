@@ -1,12 +1,12 @@
-import {mountSkinPaint} from './skin-paint.js';
-import {MAP_SHA} from './asset-checks.js';
+import {mountSkinPaint} from './skin-paint.js?v=S2.1';
+import {MAP_SHA} from './asset-checks.js?v=S2.1';
 import * as T from '../Studio/vendor/three.module.js';
 import {OrbitControls} from '../Studio/vendor/OrbitControls.js';
 import {createStudioEnvironmentMap} from '../HairLab/studio-environment.js';
 import {BRIDGE_DATA} from '../Studio/head-map.js';
 import {readArtistSnapshot} from '../Studio/artist-workspace-handoff.js?v=P64.0';
-import {loadGeometry,validatePositions,renderArrays,loadMaps,mapFiles,PRESETS} from './skin-core.js';
-import {exportSkinGLB,exportSkinNOM,skinZIP} from './skin-export.js';
+import {loadGeometry,validatePositions,renderArrays,loadMaps,mapFiles,PRESETS} from './skin-core.js?v=S2.1';
+import {exportSkinGLB,exportSkinNOM,skinZIP} from './skin-export.js?v=S2.1';
 const $=id=>document.getElementById(id),status=t=>{$('status').textContent=t},stage=$('stage'),canvas=$('canvas'),loading=$('loading');
 let variant='body',skin='light',eye='brown',g=null,positions=null,source='Neutral GNM v4',maps=null,mat=null,tex=null,mesh=null,env=null,compare=false,relief=false,mapKind='color',serial=0,ready=false;
 let mapPreviewURL=null;

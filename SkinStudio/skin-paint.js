@@ -8,13 +8,22 @@ export function validateStroke(s){
  if(!s||!validColor(s.color)||!Number.isFinite(s.radius)||s.radius<PAINT_LIMITS.minRadius||s.radius>PAINT_LIMITS.maxRadius||!Number.isFinite(s.opacity)||s.opacity<.01||s.opacity>1||!Array.isArray(s.points)||s.points.length<1||s.points.length>PAINT_LIMITS.points||s.points.some(p=>!Array.isArray(p)||p.length!==2||p.some(x=>!Number.isFinite(x)||x<0||x>1)))throw Error('Invalid skin paint stroke.');
  return {color:s.color,radius:s.radius,opacity:s.opacity,points:s.points.map(p=>p.slice())}
 }
+// S2.1 corrects source pixels, not the canonical UV atlas. These exact S2.0
+// hashes are the only prior sources that may migrate by replaying their UV
+// strokes on the repaired SAME variant/preset; unrelated maps still refuse.
+const PREVIOUS_VITRUVIAN=Object.freeze({
+ 'body:vitruvian:':'f3936d76ba7a67fcf3da847d22e0741f4ea2e67284031548b488befc348c4e54',
+ 'head:vitruvian:':'06d2bf2601b09ec429c6d79db1829f7b136852c7ffe040c8868bebce60961d5c'
+});
 export function parsePaintFile(value,sourceKey,size){
- if(!value||value.format!=='PoseLab skin paint layer'||value.version!==1||value.source!==sourceKey||value.size!==size||!Number.isFinite(value.opacity)||value.opacity<0||value.opacity>1||!Array.isArray(value.strokes)||value.strokes.length>PAINT_LIMITS.strokes)throw Error('Paint file does not match this skin atlas.');
+ const prefix=typeof sourceKey==='string'?Object.keys(PREVIOUS_VITRUVIAN).find(k=>sourceKey.startsWith(k)&&/^[0-9a-f]{64}$/.test(sourceKey.slice(k.length))):null;
+ const migrated=!!(value&&prefix&&size===4096&&value.source!==sourceKey&&value.source===prefix+PREVIOUS_VITRUVIAN[prefix]);
+ if(!value||value.format!=='PoseLab skin paint layer'||value.version!==1||(value.source!==sourceKey&&!migrated)||value.size!==size||!Number.isFinite(value.opacity)||value.opacity<0||value.opacity>1||!Array.isArray(value.strokes)||value.strokes.length>PAINT_LIMITS.strokes)throw Error('Paint file does not match this skin atlas.');
  const strokes=value.strokes.map(validateStroke);
  if(strokes.reduce((n,s)=>n+s.points.length,0)>PAINT_LIMITS.points)throw Error('Paint file exceeds the supported stroke budget.');
  const tone=value.tone??{color:'#d9ac8c',strength:0};
  if(!validColor(tone.color)||!Number.isFinite(tone.strength)||tone.strength<0||tone.strength>1)throw Error('Invalid skin tone adjustment.');
- return {strokes,opacity:value.opacity,tone:{...tone}};
+ return {strokes,opacity:value.opacity,tone:{...tone},migrated};
 }
 export class SkinPaintLayer{
  constructor(source){
@@ -136,7 +145,7 @@ export function mountSkinPaint({T,element,getMesh,getCamera,getMaterial,getImage
    if(!isReady()||getSourceKey()!==key||layer?.hasEdits)throw Error('Current skin or paint layer changed while opening.');
    ensure();layer.strokes=next.strokes;layer.redoStack=[];layer.opacity=next.opacity;layer.tone=next.tone;layer.rebuild();
    $('skinToneColor').value=next.tone.color;$('skinToneStrength').value=next.tone.strength;$('skinToneStrengthOut').textContent=Math.round(next.tone.strength*100)+'%';
-   $('skinPaintOpacity').value=next.opacity;$('skinPaintOpacityOut').textContent=Math.round(next.opacity*100)+'%';update();status('Editable paint layer restored.');
+   $('skinPaintOpacity').value=next.opacity;$('skinPaintOpacityOut').textContent=Math.round(next.opacity*100)+'%';update();status(next.migrated?'Editable paint layer restored on corrected Vitruvian base. Save again to update its source.':'Editable paint layer restored.');
   }catch(err){status(err.message)}
  };
  return {guardSwitch:()=>{if(layer?.hasEdits){status('Save your edited maps first, then Clear paint layer before changing skin or body/head.');return false}clear();return true},async bakedMaps(maps){return layer?.hasEdits&&(layer.opacity>0||layer.tone.strength>0)?{...maps,color:await layer.bytes()}:maps},reattach:()=>{if(layer&&texture&&getMaterial()){original=getBaseTexture();getMaterial().map=isRelief()?null:texture;getMaterial().needsUpdate=true;update()}},colorTexture:()=>texture,clear,hasEdits:()=>!!layer?.hasEdits};

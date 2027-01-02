@@ -1522,5 +1522,550 @@
       "projection_p95_mm": 4.439894709476672
     },
     "notes": "Source surface registration is non-equivalent to pixel-perfect anatomical mapping. Fine finger/leg areas still show transfer seams. Normal strength 300% exaggerated for inspection."
+  },
+  "S2.1_seam_repair": {
+    "source_commit": "c49a1d34cbeb0326e391c2b5aaca0d71a7d5020c",
+    "source_png_sha256": {
+      "vitruvian-body-color.png": "f3936d76ba7a67fcf3da847d22e0741f4ea2e67284031548b488befc348c4e54",
+      "vitruvian-body-height.png": "ba85cd70d8599a41b1a672cae549808ca269d4119066c448beabc93860a337c1",
+      "vitruvian-body-normal.png": "b4a8a797091efd92705fead9ebfc8c79edb9932ded5de3a1c2f6ff9498f5b2fb",
+      "vitruvian-body-roughness.png": "ae89b88599b223feff38044883e756470adf78bb7d8eff94c4f7fdcadf04bb13",
+      "vitruvian-head-color.png": "06d2bf2601b09ec429c6d79db1829f7b136852c7ffe040c8868bebce60961d5c",
+      "vitruvian-head-height.png": "1da20ff5ab53a10af99f97b2053c30d7b4dc52cdcc576598e7d134d3a1dcf9cc",
+      "vitruvian-head-normal.png": "7abdd8aec9165380fa63dbafaf826c307b35169008228c587cbf004603658b06",
+      "vitruvian-head-roughness.png": "64b9d813041dbce67f889b926dba5602b0ffc231bd5002433c0a9624829e758d"
+    },
+    "method": "Actual S2.0 maps only; anatomical feather masks in canonical neutral target body coordinates, canonical standalone head correspondence. Robust median interior triangle samples weighted by surface area, positive cotangent implicit heat diffusion at 18mm jaw and 35mm thigh/knee; retain fine band source residual, suppress coherent directional artifacts in color/roughness/height. Recompute normal by chart-aware centered/one-sided gradient of repaired height, interpolated per-UV-owner tangent metric and existing artistic 5mm/source unit gain. Outside feather masks no pixel edits (PNG compression may differ). No synthetic pores or new deformation/UV maps.",
+    "body": {
+      "covered": 11127008,
+      "affected_covered": 5659709,
+      "jaw_pixels": 3391314,
+      "leg_pixels": 2268395,
+      "affected_padded": 8563279,
+      "before_height_gradient_p95": 0.0036545395851135254,
+      "after_height_gradient_p95": 0.002489708364009857,
+      "sampled_edge_metrics_before": {
+        "color": {
+          "jaw interior": {
+            "n": 47913,
+            "p50": 0.95,
+            "p90": 3.12,
+            "p95": 4.51,
+            "p99": 10.05,
+            "over20": 0.2
+          },
+          "jaw chart": {
+            "n": 161,
+            "p50": 1.14,
+            "p90": 2.88,
+            "p95": 3.18,
+            "p99": 3.83,
+            "over20": 0.0
+          },
+          "upper thighs interior": {
+            "n": 8961,
+            "p50": 0.65,
+            "p90": 2.16,
+            "p95": 2.95,
+            "p99": 5.78,
+            "over20": 0.07
+          },
+          "upper thighs chart": {
+            "n": 256,
+            "p50": 0.67,
+            "p90": 1.95,
+            "p95": 2.9,
+            "p99": 6.4,
+            "over20": 0.0
+          },
+          "knees interior": {
+            "n": 10576,
+            "p50": 0.94,
+            "p90": 2.34,
+            "p95": 2.86,
+            "p99": 3.86,
+            "over20": 0.0
+          },
+          "knees chart": {
+            "n": 99,
+            "p50": 0.89,
+            "p90": 2.07,
+            "p95": 2.54,
+            "p99": 3.29,
+            "over20": 0.0
+          },
+          "full skin interior": {
+            "n": 281517,
+            "p50": 1.01,
+            "p90": 3.1,
+            "p95": 4.28,
+            "p99": 10.47,
+            "over20": 0.32
+          },
+          "full skin chart": {
+            "n": 4215,
+            "p50": 1.13,
+            "p90": 3.5,
+            "p95": 5.11,
+            "p99": 16.21,
+            "over20": 0.62
+          }
+        },
+        "normal": {
+          "jaw interior": {
+            "n": 47913,
+            "p50": 2.21,
+            "p90": 7.22,
+            "p95": 9.47,
+            "p99": 14.98,
+            "over20": 0.32
+          },
+          "jaw chart": {
+            "n": 161,
+            "p50": 1.47,
+            "p90": 3.37,
+            "p95": 4.35,
+            "p99": 5.36,
+            "over20": 0.0
+          },
+          "upper thighs interior": {
+            "n": 8961,
+            "p50": 0.44,
+            "p90": 1.46,
+            "p95": 2.15,
+            "p99": 5.96,
+            "over20": 0.06
+          },
+          "upper thighs chart": {
+            "n": 256,
+            "p50": 0.49,
+            "p90": 3.07,
+            "p95": 6.87,
+            "p99": 16.44,
+            "over20": 0.39
+          },
+          "knees interior": {
+            "n": 10576,
+            "p50": 0.83,
+            "p90": 1.83,
+            "p95": 2.32,
+            "p99": 5.32,
+            "over20": 0.03
+          },
+          "knees chart": {
+            "n": 99,
+            "p50": 0.78,
+            "p90": 1.47,
+            "p95": 1.69,
+            "p99": 2.39,
+            "over20": 0.0
+          },
+          "full skin interior": {
+            "n": 281517,
+            "p50": 1.48,
+            "p90": 5.78,
+            "p95": 8.22,
+            "p99": 15.23,
+            "over20": 0.45
+          },
+          "full skin chart": {
+            "n": 4215,
+            "p50": 1.16,
+            "p90": 4.83,
+            "p95": 7.87,
+            "p99": 27.67,
+            "over20": 1.59
+          }
+        },
+        "roughness": {
+          "jaw interior": {
+            "n": 47913,
+            "p50": 4.13,
+            "p90": 34.83,
+            "p95": 51.52,
+            "p99": 82.24,
+            "over20": 17.95
+          },
+          "jaw chart": {
+            "n": 161,
+            "p50": 2.73,
+            "p90": 6.73,
+            "p95": 8.87,
+            "p99": 15.61,
+            "over20": 0.62
+          },
+          "upper thighs interior": {
+            "n": 8961,
+            "p50": 6.04,
+            "p90": 26.91,
+            "p95": 36.83,
+            "p99": 60.45,
+            "over20": 17.62
+          },
+          "upper thighs chart": {
+            "n": 256,
+            "p50": 4.96,
+            "p90": 19.6,
+            "p95": 25.59,
+            "p99": 36.78,
+            "over20": 9.77
+          },
+          "knees interior": {
+            "n": 10576,
+            "p50": 7.41,
+            "p90": 23.12,
+            "p95": 28.75,
+            "p99": 40.67,
+            "over20": 14.24
+          },
+          "knees chart": {
+            "n": 99,
+            "p50": 7.11,
+            "p90": 21.76,
+            "p95": 26.65,
+            "p99": 32.33,
+            "over20": 13.13
+          },
+          "full skin interior": {
+            "n": 281517,
+            "p50": 5.01,
+            "p90": 27.04,
+            "p95": 40.18,
+            "p99": 72.14,
+            "over20": 15.52
+          },
+          "full skin chart": {
+            "n": 4215,
+            "p50": 3.93,
+            "p90": 19.2,
+            "p95": 26.86,
+            "p99": 50.98,
+            "over20": 9.3
+          }
+        }
+      },
+      "sampled_edge_metrics_after": {
+        "color": {
+          "jaw interior": {
+            "n": 47913,
+            "p50": 0.76,
+            "p90": 2.34,
+            "p95": 3.29,
+            "p99": 6.03,
+            "over20": 0.04
+          },
+          "jaw chart": {
+            "n": 161,
+            "p50": 0.84,
+            "p90": 1.96,
+            "p95": 2.52,
+            "p99": 3.6,
+            "over20": 0.0
+          },
+          "upper thighs interior": {
+            "n": 8961,
+            "p50": 0.38,
+            "p90": 1.58,
+            "p95": 2.25,
+            "p99": 4.05,
+            "over20": 0.0
+          },
+          "upper thighs chart": {
+            "n": 256,
+            "p50": 0.48,
+            "p90": 1.89,
+            "p95": 2.67,
+            "p99": 4.66,
+            "over20": 0.0
+          },
+          "knees interior": {
+            "n": 10576,
+            "p50": 0.75,
+            "p90": 2.04,
+            "p95": 2.53,
+            "p99": 3.41,
+            "over20": 0.0
+          },
+          "knees chart": {
+            "n": 99,
+            "p50": 0.89,
+            "p90": 2.09,
+            "p95": 2.45,
+            "p99": 2.79,
+            "over20": 0.0
+          },
+          "full skin interior": {
+            "n": 281517,
+            "p50": 0.92,
+            "p90": 2.89,
+            "p95": 3.94,
+            "p99": 9.1,
+            "over20": 0.26
+          },
+          "full skin chart": {
+            "n": 4215,
+            "p50": 1.06,
+            "p90": 3.48,
+            "p95": 5.09,
+            "p99": 15.76,
+            "over20": 0.52
+          }
+        },
+        "normal": {
+          "jaw interior": {
+            "n": 47913,
+            "p50": 1.56,
+            "p90": 5.09,
+            "p95": 6.58,
+            "p99": 9.63,
+            "over20": 0.0
+          },
+          "jaw chart": {
+            "n": 161,
+            "p50": 1.07,
+            "p90": 2.37,
+            "p95": 2.96,
+            "p99": 3.91,
+            "over20": 0.0
+          },
+          "upper thighs interior": {
+            "n": 8961,
+            "p50": 0.33,
+            "p90": 1.01,
+            "p95": 1.49,
+            "p99": 4.03,
+            "over20": 0.02
+          },
+          "upper thighs chart": {
+            "n": 256,
+            "p50": 0.37,
+            "p90": 2.07,
+            "p95": 4.25,
+            "p99": 12.09,
+            "over20": 0.0
+          },
+          "knees interior": {
+            "n": 10576,
+            "p50": 0.53,
+            "p90": 1.21,
+            "p95": 1.49,
+            "p99": 2.09,
+            "over20": 0.0
+          },
+          "knees chart": {
+            "n": 99,
+            "p50": 0.54,
+            "p90": 1.18,
+            "p95": 1.24,
+            "p99": 1.65,
+            "over20": 0.0
+          },
+          "full skin interior": {
+            "n": 281517,
+            "p50": 1.33,
+            "p90": 4.96,
+            "p95": 6.86,
+            "p99": 12.21,
+            "over20": 0.22
+          },
+          "full skin chart": {
+            "n": 4215,
+            "p50": 1.09,
+            "p90": 4.45,
+            "p95": 7.08,
+            "p99": 21.87,
+            "over20": 1.14
+          }
+        },
+        "roughness": {
+          "jaw interior": {
+            "n": 47913,
+            "p50": 2.74,
+            "p90": 18.75,
+            "p95": 26.08,
+            "p99": 38.25,
+            "over20": 8.95
+          },
+          "jaw chart": {
+            "n": 161,
+            "p50": 1.86,
+            "p90": 4.81,
+            "p95": 6.19,
+            "p99": 13.6,
+            "over20": 0.0
+          },
+          "upper thighs interior": {
+            "n": 8961,
+            "p50": 0.89,
+            "p90": 11.9,
+            "p95": 17.81,
+            "p99": 34.98,
+            "over20": 3.96
+          },
+          "upper thighs chart": {
+            "n": 256,
+            "p50": 1.09,
+            "p90": 9.43,
+            "p95": 13.98,
+            "p99": 21.57,
+            "over20": 2.34
+          },
+          "knees interior": {
+            "n": 10576,
+            "p50": 3.87,
+            "p90": 14.12,
+            "p95": 17.43,
+            "p99": 23.87,
+            "over20": 2.75
+          },
+          "knees chart": {
+            "n": 99,
+            "p50": 4.99,
+            "p90": 13.23,
+            "p95": 16.95,
+            "p99": 23.28,
+            "over20": 3.03
+          },
+          "full skin interior": {
+            "n": 281517,
+            "p50": 4.11,
+            "p90": 21.87,
+            "p95": 30.53,
+            "p99": 55.81,
+            "over20": 11.63
+          },
+          "full skin chart": {
+            "n": 4215,
+            "p50": 3.51,
+            "p90": 17.04,
+            "p95": 24.11,
+            "p99": 43.91,
+            "over20": 7.57
+          }
+        }
+      }
+    },
+    "head": {
+      "covered": 14512347,
+      "affected_covered": 12333505,
+      "jaw_pixels": 12333505,
+      "leg_pixels": 0,
+      "affected_padded": 13197239,
+      "before_height_gradient_p95": 0.0032883286476135254,
+      "after_height_gradient_p95": 0.0023072659969329834,
+      "sampled_edge_metrics_before": {
+        "color": {
+          "full skin interior": {
+            "n": 111099,
+            "p50": 0.75,
+            "p90": 2.64,
+            "p95": 3.85,
+            "p99": 9.11,
+            "over20": 0.24
+          },
+          "full skin chart": {
+            "n": 426,
+            "p50": 1.27,
+            "p90": 5.69,
+            "p95": 8.67,
+            "p99": 16.36,
+            "over20": 0.7
+          }
+        },
+        "normal": {
+          "full skin interior": {
+            "n": 111099,
+            "p50": 3.66,
+            "p90": 12.31,
+            "p95": 17.01,
+            "p99": 31.74,
+            "over20": 3.37
+          },
+          "full skin chart": {
+            "n": 426,
+            "p50": 6.7,
+            "p90": 33.48,
+            "p95": 45.3,
+            "p99": 58.78,
+            "over20": 17.14
+          }
+        },
+        "roughness": {
+          "full skin interior": {
+            "n": 111099,
+            "p50": 5.8,
+            "p90": 47.56,
+            "p95": 65.27,
+            "p99": 98.08,
+            "over20": 26.37
+          },
+          "full skin chart": {
+            "n": 426,
+            "p50": 5.59,
+            "p90": 47.9,
+            "p95": 62.87,
+            "p99": 93.42,
+            "over20": 28.17
+          }
+        }
+      },
+      "sampled_edge_metrics_after": {
+        "color": {
+          "full skin interior": {
+            "n": 111099,
+            "p50": 0.66,
+            "p90": 2.26,
+            "p95": 3.28,
+            "p99": 7.22,
+            "over20": 0.18
+          },
+          "full skin chart": {
+            "n": 426,
+            "p50": 1.13,
+            "p90": 5.79,
+            "p95": 8.79,
+            "p99": 16.36,
+            "over20": 0.7
+          }
+        },
+        "normal": {
+          "full skin interior": {
+            "n": 111099,
+            "p50": 2.91,
+            "p90": 10.19,
+            "p95": 13.81,
+            "p99": 25.0,
+            "over20": 1.87
+          },
+          "full skin chart": {
+            "n": 426,
+            "p50": 5.99,
+            "p90": 28.89,
+            "p95": 38.26,
+            "p99": 51.78,
+            "over20": 16.43
+          }
+        },
+        "roughness": {
+          "full skin interior": {
+            "n": 111099,
+            "p50": 3.96,
+            "p90": 31.01,
+            "p95": 43.04,
+            "p99": 79.48,
+            "over20": 18.09
+          },
+          "full skin chart": {
+            "n": 426,
+            "p50": 5.41,
+            "p90": 40.76,
+            "p95": 56.59,
+            "p99": 89.63,
+            "over20": 23.71
+          }
+        }
+      }
+    },
+    "limitations": "Visible hard cheek/jaw boundary removed in matching cloud close-ups on Body/Head and opposite lit side, knee directional brush streaks substantially reduced, minor inner-thigh outline traces and nail/ear alignment may remain at extreme zoom. Actual iPad acceptance pending."
   }
 }

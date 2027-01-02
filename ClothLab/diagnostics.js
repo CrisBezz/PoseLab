@@ -30,17 +30,17 @@ export function bodyTree(v,ix){
  }
  return build(tris);
 }
-export function signedSurfaceDistance(p,tree){
- let best=Infinity,sign=1;
+export function nearestSurface(p,tree){
+ let best=Infinity,sign=1,point=null,normal=null;
  function visit(node){
   if(boxDistance(p,node)>best)return;
-  if(node.items){for(const t of node.items){const q=closest(p,t.a,t.b,t.c),d=sub(p,q),d2=dot(d,d);if(d2<best){best=d2;sign=dot(d,t.n)<0?-1:1;}}return;}
+  if(node.items){for(const t of node.items){const q=closest(p,t.a,t.b,t.c),d=sub(p,q),d2=dot(d,d);if(d2<best){best=d2;sign=dot(d,t.n)<0?-1:1;point=q;normal=t.n;}}return;}
   const a=node.left,b=node.right;if(boxDistance(p,a)<=boxDistance(p,b)){visit(a);visit(b)}else{visit(b);visit(a)}
  }
- visit(tree);return Math.sqrt(best)*sign;
+ visit(tree);return {distance:Math.sqrt(best)*sign,point,normal};
 }
-export function penetrationReport(body,indices,cloth,faces,{threshold=.001}={}){
- const tree=bodyTree(body,indices);let inside=0,deepest=0,vertInside=0,centroidInside=0,total=0;const points=[];
+export const signedSurfaceDistance=(p,tree)=>nearestSurface(p,tree).distance;
+export function penetrationReport(body,indices,cloth,faces,{threshold=.001,tree=bodyTree(body,indices)}={}){let inside=0,deepest=0,vertInside=0,centroidInside=0,total=0;const points=[];
  function sample(p,kind){total++;const d=signedSurfaceDistance(p,tree);if(!Number.isFinite(d))throw Error('Body-clearance comparison failed.');
   if(d<-threshold){inside++;deepest=Math.max(deepest,-d);kind===0?vertInside++:centroidInside++;if(points.length<1500*3)points.push(...p);}
  }
