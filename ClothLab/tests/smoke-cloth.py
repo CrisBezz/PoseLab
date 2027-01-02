@@ -17,6 +17,43 @@ with sync_playwright() as p:
     page.wait_for_selector('body[data-ready=true]',timeout=90000)
     assert '37,105' in page.locator('#body-info').inner_text()
     page.tap('#use-body');page.wait_for_function("document.querySelector('#status').textContent.includes('No character sent')")
+    assert page.locator('#garment').input_value()=='tshirt-fitted' and page.locator('#finish-seams').is_checked()
+    assert '32.0 cm' in page.locator('#cuff-value').inner_text()
+    page.tap('#pattern-toggle')
+    page.locator('#cuff').evaluate("(e)=>{e.value='105';e.dispatchEvent(new Event('input'))}")
+    assert '33.6 cm' in page.locator('#cuff-value').inner_text()
+    page.tap('#apply-size');assert '33.6 cm' in page.locator('#cuff-value').inner_text()
+    page.tap('#undo-pattern');assert page.locator('#cuff').input_value()=='105'
+    page.locator('#cuff').evaluate("(e)=>{e.value='100';e.dispatchEvent(new Event('input'))}")
+    with page.expect_download() as dl:page.tap('#save-pattern')
+    pat=json.loads(dl.value.path().read_text());assert pat['name']=='ClothLab fitted T-shirt'
+    page.set_input_files('#pattern-file',{'name':'fitted.muslin','mimeType':'application/json','buffer':json.dumps(pat).encode()})
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Saved pattern opened')")
+    assert page.locator('#garment').input_value()=='tshirt-fitted'
+    page.tap('#hide-pattern');page.tap('#run');page.wait_for_function("document.querySelector('#status').textContent.includes('Drape complete')",timeout=150000)
+    assert '10 closed / 0 left open' in page.locator('#metric-list').inner_text()
+    assert '35 → 0' in page.locator('#metric-list').inner_text()
+    page.tap('#front');page.wait_for_timeout(350);page.locator('#viewport').screenshot(path='/tmp/clothlab-C8-fitted.png')
+    with page.expect_download() as dl:page.tap('#export-nom')
+    fit_before=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',fit_before,16);fm=json.loads(fit_before[ja:ja+jl])['meshes'][0]
+    page.tap('#grab-mode');page.wait_for_function("document.querySelector('#status').textContent.includes('Grab on')")
+    cv=page.locator('#viewport canvas');bb=cv.bounding_box();xx=bb['x']+bb['width']*.5;yy=bb['y']+bb['height']*.45
+    pen=context.new_cdp_session(page)
+    pen.send('Input.dispatchMouseEvent',{'type':'mousePressed','x':xx,'y':yy,'button':'left','buttons':1,'clickCount':1,'pointerType':'pen','force':.6})
+    assert page.locator('#grab-cancel').is_enabled()
+    for i in range(1,7):pen.send('Input.dispatchMouseEvent',{'type':'mouseMoved','x':xx+12*i/6,'y':yy-8*i/6,'button':'left','buttons':1,'pointerType':'pen','force':.6})
+    page.wait_for_timeout(300);pen.send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':xx+12,'y':yy-8,'button':'left','buttons':0,'clickCount':1,'pointerType':'pen'})
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Grab settled')",timeout=15000)
+    with page.expect_download() as dl:page.tap('#export-nom')
+    fit_after=dl.value.path().read_bytes()
+    def fit_fields(data):
+        _,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',data,16);m=json.loads(data[ja:ja+jl])['meshes'][0]
+        return [data[ba+m[k]['offset']:ba+m[k]['offset']+m[k]['length']] for k in ['vertices','faces','uvs','faces_uv']]
+    a1,a2=fit_fields(fit_before),fit_fields(fit_after);assert a1[0]!=a2[0] and a1[1:]==a2[1:]
+    page.tap('#grab-undo')
+    with page.expect_download() as dl:page.tap('#export-nom')
+    assert fit_fields(dl.value.path().read_bytes())==a1
+    page.select_option('#garment','tshirt')
     page.tap('#run')
     page.wait_for_function("document.querySelector('#status').textContent.includes('Drape complete')",timeout=150000)
     print('neutral tee',page.locator('#metric-list').inner_text())

@@ -1,4 +1,4 @@
-# Skin Studio · S2.2 beta
+# Skin Studio · S3.0 beta
 
 A separate PoseLab artist workspace for GNM-compatible skin materials.
 
@@ -9,7 +9,7 @@ A separate PoseLab artist workspace for GNM-compatible skin materials.
 
 The starting skin diffuse maps are derived from the licensed MakeHuman artwork; micro relief and roughness are generated artistic approximations, not measured scan data. Some anatomical placements and extreme morphs can need manual refinement. The material workflow is independent of the Head Studio predictor, requires no AI service, and does not upload character or photo data.
 
-See [source licences, exact provenance and transfer details](NOTICE.md). Run `node SkinStudio/test.mjs` and `python SkinStudio/smoke.py` from the repository root (requires Python Playwright and Chromium). S1.0 accepted by Cris on iPad including native Nomad export; S2.0 tint, paint and baked maps PASS; S2.1 repair PASS; S2.2 facial colour blending awaits physical acceptance.
+See [source licences, exact provenance and transfer details](NOTICE.md). Run `node SkinStudio/test.mjs` and `python SkinStudio/smoke.py` from the repository root (requires Python Playwright and Chromium). S1.0 accepted by Cris on iPad including native Nomad export; S2.0 tint, paint and baked maps PASS; S2.1 repair PASS; S2.2 facial colour blending PASS.
 
 ## S2 high-detail preview
 Choose **Vitruvian · HD** for an actual 4K skin atlas on each canonical model, transferred from the CC0 donor's original 4K UDIM colour, authored height and roughness. The source geometry and UVs are unchanged. The Relief button strips colour but retains material detail, and Grazing detail lighting makes the normal effect easier to inspect. Normal strength is 0–300%. NOM and GLB carry colour, normal and roughness; ZIP additionally carries the 16-bit authored height image (source height + 0.5). No geometry displacement is applied. Existing light and deep 2K presets remain available.
@@ -23,3 +23,15 @@ Targeted repair around the side cheek/jaw, inner upper thighs and knees reduces 
 
 ### S2.2 facial colour detail
 Focused blending around the nose wings, lip pigment edge and inner ear softens abrupt colour boundaries while retaining genuine lip colour, darker recesses and fine skin detail. This changes Body and Head Vitruvian colour only; all normal, roughness, height and anatomy maps remain exact S2.1 bytes. No topology or UV changes.
+
+## S3 artist materials and roughness painting
+
+S2.2 was accepted by Cris on iPad. All donor and anatomy map bytes are unchanged in S3.
+
+- **Choose skin → Import custom skin maps**. Confirm Body or Head, because tile 1001 UV coordinates differ. Choose complete square 2048 or 4096 PNG colour, RGB/RGBA tangent-space normal (+Y/OpenGL), grey roughness, and optionally exact 16-bit grayscale height. Confirm these are already authored for this GNM UV; there is no automatic donor fitting. Preview the colour atlas and validated set before Apply. Current material remains unchanged until successful validation/decode and Apply. No silently omitted channels or resizing. Data maps must be opaque and cannot include arbitrary colour-profile transforms. Roughness must use identical greyscale values in RGB; black is glossy, white is matte. Ordinary non-PoseLab ZIPs, unsupported normal conventions and differently mapped images are not automatically converted.
+- **Open Skin Studio ZIP** reopens prior Skin Studio STORE archives (baked or editable), retaining all exact skin/anatomy PNGs and normal/roughness factors. A mismatch in Body/Head is refused, as are corrupt/truncated ZIPs, unexpected entries, invalid CRCs, PNG dimensions or incompatible channel formats. A full-resolution artist-provided height map is preserved exactly in ZIP only; it does not displace the viewport or the native exported geometry. For individual map input, existing eyes/oral regions remain unchanged.
+- **Skin colour & paint → Paint channel** selects Colour or Roughness. Each has independent UV strokes, layer opacity, Undo/Redo, Clear and portable .poseskin-paint layer Save/Open, source-bound to the exact variant and source channel PNG. Colour retains its tint control and accepted S2 migrations. Pencil or mouse paints, finger navigates; regular colour mode cannot paint in Relief, but Roughness can. 4K roughness has a bounded 2K live editable preview to reduce canvas memory; baking rerenders the journals against the original full-resolution source and exports exact-size grayscale PNG, not an upsampled preview. Only the edited channels bake; other maps remain byte-exact.
+- **Save texture maps · ZIP** is the exact baked portable material, including normal and roughness factors and optional 16-bit height. **Save editable material · ZIP** retains the unmodified source maps plus both independent stroke/tint journals (validated by exact embedded source hashes), so reopening the single file from Files or iCloud Drive restores editable layers and permits further Undo/Redo/paint. No browser cache is required. These are portable *materials*, not geometry projects; use the existing Body/Head snapshot and independent NOM/GLB for evaluated geometry. All export paths keep original canonical corner UVs, topology and other anatomical materials.
+- Save/Clear edited channels before switching preset or model, or opening another material; clear only the selected channel when editing. Restore original skin preset returns the previously selected original maps and factors. An imported custom material must not follow accidentally into the other GNM atlas.
+
+Technical scope: 32 MiB per PNG, 110 MiB native image total excluding height, 192 MiB archive, 16 entries, 2 MB editable journal, 100 strokes/15,000 dabs per channel; no external resource fetch on imports. The browser's live 4K footprint and export memory are device-dependent. Physical iPad testing remains separate from cloud tablet-browser testing.

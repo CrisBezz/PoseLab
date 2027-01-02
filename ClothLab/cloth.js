@@ -1,15 +1,16 @@
-import {localGrab} from './grab.js?v=C7.0';
-import {bodyTree,penetrationReport} from './diagnostics.js?v=C7.0';
-import {checkPNG,materialExport} from './materials.js?v=C7.0';
+import {mountBoxLabMaterialSet} from './material-set-ui.js?v=C8.0';
+import {localGrab} from './grab.js?v=C8.0';
+import {bodyTree,penetrationReport} from './diagnostics.js?v=C8.0';
+import {checkPNG,materialExport} from './materials.js?v=C8.0';
 import * as T from '../Studio/vendor/three.module.js';
 import {OrbitControls} from '../Studio/vendor/OrbitControls.js?v=P7.1';
 import {download} from '../Studio/export.js?v=P6.0';
 import {readArtistSnapshot} from '../Studio/artist-workspace-handoff.js?v=P64.0';
-import {neutralGeometry} from './engine.js?v=C7.0';
-import {checkedBody,garmentExports} from './geometry.js?v=C7.0';
-import {clone,patternWithSettings,pathD,seamOptions,pairSeams,movePoint,portablePattern,GARMENTS} from './pattern.js?v=C7.0';
+import {neutralGeometry} from './engine.js?v=C8.0';
+import {checkedBody,garmentExports} from './geometry.js?v=C8.0';
+import {clone,patternWithSettings,pathD,seamOptions,pairSeams,movePoint,portablePattern,GARMENTS,sleeveCuffMm,isShirt} from './pattern.js?v=C8.0';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',status=x=>{$('status').textContent=x};
-let pendingPattern=null;let gnm,positions,sourceLabel='Neutral GNM',patterns,fabrics=[],base,kind='tshirt',worker,pendingId=0,ready=false,running=false,result=null,history=[],drag=null,playing=false,playStart=0,frameIndex=-1,dirty=true,disposed=false;
+let pendingPattern=null;let gnm,positions,sourceLabel='Neutral GNM',patterns,fabrics=[],base,kind='tshirt-fitted',worker,pendingId=0,ready=false,running=false,result=null,history=[],drag=null,playing=false,playStart=0,frameIndex=-1,dirty=true,disposed=false;
 const colors=['#92d5bc','#e9b78d','#91b9e8','#e1a6d2','#ceb9ef','#dcdc83'];
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.01,40),renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('viewport').append(renderer.domElement);
@@ -17,7 +18,7 @@ const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=tr
 scene.add(new T.HemisphereLight(0xe9f1ff,0x786c60,1.65));
 for(const [c,p,v] of [[0xfff0db,2.2,[2,3,3]],[0xc4ddff,1.2,[-2,1,2]],[0xffffff,1.5,[0,3,-3]]]){const l=new T.DirectionalLight(c,p);l.position.set(...v);scene.add(l)}
 const grid=new T.GridHelper(4,40,0x68717e,0x3b4753);scene.add(grid);
-let bodyMesh,clothMesh,marks,finishedView=false,activeMaps={},materialTicket=0;
+let bodyMesh,clothMesh,marks,finishedView=false,activeMaps={},materialTicket=0,activeMapFactors=null,boxlabMaps;
 let grabState=null,grabTree=null,grabEdit=null,grabHistory=[];
 const bodyMaterial=new T.MeshStandardMaterial({color:0x929ca9,roughness:.76,metalness:0,side:T.DoubleSide});
 let clothMaterial=new T.MeshStandardMaterial({color:0x9fd8c3,roughness:.85,metalness:0,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
@@ -57,26 +58,26 @@ function draw(now){if(disposed)return;requestAnimationFrame(draw);orbit.update()
  if(index===result.frames.length-1)stopReplay();
  }if(grabState)advanceGrab();if(dirty){renderer.render(scene,camera);dirty=false;}}
 requestAnimationFrame(draw);
-function applyFabric(){const f=fabrics.find(x=>x.id===$('fabric').value);if(!f)return;clothMaterial.color.setRGB(...f.base_color);clothMaterial.roughness=f.roughness;dirty=true;$('fabric-info').textContent=f.description+' · '+f.density_g_m2+' g/m²';}
-function refreshMaps(){const ticket=++materialTicket;applyFabric();for(const k of ['map','normalMap','roughnessMap']){clothMaterial[k]?.dispose();clothMaterial[k]=null}const slots={color:'map',normal:'normalMap',roughness:'roughnessMap'};
- for(const [k,bytes] of Object.entries(activeMaps)){if(!bytes)continue;const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));new T.TextureLoader().load(url,tx=>{URL.revokeObjectURL(url);if(ticket!==materialTicket){tx.dispose();return;}tx.colorSpace=k==='color'?T.SRGBColorSpace:T.NoColorSpace;clothMaterial[slots[k]]=tx;if(k==='color')clothMaterial.color.setRGB(1,1,1);if(k==='roughness')clothMaterial.roughness=1;clothMaterial.needsUpdate=true;dirty=true;},undefined,()=>URL.revokeObjectURL(url));}
- clothMaterial.needsUpdate=true;dirty=true;$('map-status').textContent=Object.keys(activeMaps).join(', ')||'Flat fabric';
+function applyFabric(){const f=fabrics.find(x=>x.id===$('fabric').value);if(!f)return;clothMaterial.color.setRGB(...f.base_color);clothMaterial.roughness=f.roughness;dirty=true;$('fabric-info').textContent=f.description+' · '+f.density_g_m2+' g/m²';$('fabric-physics').textContent='Solver coefficients · stretch '+f.stretch+' · bend '+f.bend+' · shear '+f.shear;}
+function refreshMaps(){const ticket=++materialTicket;applyFabric();clothMaterial.normalScale.set(activeMapFactors?.normal??1,activeMapFactors?.normal??1);if(activeMapFactors)clothMaterial.roughness=activeMapFactors.roughness;for(const k of ['map','normalMap','roughnessMap']){clothMaterial[k]?.dispose();clothMaterial[k]=null}const slots={color:'map',normal:'normalMap',roughness:'roughnessMap'};
+ for(const [k,bytes] of Object.entries(activeMaps)){if(!bytes)continue;const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));new T.TextureLoader().load(url,tx=>{URL.revokeObjectURL(url);if(ticket!==materialTicket){tx.dispose();return;}tx.colorSpace=k==='color'?T.SRGBColorSpace:T.NoColorSpace;clothMaterial[slots[k]]=tx;if(k==='color')clothMaterial.color.setRGB(1,1,1);if(k==='roughness')clothMaterial.roughness=activeMapFactors?.roughness??1;clothMaterial.needsUpdate=true;dirty=true;},undefined,()=>URL.revokeObjectURL(url));}
+ clothMaterial.needsUpdate=true;dirty=true;$('map-status').textContent=(Object.keys(activeMaps).join(', ')||'Flat fabric')+(activeMapFactors?' · roughness '+Math.round(activeMapFactors.roughness*100)+'% / normal '+Math.round(activeMapFactors.normal*100)+'%':'');
 }
 function showResult(r){
  stopReplay();clearMesh(clothMesh);clearMesh(marks);result=r;grabEdit=null;grabHistory=[];grabTree=null;setGrabMode(false);const mesh=chosenMesh();clothMesh=new T.Mesh(renderedGeometry(mesh,mesh.positions),clothMaterial);scene.add(clothMesh);
- marks=new T.Points(new T.BufferGeometry(),markMaterial);scene.add(marks);frameIndex=r.frames.length-1;activeMaps=r.material?{color:r.material}:{};refreshMaps();updateFrame(frameIndex);showMetrics(r);dirty=true;syncControls();status('Drape complete · inspect the fit, then export or adjust the pattern.');
+ marks=new T.Points(new T.BufferGeometry(),markMaterial);scene.add(marks);frameIndex=r.frames.length-1;activeMaps=r.material?{color:r.material}:{};activeMapFactors=null;boxlabMaps?.clear();refreshMaps();updateFrame(frameIndex);showMetrics(r);dirty=true;syncControls();status(r.finish.skipped.length&&$('finish-seams').checked?'Drape complete · '+r.finish.closed.length+'/'+(r.finish.closed.length+r.finish.skipped.length)+' sewn; remaining seams stay open. Try Fine mesh or adjust fit.':'Drape complete · inspect the fit, then export or adjust the pattern.');
 }
 function showMetrics(r){
  const m=$('metric-list');m.replaceChildren();const add=(name,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=value;m.append(dt,dd);};
- const mesh=chosenMesh();add('Cloth mesh',mesh.positions.length/3+' verts / '+mesh.faceIndices.length/3+' tris');add('Seam finish',r.finish.closed.length+' closed / '+r.finish.skipped.length+' left open');add('Welded vertices',String(mesh!==r.mesh?r.finish.merged:0));if(r.finish.refined?.length)add('Armhole refinement',r.finish.refined.length+' repaired, '+r.finish.maxMoveMm.toFixed(2)+' mm max weld move');if(r.finish.winding?.flipped)add('Face orientation',r.finish.winding.flipped+' faces corrected');if(r.finish.fairing){add('Sleeve fairing',r.finish.fairing.before.mean.toFixed(0)+'° → '+r.finish.fairing.after.mean.toFixed(0)+'° mean seam bend');add('Local cloth crossings',r.finish.fairing.crossingsBefore+' → '+r.finish.fairing.crossingsAfter+' local pairs');}else if(r.finish.fairingRefusal)add('Sleeve fairing','Not applied · original weld retained');if(mesh===grabEdit?.mesh)add('Local grab',grabEdit.stats.active+' particles · '+grabEdit.stats.meanMs.toFixed(1)+' ms / step');if(mesh===grabEdit?.mesh)add('Dense contact check',grabEdit.stats.denseSamples+' samples');add('Sewing constraints',String(r.summary.stitch_constraint_count));add('Max seam gap (solver)',r.summary.stitch_gap_max_mm.toFixed(2)+' mm');add('Mean stretch error (solver)',(r.summary.stretch_error_mean_ratio*100).toFixed(1)+'%');add('Waist pins',String(r.summary.pinned_particle_count));const diag=chosenDiag(mesh);add('Body depth samples',diag.inside+' / '+diag.total);add('Max estimated penetration',diag.deepestMm.toFixed(2)+' mm');add('Fabric mass',(r.summary.fabric_mass_kg*1000).toFixed(1)+' g');add('Self-contact pairs (solver)',String(r.selfContacts));add('Physics calculation',(r.solveMs/1000).toFixed(2)+' s');
+ const mesh=chosenMesh();add('Cloth mesh',mesh.positions.length/3+' verts / '+mesh.faceIndices.length/3+' tris');add('Seam finish',r.finish.closed.length+' closed / '+r.finish.skipped.length+' left open');add('Welded vertices',String(mesh!==r.mesh?r.finish.merged:0));if(r.finish.refined?.length)add('Seam refinement',r.finish.refined.length+' repaired, '+r.finish.maxMoveMm.toFixed(2)+' mm max weld move');if(r.finish.winding?.flipped)add('Face orientation',r.finish.winding.flipped+' faces corrected');if(r.finish.fairing){add('Sleeve fairing',r.finish.fairing.before.mean.toFixed(0)+'° → '+r.finish.fairing.after.mean.toFixed(0)+'° mean seam bend');add('Local cloth crossings',r.finish.fairing.crossingsBefore+' → '+r.finish.fairing.crossingsAfter+' local pairs');}else if(r.finish.fairingRefusal)add('Sleeve fairing','Not applied · original weld retained');if(mesh===grabEdit?.mesh)add('Local grab',grabEdit.stats.active+' particles · '+grabEdit.stats.meanMs.toFixed(1)+' ms / step');if(mesh===grabEdit?.mesh)add('Dense contact check',grabEdit.stats.denseSamples+' samples');add('Sewing constraints',String(r.summary.stitch_constraint_count));add('Max seam gap (solver)',r.summary.stitch_gap_max_mm.toFixed(2)+' mm');add('Mean stretch error (solver)',(r.summary.stretch_error_mean_ratio*100).toFixed(1)+'%');add('Waist pins',String(r.summary.pinned_particle_count));const diag=chosenDiag(mesh);add('Body depth samples',diag.inside+' / '+diag.total);add('Max estimated penetration',diag.deepestMm.toFixed(2)+' mm');add('Fabric mass',(r.summary.fabric_mass_kg*1000).toFixed(1)+' g');add('Self-contact pairs (solver)',String(r.selfContacts));add('Solver iterations',String(r.iterations??12));add('Physics calculation',(r.solveMs/1000).toFixed(2)+' s');
  $('metrics').hidden=false;const warning=diag.inside>0||r.summary.stitch_gap_max_mm>5||r.finish.skipped.length>0||!!r.finish.fairingRefusal;
  $('fit-warning').textContent=warning?'Fit needs review. Clearance shows red sampled locations deeper than 1 mm; large seam gaps or crossing folds may remain. This is a static beta result, not collision-free certification.':'Sampled body clearance and sewing look encouraging. Inspect visually; sampled clearance is not continuous collision certification.';
 }
-function invalidate(){stopReplay();cancelGrab();setGrabMode(false);grabEdit=null;grabHistory=[];grabTree=null;result=null;clearMesh(clothMesh);clothMesh=null;clearMesh(marks);marks=null;$('metrics').hidden=true;dirty=true;syncControls()}
-function settings(){return {width:+$('width').value/100,length:+$('length').value/100,waistPins:$('waist').checked,fabric:$('fabric').value,print:$('print').value,spacing:+$('spacing').value,steps:+$('steps').value}}
+function invalidate(){stopReplay();cancelGrab();setGrabMode(false);grabEdit=null;grabHistory=[];grabTree=null;result=null;activeMapFactors=null;boxlabMaps?.clear();clearMesh(clothMesh);clothMesh=null;clearMesh(marks);marks=null;$('metrics').hidden=true;dirty=true;syncControls()}
+function settings(){return {width:+$('width').value/100,length:+$('length').value/100,cuff:isShirt(kind)?+$('cuff').value/100:1,settle:$('settle-quality').value,waistPins:$('waist').checked,fabric:$('fabric').value,print:$('print').value,spacing:+$('spacing').value,steps:+$('steps').value}}
 function syncControls(){
  const busy=running||!!grabState;
- for(const id of ['garment','width','length','fabric','spacing','steps','waist','print','use-body','neutral','reset-pattern','reset-drape','apply-size','edit-pattern','save-pattern','open-pattern','remove-choice','remove-seam','seam-a','seam-b','sew','reverse-seam'])$(id).disabled=!ready||busy;
+ for(const id of ['garment','width','length','cuff','fabric','spacing','steps','settle-quality','waist','print','use-body','neutral','reset-pattern','reset-drape','apply-size','edit-pattern','save-pattern','open-pattern','remove-choice','remove-seam','seam-a','seam-b','sew','reverse-seam'])$(id).disabled=!ready||busy;
  $('run').disabled=!ready||busy||!positions||!base;$('cancel').disabled=!running;$('undo-pattern').disabled=busy||!history.length;
  for(const id of ['play','final','reset-drape','export-obj','export-glb','export-nom','finish-seams','color-file','normal-file','roughness-file','reset-maps'])$(id).disabled=busy||!result;
  $('grab-mode').disabled=busy||!result||!result.finish.mesh||result.finish.skipped.length>0;
@@ -85,11 +86,11 @@ function syncControls(){
  $('grab-cancel').disabled=!grabState;
  $('grab-radius').disabled=busy||!result;
  $('grab-hold').disabled=busy||!result;
- $('width-value').textContent=$('width').value+'%';$('length-value').textContent=$('length').value+'%';$('waist-row').hidden=kind!=='skirt';
- $('apply-size').disabled=!ready||running||(+ $('width').value===100&&+ $('length').value===100);
+ $('width-value').textContent=$('width').value+'%';$('length-value').textContent=$('length').value+'%';$('waist-row').hidden=kind!=='skirt';$('cuff-row').hidden=!isShirt(kind);$('placement-note').textContent=kind==='tshirt-fitted'?'Calibrated sleeve wrap for standing GNM. Fine 25 mm recommended for reliable seams. Exact body collider; posed/custom fits need review.':'Original wrap; inspect fit on posed bodies.';if(base&&isShirt(kind))$('cuff-value').textContent=(sleeveCuffMm(base)*(+$('width').value/100)*(+$('cuff').value/100)/10).toFixed(1)+' cm';
+ $('apply-size').disabled=!ready||running||(+ $('width').value===100&&+ $('length').value===100&&+ $('cuff').value===100);boxlabMaps?.sync();
 }
-function remember(){if(base){history.push({base:clone(base),width:$('width').value,length:$('length').value});if(history.length>25)history.shift();}}
-function selectStarter(value){kind=value;base=clone(patterns[value]);history=[];$('width').value=100;$('length').value=100;$('waist').checked=true;invalidate();renderPattern();syncControls();status(GARMENTS[kind]+' selected. Edit pattern or Run drape.')}
+function remember(){if(base){history.push({base:clone(base),width:$('width').value,length:$('length').value,cuff:$('cuff').value});if(history.length>25)history.shift();}}
+function selectStarter(value){kind=value;base=clone(patterns[value]);history=[];$('finish-seams').checked=kind==='tshirt-fitted';$('width').value=100;$('length').value=100;$('cuff').value=100;$('waist').checked=true;invalidate();renderPattern();syncControls();status(GARMENTS[kind]+' selected. Edit pattern or Run drape.')}
 function setPatternVisible(visible){$('pattern-pane').hidden=!visible;$('stage').classList.toggle('pattern-open',visible);$('pattern-toggle').setAttribute('aria-pressed',String(visible));if(visible)renderPattern();dirty=true;}
 function element(name,attrs={},parent){const e=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(parent)parent.append(e);return e;}
 function rebuildSeams(){
@@ -104,7 +105,7 @@ function renderPattern(){
  const all=p.pieces.flatMap(o=>[o.outline.start,...o.outline.segments.flatMap(x=>[x.to,...(x.c1?[x.c1]:[]),...(x.c2?[x.c2]:[])])]);
  const lo=[Math.min(...all.map(x=>x[0])),Math.min(...all.map(x=>x[1]))],hi=[Math.max(...all.map(x=>x[0])),Math.max(...all.map(x=>x[1]))],pad=60;
  if(!drag)svg.setAttribute('viewBox',[lo[0]-pad,-hi[1]-pad,hi[0]-lo[0]+pad*2,hi[1]-lo[1]+pad*2].join(' '));
- const root=element('g',{transform:'scale(1 -1)'},svg),canDrag=+ $('width').value===100&&+ $('length').value===100&&!running;
+ const root=element('g',{transform:'scale(1 -1)'},svg),canDrag=+ $('width').value===100&&+ $('length').value===100&&+ $('cuff').value===100&&!running;
  const palette=new Map();p.sewing.forEach((s,i)=>[s.a,s.b].forEach(x=>palette.set(x.piece+'|'+x.seam,colors[i%colors.length])));
  for(const [i,part] of p.pieces.entries()){
   element('path',{d:pathD(part.outline),fill:colors[i%colors.length]+'29',stroke:colors[i%colors.length], 'stroke-width':3,'vector-effect':'non-scaling-stroke'},root);
@@ -124,11 +125,11 @@ function svgPoint(e){const svg=$('pattern-view'),p=svg.createSVGPoint();p.x=e.cl
 const svg=$('pattern-view');
 svg.addEventListener('pointerdown',e=>{const t=e.target;if(running||!t.dataset?.piece||drag)return;e.preventDefault();drag={base:clone(base),piece:t.dataset.piece,index:+t.dataset.index,id:e.pointerId,moved:false};svg.setPointerCapture(e.pointerId);});
 svg.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;e.preventDefault();try{if(!drag.moved)invalidate();base=movePoint(drag.base,drag.piece,drag.index,svgPoint(e));drag.moved=true;renderPattern()}catch(err){status(err.message)}});
-function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;const old=drag;drag=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);if(cancel)base=old.base;else if(old.moved){history.push({base:old.base,width:'100',length:'100'});status('Outline point updated. Run drape to validate and sew the edited pattern.');}renderPattern();}
+function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;const old=drag;drag=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);if(cancel)base=old.base;else if(old.moved){history.push({base:old.base,width:'100',length:'100',cuff:'100'});status('Outline point updated. Run drape to validate and sew the edited pattern.');}renderPattern();}
 svg.addEventListener('pointerup',e=>endDrag(e,false));svg.addEventListener('pointercancel',e=>endDrag(e,true));svg.addEventListener('lostpointercapture',e=>{if(drag)endDrag(e,true)});
 function terminate(){if(worker){worker.terminate();worker=null;}}
 function spawnWorker(){
- terminate();const w=new Worker(new URL('./solver.js?v=C7.0',import.meta.url),{type:'module'});worker=w;
+ terminate();const w=new Worker(new URL('./solver.js?v=C8.0',import.meta.url),{type:'module'});worker=w;
  w.onerror=()=>{if(w!==worker)return;running=false;ready=false;terminate();syncControls();status('Cloth engine failed. Reload ClothLab to retry.');};
  w.onmessage=e=>{
   if(worker!==w||e.data.id!==pendingId)return;
@@ -136,7 +137,7 @@ function spawnWorker(){
   if(!d.ok){running=false;pendingPattern=null;syncControls();status(d.error);return}
   if(d.patterns){patterns=d.patterns;fabrics=d.fabrics;if(!base){base=clone(patterns[kind]);$('fabric').replaceChildren(...fabrics.map(f=>new Option(f.name,f.id)));$('fabric').value='cotton_poplin';applyFabric();renderPattern();}ready=true;syncControls();if(gnm){document.body.dataset.ready='true';status('Ready · choose a garment and Run drape.');}}
   else if(d.validated&&pendingPattern){
-    const p=pendingPattern;pendingPattern=null;running=false;kind=p.kind;base=p.base;history=[];$('garment').value=kind;$('width').value=100;$('length').value=100;$('waist').checked=p.waistPins;
+    const p=pendingPattern;pendingPattern=null;running=false;kind=p.kind;base=p.base;history=[];$('finish-seams').checked=kind==='tshirt-fitted';$('garment').value=kind;$('width').value=100;$('length').value=100;$('cuff').value=100;$('waist').checked=p.waistPins;
     invalidate();renderPattern();syncControls();status('Saved pattern opened. Run drape on the current character.');
   }
   else if(d.result){running=false;showResult(d.result)}
@@ -156,10 +157,10 @@ $('wire').onclick=()=>{const on=$('wire').getAttribute('aria-pressed')!=='true';
 $('inspect').onclick=()=>{const on=$('inspect').getAttribute('aria-pressed')!=='true';$('inspect').setAttribute('aria-pressed',String(on));if(marks)marks.visible=on&&frameIndex===result.frames.length-1;dirty=true};
 $('pattern-toggle').onclick=()=>setPatternVisible($('pattern-pane').hidden);$('hide-pattern').onclick=()=>setPatternVisible(false);$('edit-pattern').onclick=()=>setPatternVisible(true);
 $('garment').onchange=()=>selectStarter($('garment').value);$('reset-pattern').onclick=()=>selectStarter(kind);
-for(const id of ['width','length'])$(id).oninput=()=>{invalidate();renderPattern();status('Pattern size changed. Run drape to preview the new fit.')};
-for(const id of ['waist','fabric','spacing','steps','print'])$(id).onchange=()=>{invalidate();applyFabric();status('Drape settings changed. Run drape.');};
-$('apply-size').onclick=()=>{remember();base=patternWithSettings(base,{...settings(),waistPins:false});$('width').value=100;$('length').value=100;invalidate();renderPattern();status('Size committed to the editable outline.');};
-$('undo-pattern').onclick=()=>{const last=history.pop();if(!last)return;base=last.base;$('width').value=last.width;$('length').value=last.length;invalidate();renderPattern();status('Previous pattern restored. Run drape again.');};
+for(const id of ['width','length','cuff'])$(id).oninput=()=>{invalidate();renderPattern();status('Pattern size changed. Run drape to preview the new fit.')};
+for(const id of ['waist','fabric','spacing','steps','print','settle-quality'])$(id).onchange=()=>{invalidate();applyFabric();status('Drape settings changed. Run drape.');};
+$('apply-size').onclick=()=>{remember();base=patternWithSettings(base,{...settings(),waistPins:false});$('width').value=100;$('length').value=100;$('cuff').value=100;invalidate();renderPattern();status('Size committed to the editable outline.');};
+$('undo-pattern').onclick=()=>{const last=history.pop();if(!last)return;base=last.base;$('width').value=last.width;$('length').value=last.length;$('cuff').value=last.cuff??100;invalidate();renderPattern();status('Previous pattern restored. Run drape again.');};
 $('remove-seam').onclick=()=>{const id=$('remove-choice').value;if(!id)return;remember();base.sewing=base.sewing.filter(s=>s.id!==id);invalidate();renderPattern();status('Seam relation removed. Choose free edges to sew again.');};
 $('sew').onclick=()=>{try{const next=pairSeams(base,$('seam-a').value,$('seam-b').value,$('reverse-seam').checked);remember();base=next;invalidate();renderPattern();status('Seam added. Run drape to check the sewn result.')}catch(e){status(e.message)}};
 $('save-pattern').onclick=()=>{try{const p=patternWithSettings(base,settings());download(new TextEncoder().encode(JSON.stringify(p,null,2)),GARMENTS[kind].replaceAll(' ','-')+'.muslin','application/json');status('Saved actual 2D pattern and seam recipe.')}catch(e){status(e.message)}};
@@ -171,10 +172,10 @@ $('pattern-file').onchange=async e=>{
 };
 $('neutral').onclick=()=>{setBody(gnm.positions,'Neutral GNM');status('Neutral GNM loaded. Run drape.');};
 $('use-body').onclick=async()=>{try{const snap=await readArtistSnapshot('cloth');if(running)return;if(!snap)throw Error('No character sent yet. Send from Body Studio first.');setBody(snap.positions,snap.name||'Body Studio character');status('Exact Body Studio character loaded. Run drape; strongly bent poses may require corrections.')}catch(e){status(e.message)}};
-for(const id of ['obj','glb','nom'])$('export-'+id).onclick=()=>{if(!result||running||grabState)return;try{const mesh=chosenMesh();let bytes=garmentExports(mesh)[id];if(id!=='obj')bytes=materialExport(bytes,id,activeMaps,fabrics.find(f=>f.id===$('fabric').value).roughness,fabrics.find(f=>f.id===$('fabric').value).base_color);download(bytes,'ClothLab-'+kind+'.'+id,{obj:'text/plain',glb:'model/gltf-binary',nom:'application/x-nomad-sculpt'}[id]);status(id.toUpperCase()+' exported · final triangles and pattern UVs, garment only.')}catch(e){status(e.message)}};
+for(const id of ['obj','glb','nom'])$('export-'+id).onclick=()=>{if(!result||running||grabState)return;try{const mesh=chosenMesh();let bytes=garmentExports(mesh)[id];if(id!=='obj')bytes=materialExport(bytes,id,activeMaps,fabrics.find(f=>f.id===$('fabric').value).roughness,fabrics.find(f=>f.id===$('fabric').value).base_color,activeMapFactors);download(bytes,'ClothLab-'+kind+'.'+id,{obj:'text/plain',glb:'model/gltf-binary',nom:'application/x-nomad-sculpt'}[id]);status(id.toUpperCase()+' exported · final triangles and pattern UVs, garment only.')}catch(e){status(e.message)}};
 $('finish-seams').onchange=()=>{if(result){setGrabMode(false);stopReplay();updateFrame(result.frames.length-1);showMetrics(result)}};
-$('reset-maps').onclick=()=>{if(result){activeMaps=result.material?{color:result.material}:{};refreshMaps()}};
-for(const k of ['color','normal','roughness'])$(k+'-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!result||running)return;const current=result;try{if(file.size>32*1024*1024)throw Error('Map exceeds 32 MiB.');const bytes=new Uint8Array(await file.arrayBuffer());checkPNG(bytes);const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));if(k==='roughness'){const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,c.width,c.height).data;if(pixels.some((x,i)=>i%4===0&&(x!==pixels[i+1]||x!==pixels[i+2]))) {image.close();throw Error('Use a grayscale roughness PNG, not a packed ORM texture.');}}image.close();if(result!==current||running)return;activeMaps={...activeMaps,[k]:bytes};refreshMaps();status(k+' map applied to the existing garment UV atlas.');}catch(e){status(e.message)}};
+$('reset-maps').onclick=()=>{if(result){activeMaps=result.material?{color:result.material}:{};activeMapFactors=null;boxlabMaps?.clear();refreshMaps()}};
+for(const k of ['color','normal','roughness'])$(k+'-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||!result||running)return;const current=result;try{if(file.size>32*1024*1024)throw Error('Map exceeds 32 MiB.');const bytes=new Uint8Array(await file.arrayBuffer());checkPNG(bytes);const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}));if(k==='roughness'){const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,c.width,c.height).data;if(pixels.some((x,i)=>i%4===0&&(x!==pixels[i+1]||x!==pixels[i+2]))) {image.close();throw Error('Use a grayscale roughness PNG, not a packed ORM texture.');}}image.close();if(result!==current||running)return;activeMaps={...activeMaps,[k]:bytes};if(activeMapFactors&&(k==='normal'||k==='roughness'))activeMapFactors={...activeMapFactors,[k]:1};boxlabMaps?.clear();refreshMaps();status(k+' map applied to the existing garment UV atlas.');}catch(e){status(e.message)}};
 
 const grabRay=new T.Raycaster(),grabNdc=new T.Vector2(),grabPlane=new T.Plane(),grabPoint=new T.Vector3(),grabCanvas=renderer.domElement;
 function setGrabMode(on){
@@ -239,4 +240,5 @@ $('grab-undo').onclick=()=>{if(grabState||!grabHistory.length)return;grabEdit=gr
 $('grab-reset').onclick=()=>{if(grabState||!grabEdit)return;grabHistory.push(grabEdit);grabEdit=null;stopReplay();updateFrame(result.frames.length-1);showMetrics(result);syncControls();status('Original finished drape restored.');};
 
 window.addEventListener('pagehide' ,()=>{disposed=true;terminate();});
+boxlabMaps=mountBoxLabMaterialSet({mount:$('color-file').closest('label'),getResult:()=>result,getTicket:()=>materialTicket,isBusy:()=>running||!!grabState,commit:(maps,factors)=>{activeMaps=maps;activeMapFactors=factors;refreshMaps();},status});
 (async()=>{try{gnm=await neutralGeometry();setBody(gnm.positions,'Neutral GNM');spawnWorker();}catch(e){status(e.message)}})();

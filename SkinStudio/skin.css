@@ -2,3 +2,4 @@
 #skinPaintColor,#skinToneColor{width:56px;height:36px;border:1px solid var(--line);border-radius:8px;background:#303a46}
 #skinPaintPreview{width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;margin-top:5px}
 #skinPaintPreview[hidden]{display:none}
+#customMaterial{margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:8px}#customMaterial label{display:block;margin:8px 0;font-size:12px}#customMaterial input[type=file]{display:block;width:100%;max-width:100%;font-size:11px;margin-top:4px}#skinPaint [hidden],#customMaterial [hidden]{display:none!important}

@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PoseLab · ClothLab</title>
 <meta name="theme-color" content="#171c25">
-<link rel="stylesheet" href="./cloth.css?v=C7.0">
+<link rel="stylesheet" href="./cloth.css?v=C8.0">
 </head>
 <body>
 <header>
- <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C7 beta</small></div></div>
+ <div class="brand"><span class="mark">◫</span><div><strong>ClothLab</strong><small>PoseLab Studio · C8 beta</small></div></div>
  <nav aria-label="Workspaces"><a href="../Studio/">Body Studio</a><a href="../HeadStudio/">Head</a><a href="../HairLab/">Hair</a></nav>
 </header>
 <main>
@@ -39,10 +39,10 @@
   </section>
   <section class="card">
    <h2>02 · Pattern</h2>
-   <label>Starter<select id="garment"><option value="tshirt">T-shirt · 4 panels</option><option value="vest">Sleeveless top · 2 panels</option><option value="skirt">Pleated skirt · 2 panels</option></select></label>
+   <label>Starter<select id="garment"><option value="tshirt-fitted" selected>Fitted T-shirt · rounded sleeves</option><option value="tshirt">Legacy T-shirt · flat sleeves</option><option value="vest">Sleeveless top · 2 panels</option><option value="skirt">Pleated skirt · 2 panels</option></select></label>
    <label><span>Pattern width <output id="width-value">100%</output></span><input id="width" type="range" min="70" max="135" value="100" step="1"></label>
    <label><span>Panel length <output id="length-value">100%</output></span><input id="length" type="range" min="65" max="140" value="100" step="1"></label>
-   <button id="apply-size" class="wide">Apply size to pattern</button>
+   <label id="cuff-row"><span>Sleeve cuff circumference <output id="cuff-value">32.0 cm</output></span><input id="cuff" type="range" min="85" max="135" value="100" step="1"></label><button id="apply-size" class="wide">Apply size to pattern</button>
    <label id="waist-row" hidden class="check"><input id="waist" type="checkbox" checked>Hold skirt waist (2 point pins)</label>
    <details id="sewing-controls"><summary>Seam connections</summary>
     <label>Existing seam<select id="remove-choice"></select></label><button id="remove-seam" class="wide">Remove selected connection</button>
@@ -57,11 +57,11 @@
   <section class="card">
    <h2>03 · Drape</h2>
    <label>Fabric<select id="fabric"></select></label>
-   <p id="fabric-info" class="hint"></p>
+   <p id="fabric-info" class="hint"></p><p id="fabric-physics" class="hint"></p><p id="placement-note" class="hint"></p>
    <label>Fabric surface<select id="print"><option value="none">Flat colour (fast)</option><option value="plain">Fine weave</option><option value="stripes">Stripes</option><option value="checks">Checks</option><option value="denim_twill">Denim twill</option></select></label>
    <label>Mesh spacing<select id="spacing"><option value="45">Draft · 45 mm</option><option value="35">Standard · 35 mm</option><option value="25" selected>Fine · 25 mm (best fit)</option></select></label>
    <label>Simulation duration<select id="steps"><option value="80">Short · 80 steps</option><option value="140" selected>Standard · 140 steps</option><option value="220">Long · 220 steps</option></select></label>
-   <div class="button-row"><button id="run" class="primary" disabled>Run drape</button><button id="cancel" disabled>Cancel</button></div>
+   <label>Constraint quality<select id="settle-quality"><option value="standard">Standard · 12 iterations</option><option value="firm">Extra settling · 18 iterations</option></select></label><div class="button-row"><button id="run" class="primary" disabled>Run drape</button><button id="cancel" disabled>Cancel</button></div>
    <div class="button-row"><button id="play" disabled>Replay drape</button><button id="final" disabled>Final</button><button id="reset-drape" disabled>Clear</button></div>
    <p class="hint">Runs the real local PBD solver. Replay shows recorded simulation frames, not a second animation.</p>
    <div id="metrics" hidden><dl id="metric-list"></dl><p id="fit-warning"></p></div>
@@ -73,7 +73,7 @@
    <label class="check"><input id="grab-hold" type="checkbox">Hold pulled point during release</label>
    <div class="button-row"><button id="grab-undo" disabled>Undo grab</button><button id="grab-reset" disabled>Reset cloth</button></div>
    <p class="hint">When all seams can be safely welded, Pencil/mouse can pull a local stitched patch against the static body. Finger or background orbits. Release runs 10 relaxation steps; Hold preserves the pulled point through those steps. No moving-body or continuous self-collision proof.</p>
-   <label class="check"><input id="finish-seams" type="checkbox">Weld safely matched seams</label>
+   <label class="check"><input id="finish-seams" type="checkbox" checked>Weld safely matched seams</label>
    <p class="hint">Welded preview/export corrects face winding and safely smooths shirt sleeve transitions; replay retains original solver particles. Unmatched seams remain open with a count.</p>
    <details><summary>Material maps</summary><p id="map-status">Flat fabric</p><p class="hint">Use PNG maps (up to 2K) for this packed garment atlas. Normal: OpenGL; roughness: grayscale.</p><label>Colour <input type="file" accept="image/png" id="color-file"></label><label>Normal <input type="file" accept="image/png" id="normal-file"></label><label>Roughness <input type="file" accept="image/png" id="roughness-file"></label><button id="reset-maps" class="wide">Reset fabric maps</button></details>
    <div class="button-row"><button id="export-obj" disabled>OBJ</button><button id="export-glb" disabled>GLB</button><button id="export-nom" disabled>NOM</button></div>
@@ -82,5 +82,5 @@
   <details class="card help"><summary>About this beta</summary><p>Muslin 2.7.0 (MIT), local WebAssembly. Genuine GNM Body v4. Collision check samples vertices and triangle centroids against the oriented body surface; it does not guarantee continuous clearance. Skirt tethers are explicit static pins. No body morph, animation, cloth retopology or automatic fit is implied.</p><a href="https://github.com/opencodepers/muslin/tree/45d89f1" target="_blank" rel="noopener">Muslin source</a></details>
  </aside>
 </main>
-<script type="module" src="./cloth.js?v=C7.0"></script>
+<script type="module" src="./cloth.js?v=C8.0"></script>
 </body></html>

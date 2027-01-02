@@ -1,3 +1,8 @@
+# 2027-01-02 · S3 / C8 next validation
+- S2.2 device PASS recorded. C8 improves underlying collar/cuff fit and genuine wrap pose, not merely seam counters; new fitted standing neutral Fine default, legacy preserved. Check device visually then improve custom patterns/pose collision and full editable garment materials/projects. Imported BoxLab baked maps, no arbitrary projection.
+- S3 exact portable custom maps and independent roughness painting. Test device 2K/4K authoring, reopen and Nomad before heavier assets or separate sculpt-height workflows. Preserve same canonical Body/Head UVs and existing accepted maps/painting.
+- Other workspaces frozen during these milestones.
+
 # 2027-01-02 · S2.1 and C5/C6 accepted
 - Repairs and interactive grab PASS. Remaining iPad request: finer nose/lip/ear colour blending and visible sleeve-to-body surface transition. Scope S2.2 to localized colour only, preserve exact S2.1 relief/roughness/height and accepted paint. Scope C7 to actual smooth armhole geometry and consistent winding, preserve raw drape, contact/export and existing live grab. Next builds based on artist feedback, not new unrelated features.
 

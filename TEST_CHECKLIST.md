@@ -1,3 +1,9 @@
+# S3 / C8 device acceptance
+- [x] 2 Jan 11:40 AEST: S2.2 texture repair PASS.
+- [ ] ClothLab C8: Fitted T-shirt → Fine → Run drape. Inspect underarms and sleeves, verify no hanging flaps, seam closure and actual viewport not just counters. Try jersey, cuff size +5% and Extra settle; check Pencil grab/export. Draft/coarse and non-neutral cases still beta.
+- [ ] ClothLab Material maps: after drape, import a BoxLab baked material ZIP; inspect supported channels and review, Apply then export NOM/GLB. Cancel/reset must preserve/recover previous fabric.
+- [ ] Skin Studio S3: import/reopen a same-atlas Skin Studio ZIP or local matching PNG maps; select roughness paint, paint a small patch, Undo/Redo. Save editable material ZIP then reopen and continue adjusting both channels. Native NOM and baked ZIP. Original preset restore; wrong atlas refusal. Try 2K first then Vitruvian 4K if desired.
+
 # S2.2 / C7 device acceptance
 - [x] 2 Jan 11:22 AEST: S2.1 repairs PASS; C5/C6 Grab cloth beta PASS. iPad screenshot reports 61 local particles, 4.8 ms/step, 10 closed/0 open seams but visible sleeve fold. Preserve accepted paint/exports/grab.
 - [ ] Vitruvian Body and Head: inspect actual nose wings, lip border and ear closeups. Colour should transition more naturally with lip/nostril pigment preserved, no changes to existing normal/roughness/height maps. Previous paint files from S2.0 or S2.1 should reopen on matching corrected atlas, with source migration notice.

@@ -1,9 +1,9 @@
-import {orientWelded,fairArmholes} from './seam-fairing.js?v=C7.0';
-import {finishSeams} from './finish.js?v=C7.0';
+import {orientWelded,fairArmholes} from './seam-fairing.js?v=C8.0';
+import {finishSeams} from './finish.js?v=C8.0';
 import {createEngine} from './engine.js?v=C1.0';
-import {garmentPattern,patternWithSettings,GARMENTS} from './pattern.js?v=C1.0';
+import {garmentPattern,patternWithSettings,GARMENTS,isShirt} from './pattern.js?v=C8.0';
 import {checkedBody,bodyOffset,importedAvatar,translatePositions,validateResult,meshFromResult} from './geometry.js?v=C1.0';
-import {penetrationReport} from './diagnostics.js?v=C7.0';
+import {penetrationReport} from './diagnostics.js?v=C8.0';
 // Pure functions also used by the numeric regression; the only simulation is
 // the pinned MIT Muslin core for the drape; local interactive finish is separate.
 export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
@@ -13,8 +13,12 @@ export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
  const pattern=patternWithSettings(base,settings),offset=bodyOffset(positions,neutral),avatar=importedAvatar(positions,indices,offset);
  e.loadPattern(JSON.stringify(pattern));const issues=e.validation();
  if(issues.length)throw Error('Pattern: '+issues.slice(0,3).map(x=>x.message).join('; '));
+ const fitted=kind==='tshirt-fitted',iterations=settings.settle==='firm'?18:12;
+ // The exact imported GNM remains the collider. Only Muslin's real built-in
+ // avatar wrap initializer changes for the calibrated fitted garment.
+ const placement=fitted?{poseBlend:{from:'a_pose',to:'t_pose',t:.45},avatarMeasurements:{height_cm:174,chest_cm:98,waist_cm:82,hip_cm:100}}:{};
  const started=performance.now();
- const r=e.simulate({template:kind==='skirt'?'ensemble':'tshirt',avatar:true,steps:settings.steps,spacingMm:settings.spacing,iterations:12,substeps:1,fabric:settings.fabric,selfCollision:true,importedAvatar:avatar,frames:true,frameStride:Math.ceil(settings.steps/20)});
+ const r=e.simulate({template:kind==='skirt'?'ensemble':'tshirt',avatar:true,steps:settings.steps,spacingMm:settings.spacing,iterations,substeps:1,...placement,fabric:settings.fabric,selfCollision:true,importedAvatar:avatar,frames:true,frameStride:Math.ceil(settings.steps/20)});
  const solveMs=performance.now()-started;validateResult(r);
  if(r.avatarMesh?.source!=='imported'||r.avatarMesh.positions.length!==positions.length||r.avatarMesh.indices.length!==indices.length)throw Error('Simulation did not use the selected GNM collider.');
  for(let i=0;i<positions.length;i++)if(r.avatarMesh.positions[i]!==Math.fround(positions[i]-offset[i%3]))throw Error('Collider coordinates unexpectedly changed.');
@@ -26,15 +30,15 @@ export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
  const mesh=meshFromResult(r,offset,GARMENTS[kind]);
  const raw=JSON.parse(new TextDecoder().decode(e.resultJson()));
  let finish;
- function checkedFinish(refineArmholes){const f=finishSeams(mesh,raw,{refineArmholes});if(f.closed.length){const d=penetrationReport(positions,indices,f.mesh.positions,f.mesh.faceIndices);if(d.inside>diagnostic.inside||d.deepestMm>diagnostic.deepestMm+1)throw Error('Finishing worsened sampled clearance');f.diagnostic=d;}f.pins=Array.from(new Set((raw.pinned_particles||[]).map(v=>f.vertexMap[v])));delete f.vertexMap;return f;}
- try{finish=checkedFinish(false);if(kind==='tshirt'&&finish.skipped.length){try{const improved=checkedFinish(true);if(improved.closed.length>finish.closed.length)finish=improved;}catch(err){finish.refinementRefusal=err.message;}}}catch(err){finish={mesh:null,closed:[],skipped:raw.sewing.map(s=>s.id),reason:err.message};}
+ function checkedFinish(refineArmholes){const f=finishSeams(mesh,raw,{refineArmholes,refineMatchedSleeves:fitted&&refineArmholes});if(f.closed.length){const d=penetrationReport(positions,indices,f.mesh.positions,f.mesh.faceIndices);if(d.inside>diagnostic.inside||d.deepestMm>diagnostic.deepestMm+1)throw Error('Finishing worsened sampled clearance');f.diagnostic=d;}f.pins=Array.from(new Set((raw.pinned_particles||[]).map(v=>f.vertexMap[v])));delete f.vertexMap;return f;}
+ try{finish=checkedFinish(false);if(isShirt(kind)&&(finish.skipped.length||fitted)){try{const improved=checkedFinish(true);if(improved.closed.length>finish.closed.length||fitted&&improved.closed.length===finish.closed.length&&improved.added<finish.added)finish=improved;}catch(err){finish.refinementRefusal=err.message;}}}catch(err){finish={mesh:null,closed:[],skipped:raw.sewing.map(s=>s.id),reason:err.message};}
  // C7 fixes actual inherited panel orientation before local seam geometry fairing.
  // Preserve the raw C1/C2 drape and C5 closure if the local visual-quality guard
  // refuses an unusual custom/posed shirt.
  if(finish.mesh&&finish.closed.length){
   try{const oriented=orientWelded(finish.mesh);finish.mesh=oriented.mesh;finish.winding={flipped:oriented.flipped,wrongEdges:oriented.wrongEdges};}
   catch(err){finish={mesh:null,closed:[],skipped:raw.sewing.map(s=>s.id),reason:'Finished sewing orientation refused: '+err.message};}
-  if(finish.mesh&&kind==='tshirt'&&!finish.skipped.length){
+  if(finish.mesh&&isShirt(kind)&&!finish.skipped.length){
    try{const fair=fairArmholes(finish.mesh,positions,indices),{mesh:fm,diagnostic:fd,...stats}=fair;
     if(fair.valid&&fd.inside<=finish.diagnostic.inside&&fd.deepestMm<=finish.diagnostic.deepestMm+1){finish.mesh=fm;finish.diagnostic=fd;finish.fairing=stats;}
     else finish.fairingRefusal='Sleeve smoothing did not pass local shape/contact checks; oriented welded mesh retained.';
@@ -47,7 +51,7 @@ export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
  // regardless of whether the requested solver stride landed on that exact step.
  if(frameList.at(-1).step!==r.steps)frameList.push({step:r.steps,positions:mesh.positions.slice()});
  else frameList[frameList.length-1]={step:r.steps,positions:mesh.positions.slice()};
- return {mesh,finish,material,frames:frameList,summary:r.summary,diagnostic,selfContacts:self.contact_pairs,selfDepthMm:self.max_depth_mm??Math.max(0,...(self.contacts||[]).map(c=>c.depth_mm)),solveMs,colliderVertices:r.avatarMesh.vertices,colliderTriangles:r.avatarMesh.triangles,pattern,offset,sourceVersion:r.coreVersion};
+ return {mesh,finish,placement,iterations,material,frames:frameList,summary:r.summary,diagnostic,selfContacts:self.contact_pairs,selfDepthMm:self.max_depth_mm??Math.max(0,...(self.contacts||[]).map(c=>c.depth_mm)),solveMs,colliderVertices:r.avatarMesh.vertices,colliderTriangles:r.avatarMesh.triangles,pattern,offset,sourceVersion:r.coreVersion};
 }
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  let enginePromise;const engine=()=>enginePromise??=createEngine();

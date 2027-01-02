@@ -1,7 +1,7 @@
 // Stitch finishing uses the pinned solver's exact seam particle chains. Equal
 // arclength samples are inserted only on existing boundary edges; no surface
 // projection, proximity weld or closure of deliberately open garment edges.
-export function finishSeams(mesh,raw,{maxGapMm=8,refineArmholes=false}={}){
+export function finishSeams(mesh,raw,{maxGapMm=8,refineArmholes=false,refineMatchedSleeves=false}={}){
  const positions=Array.from(mesh.positions),uvs=Array.from(mesh.uvs),faces=Array.from(mesh.faceGroups,(g,i)=>({g,v:Array.from(mesh.faceIndices.slice(i*3,i*3+3)),u:Array.from(mesh.uvIndices.slice(i*3,i*3+3))}));
  const pairs=[],closed=[],skipped=[],refined=[];
  const lengths=chain=>{const s=[0];for(let i=1;i<chain.length;i++){const a=chain[i-1],b=chain[i],p=raw.pattern_positions_mm;s.push(s.at(-1)+Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]));}const sum=s.at(-1);return sum>0?s.map(x=>x/sum):null};
@@ -29,16 +29,18 @@ export function finishSeams(mesh,raw,{maxGapMm=8,refineArmholes=false}={}){
   // geometric repair. Coalesce near-equal normalized samples directly rather
   // than producing tiny boundary triangles between near-duplicate splits.
   const armhole=refineArmholes&&/^armhole-(left|right)-(front|back)$/.test(s.id)&&[s.piece_a,s.piece_b].some(p=>p==='sleeve_left'||p==='sleeve_right');
-  if(armhole){ab=[];let i=0,j=0;while(i<ta.length||j<tb.length){
+  const length=chain=>chain.slice(1).reduce((sum,v,i)=>sum+Math.hypot(...raw.pattern_positions_mm[v].map((x,k)=>x-raw.pattern_positions_mm[chain[i]][k])),0);
+  const underarm=refineMatchedSleeves&&/^sleeve-(left|right)-underarm$/.test(s.id)&&s.piece_a===s.piece_b&&/^sleeve_(left|right)$/.test(s.piece_a)&&Math.abs(length(a)-length(b))<Math.min(length(a),length(b))*.03;
+  if(armhole||underarm){ab=[];let i=0,j=0;while(i<ta.length||j<tb.length){
    if(i<ta.length&&j<tb.length&&Math.abs(ta[i]-tb[j])<.022){ab.push([{v:a[i++]},{v:b[j++]}]);}
    else if(i<ta.length&&(j===tb.length||ta[i]<tb[j])){ab.push([{v:a[i]},sample(b,tb,ta[i])]);i++;}
    else{ab.push([sample(a,ta,tb[j]),{v:b[j]}]);j++;}
   }}
 
   const gap=Math.max(...ab.map(([a,b])=>Math.hypot(...xyz(a).map((v,k)=>v-xyz(b)[k]))))*1000;
-  if(gap>(armhole?16:maxGapMm)||ab.some(p=>p.some(x=>x.v===undefined&&findEdge(x.a,x.b).length!==1))){skipped.push(s.id);continue;}
+  if(gap>(armhole||underarm?16:maxGapMm)||ab.some(p=>p.some(x=>x.v===undefined&&findEdge(x.a,x.b).length!==1))){skipped.push(s.id);continue;}
   for(const [a,b] of ab)pairs.push([insert(a),insert(b)]);
-  closed.push(s.id);if(armhole)refined.push({id:s.id,gapMm:gap});
+  closed.push(s.id);if(armhole||underarm)refined.push({id:s.id,gapMm:gap});
  }
  const n=positions.length/3,parent=Array.from({length:n},(_,i)=>i),find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
  for(const [x,y] of pairs){const a=find(x),b=find(y);if(a!==b)parent[b]=a;}

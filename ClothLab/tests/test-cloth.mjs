@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {createEngine,neutralGeometry} from '../engine.js';
-import {garmentPattern,patternWithSettings,movePoint,pairSeams,portablePattern} from '../pattern.js';
+import {garmentPattern,patternWithSettings,movePoint,pairSeams,portablePattern,sleeveCuffMm,FITTED_NAME} from '../pattern.js';
 import {computeDrape} from '../solver.js';
 import {checkedBody,garmentExports,validateResult} from '../geometry.js';
 import {parseOwnOBJ,parseOwnGLB,parseOwnNOM} from '../../Studio/own-mesh.js';
@@ -27,10 +27,10 @@ const check=checkedBody(neutral,gnm.indices);assert(check.span[1]>1.70&&check.sp
 const defaults={width:1,length:1,waistPins:true,fabric:'cotton_poplin',spacing:25,steps:140,print:'checks'};
 const opts={neutral,positions:neutral,indices:gnm.indices};
 const results={};
-for(const kind of ['tshirt','skirt','vest']){
+for(const kind of ['tshirt','skirt','vest','tshirt-fitted']){
   const base=garmentPattern(core,kind),r=computeDrape(core,{kind,base,settings:defaults,...opts});results[kind]=r;
   assert.equal(r.colliderVertices,37105);assert.equal(r.colliderTriangles,72464);
-  assert(r.summary.stitch_constraint_count>25);assert(r.summary.stitch_gap_max_mm<2);
+  assert(r.summary.stitch_constraint_count>25);assert(r.summary.stitch_gap_max_mm<(kind==='tshirt-fitted'?3:2));
   assert.equal(r.diagnostic.inside,0,'Fine starter should be clear at checked vertex/centroid samples');
   assert.equal(r.summary.pinned_particle_count,kind==='skirt'?2:0);assert.equal(r.finish.pins.length,kind==='skirt'?2:0);
   assert.deepEqual(r.frames.at(-1).positions,r.mesh.positions);
@@ -111,3 +111,29 @@ console.log('PASS exact neutral verified model, calibrated starter solves, actua
 // orientation repair must reverse POSITION and UV corners together.
 {const mesh={positions:Float32Array.of(0,0,0,1,0,0,0,1,0,0,-1,0),faceIndices:Uint32Array.of(0,1,2,0,1,3),uvIndices:Uint32Array.of(0,1,2,3,4,5),uvs:Float32Array.of(0,0,.5,0,0,.5,.5,.5,1,.5,1,1),faceGroups:Uint16Array.of(0,1)};
  const r=orientWelded(mesh);assert.equal(r.flipped,1);assert.equal(r.wrongEdges,1);assert.deepEqual(Array.from(r.mesh.faceIndices),[0,1,2,0,3,1]);assert.deepEqual(Array.from(r.mesh.uvIndices),[0,1,2,3,5,4]);assert.deepEqual(r.mesh.positions,mesh.positions);assert.deepEqual(r.mesh.uvs,mesh.uvs);}
+
+// C8 fitted default: compare actual calibrated Muslin drape and welded end
+// against the retained legacy on the exact same neutral GNM and fabric.
+{
+ const base=garmentPattern(core,'tshirt-fitted'),legacyBase=garmentPattern(core,'tshirt');
+ assert.equal(base.name,FITTED_NAME);assert.equal(sleeveCuffMm(base),320);assert(Math.abs(sleeveCuffMm(legacyBase)-518.4)<1e-7);
+ const wider=patternWithSettings(base,{cuff:1.05});assert(Math.abs(sleeveCuffMm(wider)-336)<1e-7);assert.deepEqual(wider.pieces[2].outline.segments.slice(2,4),base.pieces[2].outline.segments.slice(2,4));assert.equal(portablePattern(wider).kind,'tshirt-fitted');
+ const legacy=results.tshirt,fit=results['tshirt-fitted'],m=fit.finish.mesh;
+ assert.equal(fit.mesh.positions.length/3,1397);assert.equal(fit.diagnostic.inside,0);assert.equal(fit.finish.closed.length,10);assert.equal(fit.finish.diagnostic.inside,0);assert(fit.finish.fairing.valid);assert.equal(fit.finish.fairing.crossingsAfter,0);assert(fit.finish.fairing.stretchMin>.4&&fit.finish.fairing.stretchMax<1.6);assert.equal(fit.placement.poseBlend.t,.45);
+ // Measure the actual solved cuff ring rather than its input pattern width.
+ function cuffs(r){const result=[];for(let j=2;j<=3;j++){const c=r.mesh.charts[j],idx=Array.from({length:c.b-c.a},(_,i)=>i+c.a),minV=Math.min(...idx.map(i=>r.mesh.uvs[i*2+1])),cuff=idx.filter(i=>r.mesh.uvs[i*2+1]<minV+1e-6);
+ const side=r.mesh.groups[j].includes('left')?-1:1,center=x=>{let q=[0,0,0],n=0;for(let i=0;i<neutral.length;i+=3)if(Math.abs(neutral[i]*side-x)<.01&&neutral[i+1]>.9){for(let k=0;k<3;k++)q[k]+=neutral[i+k];n++;}return q.map(v=>v/n);},origin=center(.24),axis0=center(.4).map((v,k)=>v-origin[k]),len=Math.hypot(...axis0),axis=axis0.map(v=>v/len),pos=cuff.map(i=>Array.from(r.mesh.positions.slice(i*3,i*3+3),(x,k)=>x-origin[k])),along=pos.map(p=>p.reduce((s,v,k)=>s+v*axis[k],0));result.push({maxRad:Math.max(...pos.map((p,i)=>Math.hypot(...p.map((v,k)=>v-along[i]*axis[k]))))*1000,spread:(Math.max(...along)-Math.min(...along))*1000});}
+ return result}
+ const before=cuffs(legacy),after=cuffs(fit);for(let i=0;i<2;i++){assert(after[i].maxRad<before[i].maxRad*.7);assert(after[i].spread<before[i].spread*.75);}
+ assert.equal(m.faceIndices.length/3,fit.mesh.faceIndices.length/3+fit.finish.added);
+ const edgeUse=new Map();for(let i=0;i<m.faceIndices.length;i+=3){const f=Array.from(m.faceIndices.slice(i,i+3));assert.equal(new Set(f).size,3);for(let j=0;j<3;j++){const u=f[j],v=f[(j+1)%3],k=Math.min(u,v)+'|'+Math.max(u,v),d=u<v?1:-1;const e=edgeUse.get(k)||[];assert(e.length<2);if(e.length)assert.equal(e[0],-d);e.push(d);edgeUse.set(k,e)}}
+ const boundaries=new Map();for(const [k,e] of edgeUse)if(e.length===1){const [u,v]=k.split('|').map(Number);for(const [a,b] of [[u,v],[v,u]]){const n=boundaries.get(a)||[];n.push(b);boundaries.set(a,n);}}
+ assert([...boundaries.values()].every(x=>x.length===2));const seen=new Set();let loops=0;for(const v of boundaries.keys())if(!seen.has(v)){loops++;const pending=[v];while(pending.length){const u=pending.pop();if(seen.has(u))continue;seen.add(u);pending.push(...boundaries.get(u));}}assert.equal(loops,4);
+ const extra=computeDrape(core,{kind:'tshirt-fitted',base,settings:{...defaults,cuff:1.05,print:'none'},...opts});assert.equal(extra.finish.closed.length,10);assert.equal(extra.finish.diagnostic.inside,0);assert.equal(extra.finish.fairing.crossingsAfter,0);assert(extra.finish.refined.some(x=>x.id==='sleeve-right-underarm'));
+ console.log('PASS fitted closed oriented topology, four intended boundary loops, resized cuff seam guard');
+ const tree=bodyTree(neutral,gnm.indices),v=Array.from({length:m.positions.length/3},(_,i)=>i).sort((a,b)=>Math.hypot(m.positions[a*3],m.positions[a*3+1]-.91,m.positions[a*3+2]-.15)-Math.hypot(m.positions[b*3],m.positions[b*3+1]-.91,m.positions[b*3+2]-.15))[0],grab=localGrab(m,tree,v,{radius:.15});const target=grab.origin.map((x,k)=>x+[.025,.025,.025][k]);
+ for(let i=0;i<10;i++)grab.step(target);for(let i=0;i<10;i++)grab.step();grab.finalize();assert(grab.positions.some((x,i)=>Math.abs(x-m.positions[i])>.001));
+ const edited={...m,positions:grab.positions.slice()},bake=garmentExports(edited).nom,reopened=parseOwnNOM(bake);assert.deepEqual(reopened.positions,edited.positions);assert.deepEqual(Array.from(reopened.faceIndices),Array.from(m.faceIndices));assert.deepEqual(Array.from(reopened.uvIndices),Array.from(m.uvIndices));
+ if(process.env.CLOTHLAB_NOM_DIR){const dir=process.env.CLOTHLAB_NOM_DIR+'/tshirt-fitted-grab';fs.writeFileSync(dir+'.nom',bake);fs.writeFileSync(dir+'.positions.f32',Buffer.from(edited.positions.buffer));fs.writeFileSync(dir+'.faces.u32',Buffer.from(edited.faceIndices.buffer));fs.writeFileSync(dir+'.uvs.f32',Buffer.from(edited.uvs.buffer));fs.writeFileSync(dir+'.uvfaces.u32',Buffer.from(edited.uvIndices.buffer));}
+ console.log('PASS C8 fitted raw cuff vs legacy actual mm',before,after,'fair local crossings',fit.finish.fairing.crossingsBefore,fit.finish.fairing.crossingsAfter,'welded',m.positions.length/3,m.faceIndices.length/3,'grab',grab.stats());
+}
