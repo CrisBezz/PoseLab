@@ -1,3 +1,6 @@
+# Current Skin Studio follow-up
+- S5 local private donor head import/calibration/2K colour + scalar roughness beta is implemented. Next: actual licensed Epic Conform Topology FBX + matching skin PNG verification, tune anatomical correspondence, then separate body atlas and neck blend, tangent-frame normal and packed scalar map handling. C10 ClothLab user PASS 15:04 AEST.
+
 # 2027-01-02 · C10 posed dressing
 - Core posed fit changes real garment initialization and physical settle; validate Wave, overhead reach and sitting on iPad, then refine difficult folded poses and custom garments. No blanket collision-free guarantee.
 - Skin next if requested: official MetaHuman Conform Topology donor meshes with matching locally supplied licensed diffuse/roughness; test head reprojection before whole-body atlas and tangent-normal transfer.

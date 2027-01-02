@@ -1,3 +1,7 @@
+## S5 local donor head calibration beta
+- [ ] Head → Transfer MetaHuman head skin; load actual licensed neutral head FBX (or OBJ), matching colour PNG, select skin material/UV tile. Verify orientation. Tap 8+ paired points across views, register and inspect. Save/reopen calibration against same donor; wrong mesh hash refuses. Bake to 2K, review coverage, preview and Apply/Cancel, native NOM/ZIP. Real MetaHuman files not yet available; local GNM alternate-UV FBX and separate CC0 MakeHuman geometry proof passed. Body transfer and tangent normals not implemented.
+- [x] Cloth C10 user iPad PASS (2027-01-02 15:04 AEST).
+
 # C10 device acceptance
 - [ ] Body Studio: choose Wave or Overhead reach. Workspace → Send to ClothLab. ClothLab → Use latest Body Studio character → fitted T-shirt → Run drape. Confirm pose-aware fit, sleeve tracks arm, inspect front/side, check welded result and export NOM.
 - [ ] Choose Seated in Body Studio, send to ClothLab, choose Pleated skirt and Run drape. Confirm dress follows seated legs and waist, inspect clearance, try Extra settle and Pencil grab if all seams closed. Difficult folded poses can still need review.

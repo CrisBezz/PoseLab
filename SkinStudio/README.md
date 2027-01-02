@@ -1,4 +1,4 @@
-# Skin Studio · S4.0 beta
+# Skin Studio · S5.0 beta
 
 A separate PoseLab artist workspace for GNM-compatible skin materials.
 
@@ -51,3 +51,13 @@ A 2D texture cannot be fitted to another person's/model's UVs just from its PNG 
 
 ### Mapping other skin assets: exact GNM target guide
 In **Inspect maps**, tap **UV overlay** to see the real canonical skin quad grid and island borders directly over the selected colour/normal/roughness/height map. Tap **Save Body/Head UV guide · 2K/4K PNG** to save a transparent image matching the selected model and current map resolution. Use it as a separate overlay layer in your painting app or use the exact GNM UV-bearing GLB/NOM mesh in a texture baker; hide the guide when exporting the real texture. Only the skin material group is included (separate eye/oral maps are intentionally excluded). Changing physique/pose does not change the canonical UV atlas. The guide is not a projection algorithm: other UV systems need the source mesh and a registered surface correspondence. The MakeHuman transfer above is a proven example of that.
+
+## S5.0 · Local MetaHuman donor head conversion beta
+
+Select Head → Choose skin → Transfer MetaHuman head skin. Download Epic's [Conform Topology pack](https://www.fab.com/listings/98f7b49d-f5dc-45c4-b590-52dbb4f951c0) under its applicable licence. Import the neutral LOD0 head FBX (or UV-preserving OBJ), select its skin mesh/material and UDIM tile, and choose the corresponding 2K/4K opaque colour PNG. The official pack provides geometry and UV guides, not necessarily a character's actual skin PNG; export matching maps from the same MetaHuman generation. A scalar grayscale roughness PNG is optional. No Epic assets are hosted or embedded in this repository.
+
+Set source up-axis and front turn if needed. The two clay views use actual rasterized surface geometry. Tap matching anatomical landmarks on the donor and GNM in sequence, using front, side and rear views (8 minimum, 12–20 recommended). Register matched surfaces shows the warped donor at the target's scale. Refine marks if needed. Save calibration to Files and reopen against the same exact donor file (SHA-256 fingerprint); reuse for additional matching skin textures. This registration is entirely local and does not change the GNM model.
+
+Bake to GNM 2K runs a worker using per-texel target-UV barycentric interpolation, nearest oriented donor triangle and source face-corner UV sampling, with bounded distance/normal confidence. Low-confidence areas blend to existing GNM colour/roughness; a bake with under 60% matched chart coverage is refused. Preview on model, Apply or Cancel, then use current paint and NOM/GLB/portable ZIP tools. ZIP includes the transfer coverage and projected distance. No source tangent-space normals, displacement, packed SRMF or head/body seam merge yet. Normal is flat initially; retained target roughness is resampled to 2K when no donor roughness is supplied.
+
+Proof: actual canonical 24,820-triangle head exported to FBX with intentionally altered UVs; tablet-browser actual paired taps, exact calibration save/open, 2K projection of all 3,627,070 occupied texels, native geometry/UV bytes unchanged. Actual independent CC0 MakeHuman head crop with 9,174 triangles and 34 pre-audited landmark correspondences also projects onto GNM (about 92% matched skin, residual p95 ~14 mm; fallback and close-up refinement needed). The two proof fixtures are **not MetaHuman**; first actual Epic source and matching texture still required to calibrate and assess anatomical quality. Head only; Body and existing S4 MakeHuman workflow unchanged.

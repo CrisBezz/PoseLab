@@ -1,6 +1,7 @@
+import {mountDonorImport} from './donor-import.js?v=S5.0';
 import {mountUVGuide} from './uv-guide.js?v=S4.0';
 import {transferMakeHuman,loadMakeHumanExample} from './makehuman-transfer.js?v=S4.0';
-import {readSkinMaterial,verifyMaterial,mapSourceKey,atlasSize} from './skin-material.js?v=S4.0';
+import {readSkinMaterial,verifyMaterial,mapSourceKey,atlasSize} from './skin-material.js?v=S5.0';
 import {mountSkinPaint,validateMaterialEdits} from './skin-paint.js?v=S3.0';
 import {MAP_SHA} from './asset-checks.js?v=S2.2';
 import * as T from '../Studio/vendor/three.module.js';
@@ -9,7 +10,7 @@ import {createStudioEnvironmentMap} from '../HairLab/studio-environment.js';
 import {BRIDGE_DATA} from '../Studio/head-map.js';
 import {readArtistSnapshot} from '../Studio/artist-workspace-handoff.js?v=P64.0';
 import {loadGeometry,validatePositions,renderArrays,loadMaps,loadMapBytes,mapFiles,PRESETS,hex,validatePNG} from './skin-core.js?v=S2.2';
-import {exportSkinGLB,exportSkinNOM,skinZIP} from './skin-export.js?v=S4.0';
+import {exportSkinGLB,exportSkinNOM,skinZIP} from './skin-export.js?v=S5.0';
 const $=id=>document.getElementById(id),status=t=>{$('status').textContent=t},stage=$('stage'),canvas=$('canvas'),loading=$('loading');
 let uvGuide=null;
 let variant='body',skin='light',eye='brown',g=null,positions=null,source='Neutral GNM v4',maps=null,mat=null,tex=null,mesh=null,env=null,compare=false,relief=false,mapKind='color',serial=0,ready=false;
@@ -205,3 +206,15 @@ $('exportEditable').onclick=async()=>{
 $('exportNom').onclick=()=>doExport('NOM');$('exportGLB').onclick=()=>doExport('GLB');$('exportZIP').onclick=()=>doExport('ZIP');
 uvGuide=mountUVGuide({image:$('mapPreview'),getGeometry:()=>g,getSize:()=>maps?atlasSize(maps.color):2048,isReady:()=>ready&&!previewState,download:dl,status});
 try{init();paint=mountSkinPaint({T,element:renderer.domElement,getMesh:()=>mesh,getCamera:()=>camera,getMaterial:()=>mat?.[0],getImage:(channel='color')=>tex?.[channel]?.image,getBaseTexture:(channel='color')=>tex?.[channel],getRoughnessSourceKey:()=>skin==='custom'?customRoughKey:variant+':'+skin+':roughness:'+MAP_SHA[mapFiles(variant,skin,eye).roughness],isRelief:()=>relief,getSourceKey:()=>skin==='custom'?customKey:variant+':'+skin+':'+MAP_SHA[mapFiles(variant,skin,eye).color],isReady:()=>ready&&!previewState,draw,status,mount:$('exportNom').closest('section')});light('softbox');switchVariant('body')}catch(e){status('WebGL preview unavailable: '+e.message);loading.textContent='This device could not create the WebGL preview.'}
+
+mountDonorImport({
+ current:()=>ready&&!previewState&&g&&maps?{variant,g,maps,serial}:null,
+ status,
+ review:async(out,report,c)=>{
+  if(!ready||variant!=='head'||maps!==c.maps||serial!==c.serial){status('Character changed during donor transfer. Retry.');return}
+  cancelReview();const token=importSerial,nextVariant=variant;
+  const pct=(report.mappedTexels/report.coverageTexels*100).toFixed(1);
+  $('customMaterial').open=true;
+  try{await review({maps:verifyMaterial(out),factors:{normal:1,roughness:options.roughness},eye,transfer:report,label:'Local donor head → GNM · '+pct+'% matched skin · '+report.p95mm.toFixed(1)+'mm p95 · unmatched skin retained'},token,nextVariant);$('materialReview').scrollIntoView({block:'nearest'})}catch(e){status('Donor review refused: '+e.message)}
+ }
+});
