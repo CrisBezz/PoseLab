@@ -5,6 +5,10 @@ from functools import partial
 from playwright.sync_api import sync_playwright
 root=pathlib.Path(__file__).resolve().parents[1]
 assets=root/'SkinStudio'/'assets'
+def readmap(name):
+ path=assets/name
+ if path.exists():return path.read_bytes()
+ return b''.join(p.read_bytes() for p in sorted(assets.glob(name+'.*.bin')))
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*args): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root)))
@@ -27,7 +31,7 @@ with sync_playwright() as p:
   assert (sum(x['count_vertex'] for x in data['meshes']),sum(x['count_face'] for x in data['meshes']))==counts
   assert len(data['meshes'])==len(data['materials'])==len(data['images'])==5
   names=[preset+'-'+variant+'-'+s+'.png' for s in ['color','normal','roughness']]+['eye-'+eye+'.png','oral-color.png']
-  for m,name in zip(data['images'],names):assert raw[ba+m['offset']:ba+m['offset']+m['length']]==(assets/name).read_bytes()
+  for m,name in zip(data['images'],names):assert raw[ba+m['offset']:ba+m['offset']+m['length']]==readmap(name)
   return data
  wait('Skin ready');assert '37,105' in page.locator('#badge').inner_text()
  tap('latest');wait('No character sent')
@@ -51,6 +55,34 @@ with sync_playwright() as p:
   assert z.read('skin-roughness.1001.png')==(assets/'light-head-roughness.png').read_bytes()
   assert z.read('eyes.png')==(assets/'eye-blue.png').read_bytes()
   assert z.read('oral.png')==(assets/'oral-color.png').read_bytes()
+ # Actual authored 4K atlas and normal relief controls, plus independent 16-bit height ZIP.
+ page.locator('[data-skin=vitruvian]').tap();wait('Material updated')
+ assert '4K' in page.locator('#badge').inner_text()
+ tap('face');page.locator('#lighting').select_option('grazing');tap('relief')
+ assert page.locator('#relief').get_attribute('aria-pressed')=='true'
+ page.locator('#normal').evaluate("(el)=>{el.value=0;el.dispatchEvent(new Event('input'))}")
+ page.wait_for_timeout(350);img0=page.locator('#canvas').screenshot()
+ page.locator('#normal').evaluate("(el)=>{el.value=3;el.dispatchEvent(new Event('input'))}")
+ page.wait_for_timeout(350);img3=page.locator('#canvas').screenshot()
+ assert img0!=img3,'normal strength must alter actual 3D viewport'
+ if os.environ.get('SKIN_SCREENSHOTS'):
+  dst=pathlib.Path(os.environ['SKIN_SCREENSHOTS']);dst.mkdir(exist_ok=True,parents=True)
+  (dst/'head-relief-zero.png').write_bytes(img0);(dst/'head-relief-300.png').write_bytes(img3)
+ page.locator('#normal').evaluate("(el)=>{el.value=1;el.dispatchEvent(new Event('input'))}")
+ tap('relief');page.locator('#lighting').select_option('softbox');tap('face')
+ if os.environ.get('SKIN_SCREENSHOTS'):page.locator('#canvas').screenshot(path=str(dst/'head-hd.png'))
+ native(get('exportNom'),'head','vitruvian','blue',(17821,17662))
+ with zipfile.ZipFile(io.BytesIO(get('exportZIP'))) as z:
+  assert len(z.namelist())==7 and z.testzip() is None
+  assert z.read('skin-height.1001.png')==readmap('vitruvian-head-height.png')
+  assert z.read('skin-height.1001.png')[24]==16
+ tap('bodyView');wait('Skin ready');tap('face')
+ if os.environ.get('SKIN_SCREENSHOTS'):page.locator('#canvas').screenshot(path=str(dst/'body-face-hd.png'))
+ tap('hand')
+ if os.environ.get('SKIN_SCREENSHOTS'):page.locator('#canvas').screenshot(path=str(dst/'body-hand-hd.png'))
+ tap('frame')
+ if os.environ.get('SKIN_SCREENSHOTS'):page.locator('#canvas').screenshot(path=str(dst/'body-hd.png'))
+ native(get('exportNom'),'body','vitruvian','blue',(37105,37000))
  page.set_viewport_size({'width':820,'height':1180});tap('togglePanel')
  assert not page.locator('#panel').is_visible();tap('togglePanel')
  assert page.locator('#panel').is_visible()

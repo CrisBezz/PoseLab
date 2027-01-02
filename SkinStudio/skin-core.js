@@ -1,10 +1,11 @@
-import {MAP_SHA} from './asset-checks.js';
+import {MAP_SHA,MAP_CHUNKS} from './asset-checks.js';
 // Skin Studio uses only immutable canonical GNM data; no reconstructed geometry.
 // Binary SKN1 stores positions, original quad corners, UVs, corner UVs and component labels.
 export const REGIONS=Object.freeze(['Skin','Eyes','Corneas','Teeth and gums','Tongue']);
 export const SPECS=Object.freeze({body:{vertices:37105,faces:37000,uvs:38655,sha:'a3a2be23805b89fde6251d767406c3f163a06cd4c1111e502fb70f048e8a4086'},head:{vertices:17821,faces:17662,uvs:18108,sha:'5b931c30c3f6ed2009020294d344a721d1c441c8abac575a6bbef663b7ba1253'}});
 export const PRESETS=Object.freeze([
  {id:'light',name:'Light · natural',source:'MakeHuman young_caucasian_female',description:'Original photo-based diffuse with fine scalp stubble.'},
+ {id:'vitruvian',name:'Vitruvian · HD',source:'Vitruvian CC0 4K original UDIM',description:'Authored detail and roughness transferred to canonical GNM.'},
  {id:'deep',name:'Deep · natural',source:'MakeHuman middleage_african_male',description:'Original photo-based diffuse with mature skin detail.'}
 ]);
 export const hex=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -63,16 +64,25 @@ export function renderArrays(g,p){
 }
 export function mapFiles(variant,skin,eye){
  if(!SPECS[variant]||!PRESETS.some(p=>p.id===skin)||!['brown','blue','green'].includes(eye))throw Error('Unknown skin material.');
- return {color:skin+'-'+variant+'-color.png',normal:skin+'-'+variant+'-normal.png',roughness:skin+'-'+variant+'-roughness.png',eye:'eye-'+eye+'.png',oral:'oral-color.png'};
+ return {color:skin+'-'+variant+'-color.png',normal:skin+'-'+variant+'-normal.png',roughness:skin+'-'+variant+'-roughness.png',eye:'eye-'+eye+'.png',oral:'oral-color.png',...(skin==='vitruvian'?{height:skin+'-'+variant+'-height.png'}:{})};
+}
+export async function loadMapBytes(name){
+ const chunk=MAP_CHUNKS[name];
+ async function get(path){const r=await fetch(new URL('./assets/'+path,import.meta.url));if(!r.ok)throw Error('Skin map unavailable: '+path);return new Uint8Array(await r.arrayBuffer())}
+ if(!chunk)return get(name);
+ if(chunk.bytes>32*1024*1024||chunk.parts.length>16)throw Error('Invalid HD map transport manifest.');
+ const out=new Uint8Array(chunk.bytes);let i=0;
+ for(const path of chunk.parts){const part=await get(path);if(part.length>2500000||i+part.length>out.length)throw Error('HD map transport size mismatch.');out.set(part,i);i+=part.length}
+ if(i!==out.length)throw Error('HD map transport incomplete.');return out;
 }
 export async function loadMaps(variant,skin,eye){
  const result={};const files=mapFiles(variant,skin,eye);
  await Promise.all(Object.entries(files).map(async ([key,name])=>{
-  let r=await fetch(new URL('./assets/'+name,import.meta.url));if(!r.ok)throw Error('Skin map unavailable: '+name);const bytes=new Uint8Array(await r.arrayBuffer());validatePNG(bytes,['eye','oral'].includes(key)?512:2048);if(await hex(bytes)!==MAP_SHA[name])throw Error('Skin map checksum mismatch: '+name);result[key]=bytes;
+  const bytes=await loadMapBytes(name);validatePNG(bytes,['eye','oral'].includes(key)?512:skin==='vitruvian'?4096:2048,key==='height');if(await hex(bytes)!==MAP_SHA[name])throw Error('Skin map checksum mismatch: '+name);result[key]=bytes;
  }));
  return result;
 }
-export function validatePNG(bytes,n){
- if(!(bytes instanceof Uint8Array)||bytes.length<33||bytes.length>12*1024*1024||![137,80,78,71,13,10,26,10].every((x,i)=>bytes[i]===x))throw Error('Invalid material texture PNG.');
- const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);if(d.getUint32(16)!==n||d.getUint32(20)!==n||bytes[24]!==8||![0,2,6].includes(bytes[25]))throw Error('Incorrect material texture dimensions.');
+export function validatePNG(bytes,n,height=false){
+ if(!(bytes instanceof Uint8Array)||bytes.length<33||bytes.length>32*1024*1024||![137,80,78,71,13,10,26,10].every((x,i)=>bytes[i]===x))throw Error('Invalid material texture PNG.');
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);if(d.getUint32(16)!==n||d.getUint32(20)!==n||bytes[24]!==(height?16:8)||!(height?[0]:[0,2,6]).includes(bytes[25]))throw Error('Incorrect material texture dimensions.');
 }

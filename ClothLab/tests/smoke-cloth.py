@@ -35,6 +35,32 @@ with sync_playwright() as p:
     for ext,magic in [('obj',b'# PoseLab'),('glb',b'glTF')]:
         with page.expect_download() as dl:page.tap('#export-'+ext)
         assert dl.value.path().read_bytes().startswith(magic)
+    page.locator('#finish-seams').check()
+    with page.expect_download() as dl:page.tap('#export-nom')
+    finished=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',finished,16);native=json.loads(finished[ja:ja+jl]);m=native['meshes'][0];assert m['count_uv']>m['count_vertex']
+    page.tap('#play');page.tap('#final')
+    # Real Muslin surface bake and an actual third garment.
+    page.select_option('#garment','vest');page.select_option('#print','checks');page.tap('#run')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Drape complete')",timeout=150000)
+    assert '4 closed' in page.locator('#metric-list').inner_text()
+    page.tap('#front');page.wait_for_timeout(500);page.locator('#viewport').screenshot(path='/tmp/clothlab-c3-vest.png')
+    with page.expect_download() as dl:page.tap('#export-nom')
+    tex=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',tex,16);native=json.loads(tex[ja:ja+jl]);im=native['images'][0]
+    assert tex[ba+im['offset']:ba+im['offset']+8]==b'\x89PNG\r\n\x1a\n'
+    page.locator('details').filter(has_text='Material maps').evaluate("(e)=>e.open=true")
+    import base64
+    normal=base64.b64decode(page.evaluate('''()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='rgb(128,128,255)';x.fillRect(0,0,16,16);return c.toDataURL().split(',')[1]}'''))
+    rough=base64.b64decode(page.evaluate('''()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='rgb(90,90,90)';x.fillRect(0,0,16,16);return c.toDataURL().split(',')[1]}'''))
+    page.set_input_files('#normal-file',{'name':'normal.png','mimeType':'image/png','buffer':normal});page.wait_for_function("document.querySelector('#map-status').textContent.includes('normal')")
+    page.set_input_files('#roughness-file',{'name':'roughness.png','mimeType':'image/png','buffer':rough});page.wait_for_function("document.querySelector('#map-status').textContent.includes('roughness')")
+    with page.expect_download() as dl:page.tap('#export-nom')
+    tex=dl.value.path().read_bytes();_,ja,jl,ba,bl,*_=struct.unpack_from('<7Q',tex,16);native=json.loads(tex[ja:ja+jl])
+    for slot,expected in [('normal',normal),('roughness',rough)]:
+        im=native['images'][native['materials'][0]['textures'][slot]['index']]
+        assert tex[ba+im['offset']:ba+im['offset']+im['length']]==expected
+    with page.expect_download() as dl:page.tap('#export-glb')
+    tex=dl.value.path().read_bytes();jl,=struct.unpack_from('<I',tex,12);j=json.loads(tex[20:20+jl]);assert all('normalTexture' in m and 'metallicRoughnessTexture' in m['pbrMetallicRoughness'] for m in j['materials'])
+    page.locator('#finish-seams').uncheck();page.select_option('#print','none')
     page.select_option('#garment','skirt');page.tap('#pattern-toggle')
     assert page.locator('#pattern-view .pattern-handle').count()==8
     assert '2 panels · 2' in page.locator('#seam-count').inner_text()

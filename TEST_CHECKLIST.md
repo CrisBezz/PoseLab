@@ -1,3 +1,10 @@
+# New artist workspaces · S2 and C3/C4
+- [x] Skin Studio S1.0 and NOM export, ClothLab C1/C2 initial iPad PASS (Cris, 2 Jan 10:23 AEST).
+- [ ] Skin Studio: choose Vitruvian HD on Body then Head, Face/Hand/Side, compare normal relief at 0%, 100%, and higher under grazing light; return to colour; inspect skin, lip/eye and hand registration. Original shape unaffected.
+- [ ] Skin colour & paint: change Tint strength, paint cheek using Pencil, orbit with finger, adjust brush/layer opacity, Undo/Redo, Save layer, Clear and Open same skin layer. Switch eyes without losing paint. Switching skin/body-head with edits warns rather than silently discards. Export actual textured NOM and texture ZIP; height is separate 16-bit reference (not applied displacement).
+- [ ] ClothLab: choose Sleeveless top and Fine run drape. Enable optional Weld safely matched seams; inspect closure and explicit remaining open seam count. Try the original T-shirt/skirt too. Select a woven fabric preview or import compatible colour/normal/roughness maps. Export NOM/GLB and check textures, UVs and mesh in Nomad; revert to flat/unwelded if preferred.
+- [ ] Original Body/Head, HairLab and BoxLab builds are unchanged. New S2/C3/C4 iPad acceptance pending.
+
 # New artist workspaces · P64/P51.2
 - [ ] Body Studio → choose physique and pose → Workspace → Send current GNM body to ClothLab. Open ClothLab and **Use latest Body Studio character**. Run T-shirt or skirt, orbit, change fabric, inspect clearance and try Fine drape. The current original Body project remains unchanged. On strong poses, report clipping or seam openings rather than accepting an unrealistic fit.
 - [ ] In ClothLab open 2D Pattern, drag a panel point, change a seam, Undo, Save/Open pattern, run drape again. Export garment NOM to Files and open in Nomad; independent triangle geometry and UVs should be retained. First physical iPad/Nomad acceptance pending.

@@ -3,9 +3,10 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {parseGeometry,SPECS,hex,mapFiles,validatePNG,submesh,meshFor,renderArrays,validatePositions} from './skin-core.js';
 import {exportSkinGLB,exportSkinNOM,skinZIP} from './skin-export.js';
-import {MAP_SHA} from './asset-checks.js';
+import {MAP_SHA,MAP_CHUNKS} from './asset-checks.js';
 import {BRIDGE_DATA} from '../Studio/head-map.js';
 const read=(name)=>readFile(new URL(name,import.meta.url)),decode=a=>Buffer.from(a,'base64'),arr=(data,T)=>new T(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+const readMap=async(name)=>MAP_CHUNKS[name]?Buffer.concat(await Promise.all(MAP_CHUNKS[name].parts.map(p=>read('./assets/'+p)))):read('./assets/'+name);
 const bodySource=JSON.parse(gunzipSync(Buffer.concat(await Promise.all(Array.from({length:9},(_,i)=>read('../Studio/assets/model-'+String(i).padStart(2,'0')+'.bin'))))).toString().match(/window\.GNM_BODY_DATA = (.*);/s)[1]);
 const topo=JSON.parse(gunzipSync(await read('../Studio/assets/topology.json.gz')).toString());
 const map=arr(decode(BRIDGE_DATA.map),Uint16Array);const options={normal:.35,roughness:1};
@@ -20,7 +21,7 @@ eq(gs.body.positions,arr(decode(bodySource.templateVertices),Float32Array));eq(g
 function key(q){const k=q.indexOf(Math.min(...q));return [0,1,2,3].map(i=>q[(i+k)%4]).join(',')}
 const bq=new Set();for(let i=0;i<gs.body.quads.length;i+=4)bq.add(key([...gs.body.quads.subarray(i,i+4)]));
 for(let i=0;i<gs.head.quads.length;i+=4)assert(bq.has(key([...gs.head.quads.subarray(i,i+4)].map(x=>map[x]))));
-for(const [name,sha] of Object.entries(MAP_SHA)){const b=await read('./assets/'+name);assert.equal(await hex(b),sha);validatePNG(b,name.startsWith('eye-')||name.startsWith('oral-')?512:2048)}
+for(const [name,sha] of Object.entries(MAP_SHA)){const b=await readMap(name);assert.equal(await hex(b),sha);validatePNG(b,name.startsWith('eye-')||name.startsWith('oral-')?512:name.startsWith('vitruvian')?4096:2048,name.includes('-height.'))}
 function native(bytes,g,positions,maps){
  const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),ja=Number(d.getBigUint64(24,true)),jl=Number(d.getBigUint64(32,true)),ba=Number(d.getBigUint64(40,true)),bl=Number(d.getBigUint64(48,true)),p=JSON.parse(new TextDecoder().decode(bytes.subarray(ja,ja+jl)));assert.equal(new TextDecoder().decode(bytes.subarray(0,12)),'Nomad Sculpt');assert.equal(d.getUint32(12,true),7);assert.equal(ba+bl,bytes.length);
  assert.equal(p.meshes.length,5);assert.equal(p.images.length,5);assert.equal(p.materials.length,5);assert.equal(p.scene.length,5);
@@ -41,11 +42,11 @@ function glb(bytes,g,maps){
  for(const im of p.images){const view=p.bufferViews[im.bufferView],k=im.name;eq(bytes.subarray(ba+view.byteOffset,ba+view.byteOffset+view.byteLength),maps[k]);}
  assert.equal(p.materials[2].alphaMode,'BLEND');assert.equal(p.materials[0].normalTexture.scale,options.normal);assert(p.materials[0].pbrMetallicRoughness.metallicRoughnessTexture);
 }
-for(const variant of ['body','head'])for(const skin of ['light','deep']){
- const g=gs[variant],p=Float32Array.from(g.positions,(x,i)=>i%3===0?x+.015:x),maps={};for(const [k,f] of Object.entries(mapFiles(variant,skin,'green')))maps[k]=await read('./assets/'+f);
+for(const variant of ['body','head'])for(const skin of ['light','deep','vitruvian']){
+ const g=gs[variant],p=Float32Array.from(g.positions,(x,i)=>i%3===0?x+.015:x),maps={};for(const [k,f] of Object.entries(mapFiles(variant,skin,'green')))maps[k]=await readMap(f);
  const n=exportSkinNOM(g,p,maps,options),gl=exportSkinGLB(g,p,maps,options),zip=new Uint8Array(await skinZIP(variant,skin,'green',maps,options).arrayBuffer());native(n,g,p,maps);glb(gl,g,maps);
- assert.equal(new DataView(zip.buffer).getUint32(0,true),0x04034b50);assert.equal(new DataView(zip.buffer).getUint32(zip.length-22,true),0x06054b50);assert.equal(new DataView(zip.buffer).getUint16(zip.length-12,true),6);
+ assert.equal(new DataView(zip.buffer).getUint32(0,true),0x04034b50);assert.equal(new DataView(zip.buffer).getUint32(zip.length-22,true),0x06054b50);assert.equal(new DataView(zip.buffer).getUint16(zip.length-12,true),skin==='vitruvian'?7:6);
  if(process.env.SKIN_TEST_OUTPUT){await mkdir(process.env.SKIN_TEST_OUTPUT,{recursive:true});for(const [ext,bytes] of Object.entries({nom:n,glb:gl,zip}))await writeFile(process.env.SKIN_TEST_OUTPUT+'/'+variant+'-'+skin+'.'+ext,bytes);}
  console.log(variant,skin,'exact native corner positions/UVs, all region maps, GLB triangle count, ZIP',n.length,gl.length,zip.length);
 }
-console.log('Canonical body/head correspondence, asset hashes, validation guards and 4 complete skin material exports passed.');
+console.log('Canonical body/head correspondence, asset hashes, validation guards and 6 complete skin material exports passed.');

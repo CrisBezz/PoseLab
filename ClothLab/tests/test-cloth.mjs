@@ -1,3 +1,5 @@
+import {finishSeams} from '../finish.js';
+import {materialExport,checkPNG} from '../materials.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -19,16 +21,23 @@ const solver=new GNMBodyDemo.GNMBodySolver(raw),state=newState(solver);
 const neutral=solver.evaluate(state.identity,state.expression,state.rotations,state.translation).slice();
 assert.deepEqual(neutral,gnm.positions);assert.deepEqual(gnm.indices,solver.visibleTriangles);
 const check=checkedBody(neutral,gnm.indices);assert(check.span[1]>1.70&&check.span[1]<1.71);
-const defaults={width:1,length:1,waistPins:true,fabric:'cotton_poplin',spacing:25,steps:140};
+const defaults={width:1,length:1,waistPins:true,fabric:'cotton_poplin',spacing:25,steps:140,print:'checks'};
 const opts={neutral,positions:neutral,indices:gnm.indices};
 const results={};
-for(const kind of ['tshirt','skirt']){
+for(const kind of ['tshirt','skirt','vest']){
   const base=garmentPattern(core,kind),r=computeDrape(core,{kind,base,settings:defaults,...opts});results[kind]=r;
   assert.equal(r.colliderVertices,37105);assert.equal(r.colliderTriangles,72464);
   assert(r.summary.stitch_constraint_count>25);assert(r.summary.stitch_gap_max_mm<2);
   assert.equal(r.diagnostic.inside,0,'Fine starter should be clear at checked vertex/centroid samples');
   assert.equal(r.summary.pinned_particle_count,kind==='skirt'?2:0);
   assert.deepEqual(r.frames.at(-1).positions,r.mesh.positions);
+  assert(r.finish.mesh&&r.finish.closed.length>=2);assert(r.finish.merged>0);assert.equal(r.finish.diagnostic.inside,0);assert.equal(r.finish.mesh.uvIndices.length,r.finish.mesh.faceIndices.length);assert.equal(r.finish.mesh.uvs.length/2>r.finish.mesh.positions.length/3,true);assert(r.finish.mesh.faceOffsets.length>=r.mesh.faceOffsets.length);
+  assert.deepEqual(checkPNG(r.material),[1024,1024]);
+  const fin=r.finish.mesh,fb=garmentExports(fin),tn=materialExport(fb.nom,'nom',{color:r.material}),tg=materialExport(fb.glb,'glb',{color:r.material});
+  const nd=new DataView(tn.buffer),ja=Number(nd.getBigUint64(24,true)),jl=Number(nd.getBigUint64(32,true)),ba=Number(nd.getBigUint64(40,true)),nj=JSON.parse(new TextDecoder().decode(tn.slice(ja,ja+jl)));assert.equal(nj.materials[0].textures.color.index,0);assert.deepEqual(tn.slice(ba+nj.images[0].offset,ba+nj.images[0].offset+nj.images[0].length),r.material);
+  const n=parseOwnNOM(tn);assert.deepEqual(n.positions,fin.positions);assert.deepEqual(Array.from(n.uvIndices),Array.from(fin.uvIndices));assert.equal(parseOwnGLB(tg).faceIndices.length,fin.faceIndices.length);
+  if(process.env.CLOTHLAB_NOM_DIR){fs.mkdirSync(process.env.CLOTHLAB_NOM_DIR,{recursive:true});const dir=process.env.CLOTHLAB_NOM_DIR+'/'+kind+'-finish';fs.writeFileSync(dir+'.nom',tn);fs.writeFileSync(dir+'.positions.f32',Buffer.from(fin.positions.buffer));fs.writeFileSync(dir+'.faces.u32',Buffer.from(fin.faceIndices.buffer));fs.writeFileSync(dir+'.uvs.f32',Buffer.from(fin.uvs.buffer));fs.writeFileSync(dir+'.uvfaces.u32',Buffer.from(fin.uvIndices.buffer));fs.writeFileSync(dir+'.png',r.material);}
+  console.log(kind,'finish',r.finish.closed.length,'closed',r.finish.skipped.length,'open',r.finish.merged,'merged',fin.positions.length/3,'verts; textured NOM',tn.length);
   const {mesh}=r;for(const uv of mesh.uvs)assert(uv>0&&uv<1);
   for(let i=0;i<mesh.charts.length;i++)for(let j=i+1;j<mesh.charts.length;j++)assert(mesh.charts[i].x+mesh.charts[i].w < mesh.charts[j].x);
   const b=garmentExports(mesh);
@@ -39,9 +48,8 @@ for(const kind of ['tshirt','skirt']){
    assert.deepEqual(m.positions,mesh.positions);assert.deepEqual(Array.from(m.faceIndices),Array.from(mesh.faceIndices));assert.equal(m.uvs.length,mesh.uvs.length);assert(m.uvs.every((x,i)=>Math.abs(x-mesh.uvs[i])<1e-7));assert(m.completeUV);
   }
   assert.equal(glb.faceIndices.length,mesh.faceIndices.length);assert(glb.completeUV);
-  const key=(p,u,i)=>[...p.slice(i*3,i*3+3),...u.slice(i*2,i*2+2)].map(x=>Math.round(x*1e6)).join(',');
-  const source=new Set(Array.from({length:mesh.positions.length/3},(_,i)=>key(mesh.positions,mesh.uvs,i)));
-  assert(Array.from({length:glb.positions.length/3},(_,i)=>key(glb.positions,glb.uvs,i)).every(x=>source.has(x)), 'GLB position/UV correspondence');
+  const byPosition=new Map();for(let i=0;i<mesh.positions.length/3;i++){const key=Array.from(mesh.positions.slice(i*3,i*3+3)).join(',');if(!byPosition.has(key))byPosition.set(key,[]);byPosition.get(key).push(i)}
+  for(let i=0;i<glb.positions.length/3;i++){const key=Array.from(glb.positions.slice(i*3,i*3+3)).join(',');assert(byPosition.get(key)?.some(j=>Math.abs(glb.uvs[i*2]-mesh.uvs[j*2])<1e-7&&Math.abs(glb.uvs[i*2+1]-mesh.uvs[j*2+1])<1e-7),'GLB position/UV correspondence');}
   const reopened=portablePattern(patternWithSettings(base,defaults));assert.equal(reopened.kind,kind);assert.equal(reopened.waistPins,kind==='skirt');
   console.log(kind,'actual GNM',mesh.positions.length/3,'vertices',mesh.faceIndices.length/3,'triangles','seam',r.summary.stitch_gap_max_mm,'samples',r.diagnostic.total,'penetration',r.diagnostic.deepestMm,'solve ms',Math.round(r.solveMs), 'NOM bytes',b.nom.length);
 }
@@ -62,3 +70,14 @@ assert.equal(pr.colliderVertices,37105);assert.equal(pr.colliderTriangles,72464)
 assert(pr.mesh.positions.some((x,i)=>Math.abs(x-(results.tshirt.mesh.positions[i]||0))>.05));
 console.log('Actual morphed, FK-posed and translated GNM','offset',pr.offset,'samples',pr.diagnostic.total,'intrusions',pr.diagnostic.inside,'gap',pr.summary.stitch_gap_max_mm);
 console.log('PASS exact neutral verified model, calibrated starter solves, actual posed collider, independent OBJ/GLB/NOM reopen, seam and point edits, portable pattern, bounds guards');
+
+// A two vs three boundary sample seam proves real edge subdivision and UV
+// corner retention, independent of the equal-count default skirt seams.
+{
+ const positions=Float32Array.of(0,0,0,.02,0,0,0,.02,0,0,0,.001,.01,0,.001,.02,0,.001,.02,-.02,.001),faces=Uint32Array.of(0,1,2,3,6,4,4,6,5);
+ const mesh={positions,uvs:Float32Array.from({length:14},(_,i)=>i/16),faceIndices:faces,uvIndices:faces,faceGroups:Uint16Array.of(0,1,1),faceOffsets:Uint32Array.of(0,3,6,9)};
+ const raw={pattern_positions_mm:[[0,0],[20,0],[0,20],[0,0],[10,0],[20,0],[20,-20]],seam_lines:[{piece:'a',seam:'edge',particles:[0,1]},{piece:'b',seam:'edge',particles:[3,4,5]}],sewing:[{id:'seam',piece_a:'a',seam_a:'edge',piece_b:'b',seam_b:'edge',reverse_b:false}]};
+ const r=finishSeams(mesh,raw);assert.equal(r.added,1);assert.equal(r.merged,3);assert.equal(r.mesh.positions.length,15);assert.equal(r.mesh.faceIndices.length,12);assert.equal(r.mesh.uvIndices.length,12);assert.equal(r.mesh.uvs.length,16);assert.equal(mesh.positions.length,21);
+ assert.equal(finishSeams(mesh,raw,{maxGapMm:.1}).closed.length,0);
+ console.log('PASS unequal seam subdivision, welded geometry, independent corner UV, gap refusal');
+}

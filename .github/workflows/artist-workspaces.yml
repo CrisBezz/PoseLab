@@ -39,3 +39,5 @@ jobs:
           curl -fsSL --retry 3 https://raw.githubusercontent.com/stephomi/nomad-link/cdce6ec4d7439c0475902f4b0066351b5be1a660/blender/nomad_blender_link/nom_file.py -o /tmp/nom_file.py
           python scripts/check-skin-nom.py /tmp/nom_file.py /tmp/skin-noms
       - run: python SkinStudio/smoke.py
+      - run: python SkinStudio/smoke-paint.py
+      - run: SKIN_PAINT_HD=1 python SkinStudio/smoke-paint.py

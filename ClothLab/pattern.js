@@ -1,10 +1,10 @@
 // The two originals are sourced from Muslin's actual template constructor.
 // Skirt uses its ensemble skirt panels only, with explicit optional waist tethers.
-export const GARMENTS={tshirt:'T-shirt',skirt:'Pleated skirt'};
+export const GARMENTS={tshirt:'T-shirt',skirt:'Pleated skirt',vest:'Sleeveless top'};
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export function garmentPattern(engine,kind){
  if(!GARMENTS[kind])throw Error('Unknown garment starter.');
- let p=engine.newPattern({template:kind==='tshirt'?'tshirt':'ensemble'});
+ let p=engine.newPattern({template:kind==='skirt'?'ensemble':'tshirt'});
  if(kind==='skirt'){
   p.name='Pleated skirt';p.pieces=p.pieces.filter(x=>x.id.startsWith('skirt_'));
   p.sewing=p.sewing.filter(x=>x.id.startsWith('skirt-'));
@@ -12,7 +12,8 @@ export function garmentPattern(engine,kind){
  }
  // GNM neutral calibration: 8% wider real shirt panels and Fine spacing
  // eliminate the measured upper-arm centroid intrusions of the default.
- if(kind==='tshirt')p=patternWithSettings(p,{width:1.08,length:1,waistPins:false});
+ if(kind!=='skirt')p=patternWithSettings(p,{width:1.08,length:1,waistPins:false});
+ if(kind==='vest'){p.name=GARMENTS.vest;p.pieces=p.pieces.filter(x=>!x.id.startsWith('sleeve_'));p.sewing=p.sewing.filter(x=>!x.a.piece.startsWith('sleeve_')&&!x.b.piece.startsWith('sleeve_'));}
  return p;
 }
 function mapPath(path,fn){path.start=fn(path.start);for(const s of path.segments){s.to=fn(s.to);if(s.c1)s.c1=fn(s.c1);if(s.c2)s.c2=fn(s.c2);if(s.via)s.via=fn(s.via);}}
@@ -68,8 +69,8 @@ export function pathD(o){
 export function portablePattern(value){
  if(!value||value.schema_version!==1||value.units!=='mm'||!Array.isArray(value.pieces)||!Array.isArray(value.sewing)||!Array.isArray(value.pins)||!Array.isArray(value.tacks)||!Array.isArray(value.pleats)||!Array.isArray(value.trims)||!Array.isArray(value.buttonholes))throw Error('Expected a ClothLab .muslin pattern.');
  const ids=value.pieces.map(p=>p.id).sort().join('|');
- const kind=ids==='back|front|sleeve_left|sleeve_right'?'tshirt':ids==='skirt_back|skirt_front'?'skirt':null;
- if(!kind||value.sewing.length>40||value.pins.length>8||value.pleats.length>20||value.tacks.length||value.trims.length||value.buttonholes.length)throw Error('Only saved T-shirt and skirt patterns are supported in this beta.');
+ const kind=ids==='back|front|sleeve_left|sleeve_right'?'tshirt':ids==='skirt_back|skirt_front'?'skirt':ids==='back|front'?'vest':null;
+ if(!kind||value.sewing.length>40||value.pins.length>8||value.pleats.length>20||value.tacks.length||value.trims.length||value.buttonholes.length)throw Error('Only saved T-shirt, sleeveless top and skirt patterns are supported in this beta.');
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000);
  for(const part of value.pieces){
   const o=part.outline;

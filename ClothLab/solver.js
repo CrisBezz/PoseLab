@@ -1,3 +1,4 @@
+import {finishSeams} from './finish.js?v=C3.0';
 import {createEngine} from './engine.js?v=C1.0';
 import {garmentPattern,patternWithSettings,GARMENTS} from './pattern.js?v=C1.0';
 import {checkedBody,bodyOffset,importedAvatar,translatePositions,validateResult,meshFromResult} from './geometry.js?v=C1.0';
@@ -22,12 +23,15 @@ export function computeDrape(e,{kind,base,settings,positions,indices,neutral}){
  const self=e.collisionOverlay({frame:frames.length-1}).overlay;
  const diagnostic=penetrationReport(positions,indices,translatePositions(r.positions,offset),r.triangleIndices);
  const mesh=meshFromResult(r,offset,GARMENTS[kind]);
+ const raw=JSON.parse(new TextDecoder().decode(e.resultJson()));
+ let finish;try{finish=finishSeams(mesh,raw);if(finish.closed.length){const d=penetrationReport(positions,indices,finish.mesh.positions,finish.mesh.faceIndices);if(d.inside>diagnostic.inside||d.deepestMm>diagnostic.deepestMm+1)throw Error('Finishing worsened sampled clearance');finish.diagnostic=d;}}catch(err){finish={mesh:null,closed:[],skipped:raw.sewing.map(s=>s.id),reason:err.message};}
+ const material=settings.print&&settings.print!=='none'?e.fabricPreviewPng({fabric:settings.fabric,pattern:settings.print,size:1024}):null;
  const frameList=frames.map(f=>({step:f.step,positions:translatePositions(f.positions,offset)}));
  // The last rendered result and exports use the authoritative final positions,
  // regardless of whether the requested solver stride landed on that exact step.
  if(frameList.at(-1).step!==r.steps)frameList.push({step:r.steps,positions:mesh.positions.slice()});
  else frameList[frameList.length-1]={step:r.steps,positions:mesh.positions.slice()};
- return {mesh,frames:frameList,summary:r.summary,diagnostic,selfContacts:self.contact_pairs,selfDepthMm:self.max_depth_mm??Math.max(0,...(self.contacts||[]).map(c=>c.depth_mm)),solveMs,colliderVertices:r.avatarMesh.vertices,colliderTriangles:r.avatarMesh.triangles,pattern,offset,sourceVersion:r.coreVersion};
+ return {mesh,finish,material,frames:frameList,summary:r.summary,diagnostic,selfContacts:self.contact_pairs,selfDepthMm:self.max_depth_mm??Math.max(0,...(self.contacts||[]).map(c=>c.depth_mm)),solveMs,colliderVertices:r.avatarMesh.vertices,colliderTriangles:r.avatarMesh.triangles,pattern,offset,sourceVersion:r.coreVersion};
 }
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
  let enginePromise;const engine=()=>enginePromise??=createEngine();

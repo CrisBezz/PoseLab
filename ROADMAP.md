@@ -1,3 +1,8 @@
+# 2027-01-02 · Accepted artist betas and next priorities
+- S1.0 and C1/C2 physical PASS, including Skin Studio native Nomad export. S2: genuinely higher detail, visual normal inspection and editable portable skin colour; evaluate iPad memory and donor registration before additional 8K or exotic material layers. Next: region-aware seamless paint, custom same-UV channel maps, richer skin tone variants, sculpt-height workflows and body/head continuity.
+- C3/C4: optional safe seam closure, sleeveless starter and actual garment PBR textures. Next: close remaining compatible armhole seams without compromising contact/UVs; better static collision on extreme poses, elastic/pin authoring, pattern import/new panels, layered/moving cloth, portable material and full garment projects. No unconditional collision-free claim.
+- All other accepted PoseLab/Head/HairLab and frozen BoxLab unchanged.
+
 # 2027 · New artist workspace milestones
 - C1/C2 ClothLab: actual MIT Muslin WASM core, native canonical posed GNM collider, preset tee/skirt, touch panel and seam editing, explicit pattern Save/Open, fabric physics settings, sampled clearance and UV-bearing triangles for OBJ/GLB/NOM. Physical iPad fit/performance first. C3 improve actual seam closure, pose transitions, layering and contact; C4 reuse BoxLab PBR material maps and UV workflow only after verified draping. No arbitrary collision-free or production garment guarantee.
 - S1/S2 Skin Studio: transfer permissively licensed donor textures to exact GNM Body/Head skin UVs, inspect realistic preview and actual material exports. Prove texture correspondence and eye/oral regions before attempting custom photo projection or expanding the library.
